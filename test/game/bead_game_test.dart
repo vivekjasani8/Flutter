@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:bead_bloom/core/feedback.dart';
+import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/game/bead_game.dart';
 import 'package:bead_bloom/game/components/bead_sprite.dart';
@@ -198,4 +200,90 @@ void main() {
       expect(game.puzzle.checkInvariants(), isEmpty);
     },
   );
+
+  final sounds = <String>[];
+  testWithGame<BeadBoardGame>(
+    'undo takes back one move; tools work and clear undo',
+    () => BeadBoardGame(
+      level: level,
+      puzzle: example(),
+      feedback: _RecordingFeedback(sounds),
+    ),
+    (game) async {
+      game.update(0);
+      final l = game.layout;
+      expect(game.canUndo, isFalse);
+
+      game.handleTap(l.cellCenter(1, 0));
+      expect(game.canUndo, isFalse, reason: 'lifting is not a move');
+      game.handleTap(l.cellCenter(2, 5));
+      await runUntilIdle(game);
+      expect(game.canUndo, isTrue);
+      expect(game.puzzle.placements, 1);
+      expect(sounds, containsAll(['lift', 'land', 'plink']));
+
+      expect(game.undo(), isTrue);
+      await runUntilIdle(game);
+      expect(game.puzzle.placements, 0);
+      expect(game.controller.selection, isNull);
+      expect(game.canUndo, isFalse, reason: 'one step only');
+      expectSpritesMatchModel(game);
+      expect(game.puzzle.checkInvariants(), isEmpty);
+
+      // Tools: Fly Back empties storage; tools can't be undone.
+      game.handleTap(l.cellCenter(1, 0));
+      game.handleTap(l.cellCenter(2, 5));
+      await runUntilIdle(game);
+      expect(game.canUseTool(ToolType.flyBack), isTrue);
+      expect(game.useTool(ToolType.flyBack), isTrue);
+      await runUntilIdle(game);
+      expect(game.puzzle.storageBeads, isEmpty);
+      expect(game.puzzle.toolsUsed, 1);
+      expect(game.canUndo, isFalse);
+      expect(game.canUseTool(ToolType.flyBack), isFalse);
+      expect(game.useTool(ToolType.flyBack), isFalse);
+      expect(sounds, contains('tool'));
+      expectSpritesMatchModel(game);
+
+      expect(game.useTool(ToolType.magicBox), isTrue);
+      await runUntilIdle(game);
+      // On this small board Magic Box may finish the picture; then Magnet
+      // has nothing to do and must say so (so no tool is spent).
+      final solved = game.puzzle.isSolved;
+      expect(game.useTool(ToolType.magnet), !solved);
+      await runUntilIdle(game);
+      expect(game.puzzle.checkInvariants(), isEmpty);
+      expectSpritesMatchModel(game);
+    },
+  );
+
+  var expandAsked = 0;
+  testWithGame<BeadBoardGame>(
+    'Expand goes through the screen (which charges coins)',
+    () => BeadBoardGame(
+      level: level,
+      puzzle: example(),
+      events: GameEvents(onExpandRequested: () => expandAsked++),
+    ),
+    (game) async {
+      game.update(0);
+      game.handleTap(game.layout.expandRect!.center);
+      expect(expandAsked, 1);
+      expect(game.puzzle.storageCapacity, 30, reason: 'not until paid');
+      expect(game.expandStorage(), isTrue);
+      expect(game.puzzle.storageCapacity, 60);
+    },
+  );
+}
+
+class _RecordingFeedback implements GameFeedback {
+  _RecordingFeedback(this.played);
+
+  final List<String> played;
+
+  @override
+  void play(Sfx sfx, {int step = 0}) => played.add(sfx.name);
+
+  @override
+  void haptic(Haptic kind) {}
 }

@@ -31,7 +31,8 @@ class CoinIcon extends StatelessWidget {
   }
 }
 
-/// The coin balance, as a cream pill with a coin.
+/// The coin balance, as a cream pill with a coin. When the balance changes
+/// the number counts up (or down) to the new value.
 class CoinPill extends StatelessWidget {
   const CoinPill({super.key, required this.coins});
 
@@ -51,13 +52,19 @@ class CoinPill extends StatelessWidget {
         children: [
           const CoinIcon(),
           const SizedBox(width: 6),
-          Text(
-            '$coins',
-            key: const Key('coins'),
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: AppText.body,
-              fontWeight: FontWeight.w700,
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: coins.toDouble()),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => Text(
+              '${value.round()}',
+              key: const Key('coins'),
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: AppText.body,
+                fontWeight: FontWeight.w700,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],

@@ -4,7 +4,9 @@ import 'dart:ui';
 
 import 'package:flame/game.dart';
 
+import '../core/feedback.dart';
 import '../core/theme/tokens.dart';
+import '../data/models/player_data.dart';
 import '../engine/engine.dart';
 import 'bead_art.dart';
 import 'board_layout.dart';
@@ -37,6 +39,8 @@ class GameEvents {
     this.onSolved,
     this.onBoardChanged,
     this.onTutorialDone,
+    this.onExpandRequested,
+    this.onStorageFull,
   });
 
   /// The one-line instruction under the top bar.
@@ -53,6 +57,14 @@ class GameEvents {
 
   /// The player has finished the level-1 tutorial steps.
   final void Function()? onTutorialDone;
+
+  /// The Expand area was tapped. The screen charges coins, then calls
+  /// [BeadBoardGame.expandStorage]. Without a handler, Expand is free.
+  final void Function()? onExpandRequested;
+
+  /// Storage was tapped while full (and Expand is still possible): the
+  /// screen can offer Expand.
+  final void Function()? onStorageFull;
 }
 
 /// The board for one level, drawn with Flame. Taps arrive from the Flutter
@@ -65,11 +77,20 @@ class BeadBoardGame extends FlameGame {
     this.events = const GameEvents(),
     Puzzle? puzzle,
     bool tutorial = false,
+    this.feedback = const SilentFeedback(),
+    this.expandSlots = 30,
   }) : puzzle = puzzle ?? Puzzle.fromLevel(level),
        _tutorial = tutorial;
 
-  /// Slots added by Expand (Phase 4 puts a coin price on it).
-  static const int expandSlots = 30;
+  /// Slots added by Expand.
+  final int expandSlots;
+
+  /// Sounds and haptics.
+  final GameFeedback feedback;
+
+  /// The board before the last move, for a one-step undo. Cleared after a
+  /// tool (tools can't be undone) and after an undo.
+  Puzzle? _undo;
 
   /// The tutorial ends after this many placements: by then the player has
   /// lifted, stored, placed, and seen stored beads fly home.
@@ -206,15 +227,27 @@ class BeadBoardGame extends FlameGame {
     if (!hasBoardLayout || _busy || puzzle.isSolved) return;
     final expand = layout.expandRect;
     if (expand != null && puzzle.canExpand && expand.contains(p)) {
-      expandStorage();
+      feedback.play(Sfx.button);
+      final ask = events.onExpandRequested;
+      if (ask == null) {
+        expandStorage();
+      } else {
+        ask();
+      }
       return;
     }
+    // Only a lifted group can move beads: keep the board for undo first.
+    final before = controller.selection == null ? null : puzzle.copy();
+    final TapOutcome outcome;
     if (layout.trayRect.contains(p)) {
-      _apply(controller.tapStorage());
-      return;
+      outcome = controller.tapStorage();
+    } else {
+      final cell = layout.cellAt(p);
+      if (cell == null) return;
+      outcome = controller.tapCell(cell.$1, cell.$2);
     }
-    final cell = layout.cellAt(p);
-    if (cell != null) _apply(controller.tapCell(cell.$1, cell.$2));
+    if (outcome is Moved) _undo = before;
+    _apply(outcome);
   }
 
   void _apply(TapOutcome outcome) {
@@ -222,23 +255,33 @@ class BeadBoardGame extends FlameGame {
       case Lifted(:final selection, :final putDown):
         if (putDown != null) _setLifted(putDown, false);
         _setLifted(selection, true);
+        feedback.play(Sfx.lift);
+        feedback.haptic(Haptic.light);
         _emitStatus();
       case PutDown(:final selection):
         _setLifted(selection, false);
+        feedback.haptic(Haptic.selection);
         _emitStatus();
       case Moved(:final result, :final previous):
         events.onBoardChanged?.call(puzzle);
-        unawaited(_play(result, previous));
+        unawaited(_play(result, previous: previous));
       case StorageFull(:final selection):
         for (final id in selection.beadIds) {
           sprite(id).shake();
         }
         _tray.pulseExpand();
-        events.onMessage?.call(
-          puzzle.canExpand
-              ? 'Storage is full. Place beads on the board, or expand storage.'
-              : 'Storage is full. Place beads on the board first.',
-        );
+        feedback.play(Sfx.full);
+        feedback.haptic(Haptic.medium);
+        final offer = events.onStorageFull;
+        if (puzzle.canExpand && offer != null) {
+          offer();
+        } else {
+          events.onMessage?.call(
+            puzzle.canExpand
+                ? 'Storage is full. Place beads on the board, or expand storage.'
+                : 'Storage is full. Place beads on the board first.',
+          );
+        }
       case Ignored():
         break;
     }
@@ -250,17 +293,33 @@ class BeadBoardGame extends FlameGame {
     }
   }
 
-  /// Animates a move: the player's beads first, then each later batch
-  /// (storage settling) once the one before has landed.
-  Future<void> _play(MoveResult result, Selection previous) async {
+  /// Animates a move: the player's (or tool's) beads first, then each later
+  /// batch (storage settling) once the one before has landed.
+  Future<void> _play(MoveResult result, {Selection? previous}) async {
     _busy = true;
     final stillLifted = {...?result.remaining?.beadIds};
-    for (final id in previous.beadIds) {
+    for (final id in previous?.beadIds ?? const <int>[]) {
       if (!stillLifted.contains(id)) sprite(id).lifted = false;
     }
+    var touched = false;
     for (final batch in result.batches) {
       if (batch.kind == MoveKind.settle) await _wait(0.06);
-      await _animateBatch(batch);
+      if (batch.kind == MoveKind.tool) feedback.play(Sfx.tool);
+      await _animateBatch(
+        batch,
+        onLand: (k) {
+          if (batch.kind == MoveKind.settle) {
+            // Each stored bead dropping home sounds one note higher.
+            feedback.play(Sfx.plink, step: k);
+          } else {
+            feedback.play(Sfx.land);
+            if (!touched) {
+              touched = true;
+              feedback.haptic(Haptic.selection);
+            }
+          }
+        },
+      );
       await _compactStorage(batch.storageAfter);
     }
     _busy = false;
@@ -271,7 +330,10 @@ class BeadBoardGame extends FlameGame {
     }
     _emitStatus();
     if (puzzle.isSolved) {
+      _undo = null;
       await _wait(0.35);
+      feedback.play(Sfx.win);
+      feedback.haptic(Haptic.medium);
       events.onSolved?.call(
         LevelOutcome(
           taps: puzzle.placements,
@@ -282,7 +344,10 @@ class BeadBoardGame extends FlameGame {
     }
   }
 
-  Future<void> _animateBatch(MoveBatch batch) {
+  Future<void> _animateBatch(
+    MoveBatch batch, {
+    void Function(int landed)? onLand,
+  }) {
     final n = batch.moves.length;
     final stagger = math.min(
       Motion.staggerSeconds,
@@ -300,10 +365,12 @@ class BeadBoardGame extends FlameGame {
       final size = to != null ? layout.beadSize : layout.storageBeadSize;
       final delay = k * stagger;
       final before = chains[m.beadId];
+      Future<void> fly({double delay = 0}) =>
+          s.flyTo(target, size, delay: delay).then((_) => onLand?.call(k));
       // A bead can move twice in one tool batch: play its moves in order.
       chains[m.beadId] = before == null
-          ? s.flyTo(target, size, delay: delay)
-          : before.then((_) => s.flyTo(target, size));
+          ? fly(delay: delay)
+          : before.then((_) => fly());
     }
     return Future.wait(chains.values);
   }
@@ -330,15 +397,72 @@ class BeadBoardGame extends FlameGame {
 
   // ---------------------------------------------------------------- actions
 
-  /// Adds the Expand slots (free until Phase 4 adds coins).
+  /// Adds the Expand slots. The screen charges for it first.
   bool expandStorage() {
     if (_busy || !puzzle.expandStorage(extra: expandSlots)) return false;
     events.onBoardChanged?.call(puzzle);
     _relayout();
+    feedback.play(Sfx.tool);
     events.onMessage?.call(
       'Storage expanded to ${puzzle.storageCapacity} slots.',
     );
+    _emitStatus();
     return true;
+  }
+
+  /// Whether [tool] would do anything right now (Fly Back needs beads in
+  /// storage). The screen only spends a tool when this is true.
+  bool canUseTool(ToolType tool) =>
+      !_busy &&
+      !puzzle.isSolved &&
+      (tool != ToolType.flyBack || puzzle.storageBeads.isNotEmpty);
+
+  /// Uses [tool]: any lifted group goes down, then the tool's beads fly.
+  /// Tools can't be undone. Returns false if the tool had nothing to do.
+  bool useTool(ToolType tool) {
+    if (!canUseTool(tool)) return false;
+    final lifted = controller.putDown();
+    if (lifted != null) _setLifted(lifted, false);
+    final result = switch (tool) {
+      ToolType.magicBox => puzzle.useMagicBox(),
+      ToolType.flyBack => puzzle.useFlyBack(),
+      ToolType.magnet => puzzle.useMagnet(),
+    };
+    if (result == null) return false;
+    _undo = null;
+    events.onBoardChanged?.call(puzzle);
+    unawaited(_play(result));
+    return true;
+  }
+
+  /// True when the last move can be taken back.
+  bool get canUndo => _undo != null && !_busy && !puzzle.isSolved;
+
+  /// Takes back the last move (one step): the beads fly back to where they
+  /// were. The screen decides whether it costs coins.
+  bool undo() {
+    final snapshot = _undo;
+    if (snapshot == null || !canUndo) return false;
+    final lifted = controller.putDown();
+    if (lifted != null) _setLifted(lifted, false);
+    puzzle.restoreFrom(snapshot);
+    _undo = null;
+    events.onBoardChanged?.call(puzzle);
+    unawaited(_flyHome());
+    return true;
+  }
+
+  /// Flies every bead that isn't where the model says back to its place.
+  Future<void> _flyHome() async {
+    _busy = true;
+    feedback.play(Sfx.button);
+    await Future.wait([
+      for (final s in _sprites.values)
+        if ((s.center - restingCenter(s.beadId)).distance > 0.5)
+          s.flyTo(restingCenter(s.beadId), restingSize(s.beadId)),
+    ]);
+    _busy = false;
+    _emitStatus();
   }
 
   /// Pulses the best next group and its target (or storage) for 2 seconds.

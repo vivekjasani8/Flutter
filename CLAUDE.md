@@ -5,15 +5,16 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 3 – Core loop: built** (branch `phase-3-core-loop`). Next: **Phase 4 – Tools, economy, settings.**
+**Phase 4 – Tools, economy, settings: built** (branch `phase-4-tools`). Next: **Phase 5 – Meta screens** (scenic Journey map, Chapters and gifts, Daily Check-in, Daily Challenge, Trophies, bottom navigation).
 Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2); the 5-person playtest on real phones (Phase 3).
 
 ## App map
 
-- `main.dart` opens Hive and loads the levels, then overrides `storeProvider` and `levelsProvider` in the `ProviderScope` (tests override them with `MemoryStore` and the level files).
-- `app/providers.dart`: `playerProvider` (`PlayerNotifier`: coins, tools, best stars, tutorial flag; saved on every change), `progressProvider` (unlocks, current level, new player). `app/router.dart`: `/` Journey, `/play/:index` (locked levels redirect to `/`); a new player starts at `/play/0`.
-- `data/`: `KeyValueStore` (Hive or memory), `PlayerRepository` (player JSON under `player`, games in progress under `game.<levelId>`), `PlayerData`. `core/economy.dart`: coin values (Remote Config defaults later).
-- `features/journey/`, `features/play/` (screen, top bar, `LevelCompleteDialog`).
+- `main.dart` opens Hive, loads the levels and preloads the sounds, then overrides `storeProvider` and `levelsProvider` in the `ProviderScope` (tests override them with `MemoryStore` and the level files, and `feedbackProvider` with `SilentFeedback`).
+- `app/providers.dart`: `playerProvider` (`PlayerNotifier`: coins, tools, best stars, tutorial flag; saved on every change), `progressProvider` (unlocks, current level, new player), `configProvider` (`GameConfig`: prices, rewards, flags; Remote Config defaults), `settingsProvider`, `feedbackProvider` (sound + haptics, gated by settings). `app/router.dart`: `/` Journey, `/play/:index` (locked levels redirect to `/`); a new player starts at `/play/0`.
+- `data/`: `KeyValueStore` (Hive or memory), `PlayerRepository` (player JSON under `player`, games in progress under `game.<levelId>`), `PlayerData`, `SettingsData`. `core/economy.dart`: `GameConfig`. `core/feedback.dart`: `Sfx`, `AppFeedback` (sound files in `assets/audio/`, made by `tool/gen_sounds.dart`).
+- `features/journey/`, `features/play/` (screen, top bar, action bar, `LevelCompleteDialog`), `features/shop/` (`ToolDialog`, tool names and icons), `features/settings/`. Popups use `GameDialog` and `PrimaryButton` (`app/widgets/game_dialog.dart`).
+- Widget tests: `pumpAndSettle` never ends while a Flame game is on screen; pump fixed durations instead.
 
 ## Game map (`lib/game/`, Flame)
 

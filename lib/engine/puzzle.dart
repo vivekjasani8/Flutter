@@ -719,6 +719,32 @@ class Puzzle {
   /// An independent copy (for undo and for trying moves out).
   Puzzle copy() => Puzzle.fromJson(toJson());
 
+  /// Undo: puts the beads back where they were in [snapshot], an earlier
+  /// [copy] of this same game. Bead ids, and so the view's sprites, stay
+  /// valid. Storage size (a bought Expand) and the tool RNG are kept; tools
+  /// can't be undone, so take a new snapshot after using one.
+  void restoreFrom(Puzzle snapshot) {
+    var same =
+        snapshot.rows == rows &&
+        snapshot.cols == cols &&
+        snapshot._beadColor.length == _beadColor.length;
+    for (var i = 0; same && i < _target.length; i++) {
+      same = snapshot._target[i] == _target[i];
+    }
+    for (var id = 0; same && id < _beadColor.length; id++) {
+      same = snapshot._beadColor[id] == _beadColor[id];
+    }
+    if (!same) throw ArgumentError('Snapshot is from a different game');
+    if (snapshot._storage.length > _storage.capacity) {
+      throw ArgumentError('Snapshot storage does not fit');
+    }
+    _cellBead.setAll(0, snapshot._cellBead);
+    _beadCell.setAll(0, snapshot._beadCell);
+    _storage.restore(snapshot._storage.beads);
+    _placements = snapshot._placements;
+    _toolsUsed = snapshot._toolsUsed;
+  }
+
   /// Checks every game rule that must always hold. Empty when all is well.
   /// Tests call this after every action.
   List<String> checkInvariants() {

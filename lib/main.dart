@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
 import 'data/repositories/level_repository.dart';
 
@@ -15,6 +16,7 @@ Future<void> main() async {
   // Both are local and quick; the native splash shows meanwhile.
   final store = await HiveStore.open();
   final levels = await LevelRepository().loadAll();
+  await AppFeedback.preload();
 
   runApp(
     ProviderScope(

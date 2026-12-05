@@ -1,15 +1,60 @@
-/// Starting economy values (docs/PLAN.md → Economy and progression).
-/// Phase 6 moves these into Remote Config; these stay as the defaults.
-abstract final class Economy {
-  static const int startingCoins = 500;
-  static const int startingToolCount = 3;
-  static const int levelRewardBase = 40;
-  static const int levelRewardPerStar = 10;
+/// Tunable game values: prices, rewards, flags. These are the defaults built
+/// into the app (docs/PLAN.md → Economy and progression); Phase 6 loads
+/// overrides from Firebase Remote Config under the same keys, so the game
+/// can be tuned without an app update.
+class GameConfig {
+  const GameConfig({
+    this.toolPrice = 150,
+    this.expandPrice = 200,
+    this.undoPrice = 50,
+    this.levelRewardBase = 40,
+    this.levelRewardPerStar = 10,
+    this.startingCoins = 500,
+    this.startingToolCount = 3,
+    this.traySizeDefault = 30,
+    this.expandSlots = 30,
+    this.featureManualStorage = false,
+    this.featureAds = false,
+    this.minSupportedBuild = 1,
+  });
+
+  static const defaults = GameConfig();
+
+  /// Remote Config key → default value, for Phase 6's `setDefaults`.
+  Map<String, Object> get remoteDefaults => {
+    'tool_price': toolPrice,
+    'expand_price': expandPrice,
+    'undo_price': undoPrice,
+    'level_reward_base': levelRewardBase,
+    'level_reward_per_star': levelRewardPerStar,
+    'starting_coins': startingCoins,
+    'starting_tool_count': startingToolCount,
+    'tray_size_default': traySizeDefault,
+    'expand_slots': expandSlots,
+    'feature_manual_storage': featureManualStorage,
+    'feature_ads': featureAds,
+    'min_supported_build': minSupportedBuild,
+  };
+
+  final int toolPrice;
+  final int expandPrice;
+
+  /// After the one free undo per level.
+  final int undoPrice;
+  final int levelRewardBase;
+  final int levelRewardPerStar;
+  final int startingCoins;
+  final int startingToolCount;
+  final int traySizeDefault;
+  final int expandSlots;
+  final bool featureManualStorage;
+  final bool featureAds;
+  final int minSupportedBuild;
 
   /// Coins for finishing a level. The first clear pays the base plus 10 per
   /// star; a replay pays 10 per star above the previous best only, so
   /// replaying easy levels isn't a coin farm.
-  static int levelReward({required int stars, required int previousBest}) =>
+  int levelReward({required int stars, required int previousBest}) =>
       previousBest == 0
       ? levelRewardBase + levelRewardPerStar * stars
       : levelRewardPerStar * (stars > previousBest ? stars - previousBest : 0);

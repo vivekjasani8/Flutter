@@ -20,13 +20,14 @@ class PlayerData {
     required this.tutorialDone,
   });
 
-  /// A new player: 500 coins and 3 of each tool.
-  factory PlayerData.newPlayer() => PlayerData(
-    coins: Economy.startingCoins,
-    tools: {for (final t in ToolType.values) t: Economy.startingToolCount},
-    stars: const {},
-    tutorialDone: false,
-  );
+  /// A new player: 500 coins and 3 of each tool (by default).
+  factory PlayerData.newPlayer([GameConfig config = GameConfig.defaults]) =>
+      PlayerData(
+        coins: config.startingCoins,
+        tools: {for (final t in ToolType.values) t: config.startingToolCount},
+        stars: const {},
+        tutorialDone: false,
+      );
 
   /// Reads a save, filling anything missing with new-player values, so
   /// older saves keep working when fields are added.

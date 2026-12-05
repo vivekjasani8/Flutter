@@ -7,9 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
+import '../../app/widgets/game_dialog.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/models/player_data.dart';
 import '../../engine/engine.dart';
 import '../../game/bead_game.dart';
+import '../settings/settings_dialog.dart';
+import '../shop/tool_dialog.dart';
+import '../shop/tool_icons.dart';
 
 /// The gameplay screen: a top bar, a one-line instruction, and the board.
 ///
@@ -30,6 +35,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   String? _message;
   Timer? _messageTimer;
   double _lastScale = 1;
+
+  /// The first undo in a level is free; later ones cost coins.
+  bool _freeUndoUsed = false;
 
   LevelDef get _level => ref.read(levelsProvider)[widget.index];
 
@@ -55,9 +63,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   /// Starts the level, from [saved] if given, else from a fresh scramble.
   void _start(Puzzle? saved) {
     final player = ref.read(playerProvider);
+    _freeUndoUsed = false;
     _game = BeadBoardGame(
       level: _level,
       puzzle: saved,
+      feedback: ref.read(feedbackProvider),
+      expandSlots: ref.read(configProvider).expandSlots,
       // The hand follows the board, so it can pick up a resumed game too.
       tutorial: widget.index == 0 && !player.tutorialDone,
       events: GameEvents(
@@ -70,10 +81,76 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             unawaited(ref.read(playerRepositoryProvider).saveGame(puzzle)),
         onTutorialDone: () =>
             ref.read(playerProvider.notifier).markTutorialDone(),
+        onExpandRequested: () => unawaited(_offerExpand()),
+        onStorageFull: () => unawaited(_offerExpand(full: true)),
       ),
     );
     _status = _game.statusText();
   }
+
+  /// Offers Expand (30 more slots, once per level) for coins.
+  Future<void> _offerExpand({bool full = false}) async {
+    if (!_game.puzzle.canExpand) return;
+    final config = ref.read(configProvider);
+    final ok = await confirmDialog(
+      context,
+      title: full ? 'Storage is full' : 'Expand storage',
+      message:
+          '${full ? 'Place some beads on the board, or ' : ''}'
+          'add ${config.expandSlots} storage slots for this level.',
+      confirm: 'Expand · ${config.expandPrice}',
+      leading: const CoinIcon(size: 20),
+    );
+    if (!ok || !mounted) return;
+    if (!ref.read(playerProvider.notifier).spendCoins(config.expandPrice)) {
+      _showMessage('Not enough coins to expand storage.');
+      return;
+    }
+    _game.expandStorage();
+  }
+
+  Future<void> _openTool(ToolType tool) async {
+    final chosen = await showDialog<ToolType>(
+      context: context,
+      builder: (_) => ToolDialog(initial: tool, canUse: _game.canUseTool),
+    );
+    if (chosen == null || !mounted) return;
+    // Spend the tool only if it actually did something on the board.
+    if ((ref.read(playerProvider).tools[chosen] ?? 0) > 0 &&
+        _game.useTool(chosen)) {
+      ref.read(playerProvider.notifier).useTool(chosen);
+    }
+  }
+
+  Future<void> _undo() async {
+    if (!_game.canUndo) {
+      _showMessage('Nothing to undo yet.');
+      return;
+    }
+    if (!_freeUndoUsed) {
+      if (_game.undo()) setState(() => _freeUndoUsed = true);
+      return;
+    }
+    final price = ref.read(configProvider).undoPrice;
+    final ok = await confirmDialog(
+      context,
+      title: 'Undo',
+      message: 'Take back your last move?',
+      confirm: 'Undo · $price',
+      leading: const CoinIcon(size: 20),
+    );
+    if (!ok || !mounted || !_game.canUndo) return;
+    if (!ref.read(playerProvider.notifier).spendCoins(price)) {
+      _showMessage('Not enough coins to undo.');
+      return;
+    }
+    _game.undo();
+  }
+
+  void _openSettings() => showDialog<void>(
+    context: context,
+    builder: (_) => SettingsDialog(onRestart: () => unawaited(_restart())),
+  );
 
   Future<void> _restart() async {
     if (_game.puzzle.placements > 0) {
@@ -163,9 +240,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
               level: widget.index + 1,
               name: _level.name,
               par: _level.difficulty.parTaps,
+              coins: ref.watch(playerProvider).coins,
               onBack: _leave,
-              onHint: () => _game.showHint(),
-              onRestart: _restart,
+              onSettings: _openSettings,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
@@ -210,6 +287,16 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                 child: GameWidget(key: ObjectKey(_game), game: _game),
               ),
             ),
+            _ActionBar(
+              tools: ref.watch(playerProvider).tools,
+              canUndo: _game.canUndo,
+              undoLabel: _freeUndoUsed
+                  ? '${ref.watch(configProvider).undoPrice}'
+                  : 'Free',
+              onUndo: () => unawaited(_undo()),
+              onHint: () => _game.showHint(),
+              onTool: (t) => unawaited(_openTool(t)),
+            ),
           ],
         ),
       ),
@@ -222,15 +309,16 @@ class _TopBar extends StatelessWidget {
     required this.level,
     required this.name,
     required this.par,
+    required this.coins,
     required this.onBack,
-    required this.onHint,
-    required this.onRestart,
+    required this.onSettings,
   });
 
   final int level;
   final String name;
   final int par;
-  final VoidCallback onBack, onHint, onRestart;
+  final int coins;
+  final VoidCallback onBack, onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -249,6 +337,7 @@ class _TopBar extends StatelessWidget {
               children: [
                 Text(
                   'Lv.$level  $name',
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.secondaryText,
@@ -266,18 +355,161 @@ class _TopBar extends StatelessWidget {
               ],
             ),
           ),
+          CoinPill(coins: coins),
           IconButton(
-            tooltip: 'Restart',
-            onPressed: onRestart,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton.filled(
-            tooltip: 'Hint',
-            onPressed: onHint,
-            style: IconButton.styleFrom(backgroundColor: AppColors.gold),
-            icon: const Icon(Icons.lightbulb_outline, color: AppColors.ink),
+            tooltip: 'Settings',
+            onPressed: onSettings,
+            icon: const Icon(Icons.settings_rounded),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Undo, Hint and the three tools, under the board.
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({
+    required this.tools,
+    required this.canUndo,
+    required this.undoLabel,
+    required this.onUndo,
+    required this.onHint,
+    required this.onTool,
+  });
+
+  final Map<ToolType, int> tools;
+  final bool canUndo;
+  final String undoLabel;
+  final VoidCallback onUndo, onHint;
+  final void Function(ToolType tool) onTool;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _RoundAction(
+            label: 'Undo',
+            badge: undoLabel,
+            dim: !canUndo,
+            onTap: onUndo,
+            child: const Icon(
+              Icons.undo_rounded,
+              color: AppColors.secondaryText,
+            ),
+          ),
+          _RoundAction(
+            label: 'Hint',
+            onTap: onHint,
+            fill: AppColors.gold,
+            edge: AppColors.goldEdge,
+            child: const Icon(
+              Icons.lightbulb_outline_rounded,
+              color: AppColors.ink,
+            ),
+          ),
+          for (final t in ToolType.values)
+            _RoundAction(
+              label: t.title,
+              badge: (tools[t] ?? 0) > 0 ? '${tools[t]}' : '+',
+              onTap: () => onTool(t),
+              child: t.icon(size: 26),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.label,
+    required this.onTap,
+    required this.child,
+    this.badge,
+    this.dim = false,
+    this.fill = AppColors.secondary,
+    this.edge = AppColors.secondaryText,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+  final String? badge;
+  final bool dim;
+  final Color fill, edge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: badge == null ? label : '$label, $badge',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: Key('action-$label'),
+        onTap: onTap,
+        child: Opacity(
+          opacity: dim ? 0.45 : 1,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: fill,
+                      shape: BoxShape.circle,
+                      border: Border(bottom: BorderSide(color: edge, width: 3)),
+                    ),
+                    alignment: Alignment.center,
+                    child: child,
+                  ),
+                  if (badge != null)
+                    Positioned(
+                      right: -6,
+                      top: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badge == '+'
+                              ? AppColors.gold
+                              : const Color(0xFFE0443E),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: Text(
+                          badge!,
+                          style: TextStyle(
+                            color: badge == '+' ? AppColors.ink : Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

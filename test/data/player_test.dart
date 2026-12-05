@@ -51,10 +51,10 @@ void main() {
   test(
     'level rewards: first clear pays base + stars; replays pay new stars',
     () {
-      expect(Economy.levelReward(stars: 3, previousBest: 0), 70);
-      expect(Economy.levelReward(stars: 1, previousBest: 0), 50);
-      expect(Economy.levelReward(stars: 3, previousBest: 1), 20);
-      expect(Economy.levelReward(stars: 2, previousBest: 3), 0);
+      expect(GameConfig.defaults.levelReward(stars: 3, previousBest: 0), 70);
+      expect(GameConfig.defaults.levelReward(stars: 1, previousBest: 0), 50);
+      expect(GameConfig.defaults.levelReward(stars: 3, previousBest: 1), 20);
+      expect(GameConfig.defaults.levelReward(stars: 2, previousBest: 3), 0);
     },
   );
 
@@ -122,5 +122,31 @@ void main() {
       expect(repo.loadGame('c01_l03'), isNull);
       expect(repo.hasGame('c01_l03'), isFalse);
     });
+  });
+
+  test('spending: buy and use tools, spend coins, never below zero', () {
+    final c = containerWith(MemoryStore());
+    final n = c.read(playerProvider.notifier);
+    expect(n.buyTool(ToolType.magnet), isTrue);
+    expect(c.read(playerProvider).coins, 350);
+    expect(c.read(playerProvider).tools[ToolType.magnet], 4);
+    expect(n.useTool(ToolType.magnet), isTrue);
+    expect(c.read(playerProvider).tools[ToolType.magnet], 3);
+    expect(n.spendCoins(300), isTrue);
+    expect(n.spendCoins(100), isFalse, reason: 'only 50 left');
+    expect(n.buyTool(ToolType.flyBack), isFalse);
+    expect(c.read(playerProvider).coins, 50);
+    for (var i = 0; i < 3; i++) {
+      n.useTool(ToolType.flyBack);
+    }
+    expect(n.useTool(ToolType.flyBack), isFalse, reason: 'none left');
+  });
+
+  test('settings persist', () {
+    final store = MemoryStore();
+    final c = containerWith(store);
+    expect(c.read(settingsProvider).sound, isTrue);
+    c.read(settingsProvider.notifier).update((s) => s.copyWith(sound: false));
+    expect(containerWith(store).read(settingsProvider).sound, isFalse);
   });
 }

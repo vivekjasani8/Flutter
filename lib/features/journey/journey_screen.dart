@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../core/theme/tokens.dart';
+import '../settings/settings_dialog.dart';
 
 /// The Journey: a winding path of level nodes, level 1 at the bottom. Done
 /// levels show their stars, the current one a PLAY button, later ones a
@@ -66,7 +67,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              padding: const EdgeInsets.fromLTRB(16, 10, 4, 6),
               child: Row(
                 children: [
                   const Expanded(
@@ -83,6 +84,14 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                   ),
                   const SizedBox(width: 8),
                   CoinPill(coins: player.coins),
+                  IconButton(
+                    tooltip: 'Settings',
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const SettingsDialog(),
+                    ),
+                    icon: const Icon(Icons.settings_rounded),
+                  ),
                 ],
               ),
             ),
