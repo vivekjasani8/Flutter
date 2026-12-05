@@ -5,8 +5,15 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 0 – Setup.** Done: project created, lints, CI, folder skeleton. Still to do: Firebase dev/prod projects and flavors (needs the owner's Firebase account).
-Next: **Phase 1 – Engine in pure Dart.**
+**Phase 1 – Engine in pure Dart: done** (on branch `phase-1-engine`). Next: **Phase 2 – Board on screen (Flame).**
+Phase 0 leftover: Firebase dev/prod projects and flavors (needs the owner's Firebase account).
+
+## Engine map (`lib/engine/`, import `engine.dart`)
+
+- `puzzle.dart`: the rules. `lift` → `Selection`; `placeAt` / `placeInStorage` → `MoveResult` (batches to animate: place/store, then settle); tools; `hint`; `toJson`/`fromJson`; `checkInvariants`.
+- `scramble.dart`: seeded generator. `level_def.dart`: level file format. `storage.dart`: colour-block tray. `solver.dart`: greedy bot. `scoring.dart`: par and stars.
+- Bead ids are stable for a level: the view keeps one sprite per bead id.
+- Level tools: `dart run tool/validate_levels.dart [--write-par]`, `dart run tool/play.dart <level.json>`, `dart run tool/png_to_level.dart <art.png> --id … --name …`. After changing a level, run the validator with `--write-par`.
 
 ## Hard rules
 

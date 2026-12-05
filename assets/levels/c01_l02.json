@@ -1,0 +1,30 @@
+{
+  "id": "c01_l02",
+  "name": "Little Tree",
+  "chapter": 1,
+  "w": 8,
+  "h": 8,
+  "palette": [
+    "C",
+    "G",
+    "D",
+    "T"
+  ],
+  "rows": [
+    "CCGGGGCC",
+    "CGGGDGGC",
+    "GGDGGGGG",
+    "GGGGGDGG",
+    "CGGDGGGC",
+    "CCGGGGCC",
+    "CCCTTCCC",
+    "CCCTTCCC"
+  ],
+  "difficulty": {
+    "chunkMin": 6,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 16
+  },
+  "seed": 1103
+}

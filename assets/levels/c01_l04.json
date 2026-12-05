@@ -1,0 +1,31 @@
+{
+  "id": "c01_l04",
+  "name": "Blue Fish",
+  "chapter": 1,
+  "w": 12,
+  "h": 8,
+  "palette": [
+    "C",
+    "B",
+    "O",
+    "W",
+    "N"
+  ],
+  "rows": [
+    "CCCCCBBBBCCC",
+    "CCCBBBBBBBCO",
+    "CCBWWBBBBBOO",
+    "CBBWBBNBBBOO",
+    "CBBBBNBBBBOO",
+    "CCBBNNNBBBOO",
+    "CCCBBBBBBBCO",
+    "CCCCCBBBBCCC"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 20
+  },
+  "seed": 1105
+}

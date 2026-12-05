@@ -1,0 +1,35 @@
+{
+  "id": "c01_l08",
+  "name": "Ginger Cat",
+  "chapter": 1,
+  "w": 12,
+  "h": 11,
+  "palette": [
+    "G",
+    "O",
+    "M",
+    "T",
+    "K",
+    "W"
+  ],
+  "rows": [
+    "GGOGGGGGGGOG",
+    "GGOOGGGGGOOG",
+    "GGOMOGGGOMOG",
+    "GGOOOTOTOOOG",
+    "GOOOOTOTOOOO",
+    "GOOKKOOOKKOO",
+    "GOOKKOOOKKOO",
+    "GOOOOOMOOOOO",
+    "GOOWWWWWWWOO",
+    "GGOOWWWWWOOG",
+    "GGGOOOOOOOGG"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 38
+  },
+  "seed": 1110
+}

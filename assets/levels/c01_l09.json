@@ -1,0 +1,36 @@
+{
+  "id": "c01_l09",
+  "name": "Sailboat",
+  "chapter": 1,
+  "w": 12,
+  "h": 12,
+  "palette": [
+    "M",
+    "T",
+    "W",
+    "R",
+    "B",
+    "N"
+  ],
+  "rows": [
+    "......M.....",
+    "......MM....",
+    "......T.....",
+    ".....WT.....",
+    "....WWT.....",
+    "...WWWTW....",
+    "..WWWWTWW...",
+    ".WWWWWTWWW..",
+    ".TTTTTTTTTTT",
+    "..RRRRRRRRR.",
+    "BBBNBBBNBBBN",
+    "NBBBNBBBNBBB"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 41
+  },
+  "seed": 1109
+}

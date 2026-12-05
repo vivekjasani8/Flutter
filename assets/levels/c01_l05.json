@@ -1,0 +1,34 @@
+{
+  "id": "c01_l05",
+  "name": "Pink Flower",
+  "chapter": 1,
+  "w": 10,
+  "h": 12,
+  "palette": [
+    "C",
+    "M",
+    "Y",
+    "G"
+  ],
+  "rows": [
+    "CCCMMMMCCC",
+    "CCMMMMMMCC",
+    "CMMMYYMMMC",
+    "CMMYYYYMMC",
+    "CMMMYYMMMC",
+    "CCMMMMMMCC",
+    "CCCMMMMCCC",
+    "CCCCGGCCCC",
+    "CGGCGGCCCC",
+    "CCGGGGCGGC",
+    "CCCCGGGGCC",
+    "CCCCGGCCCC"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 28
+  },
+  "seed": 1106
+}

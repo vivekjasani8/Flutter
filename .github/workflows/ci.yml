@@ -24,3 +24,5 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      # Every level must parse, be solvable and have an up-to-date par.
+      - run: dart run tool/validate_levels.dart

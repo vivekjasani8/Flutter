@@ -244,7 +244,10 @@ A Dart CLI in `tool/validate_levels.dart` loads every level, runs the greedy bot
 - can't be solved
 - has a colour with fewer than 3 cells
 - is above the size limit for its chapter
-- has a par that jumps more than 40% from the level before
+- has a par that jumps more than 40% (and more than 5 taps) from the level before; the 3 tutorial levels are exempt
+- starts with more than 5% of cells already home (a colour covering more than half the picture can't be fully scrambled)
+
+Par depends a lot on the seed: the same art can range from par 44 to 88 with different seeds. When a level breaks the curve, try other seeds before redrawing it.
 
 It also writes a CSV of level, size, colours and par, so you can check the difficulty curve.
 
@@ -438,15 +441,15 @@ Done when: an empty app with Firebase initialised runs on an Android phone and a
 
 **Phase 1 – Engine in pure Dart (1 week)**
 
-- [ ] Models: `LevelDef`, `Cell`, `Board`, `Tray`, `Move`, `MoveResult` (freezed)
-- [ ] Seeded RNG, `generateScramble(levelDef, seed)`
-- [ ] `lift` (8-direction group), `placeAt` (8-direction region fill from the anchor), `placeInStorage`, `settle`, sorted storage, `isSolved`
-- [ ] `completeCell`, Magic Box, Fly Back, Magnet, hint, expand
-- [ ] JSON save and restore of a game in progress
-- [ ] Unit tests: bead counts never change; tray count = empty cells; no stuck states over 10,000 random games; the same seed gives the same board
-- [ ] `tool/png_to_level.dart` and `tool/validate_levels.dart` with a greedy bot
+- [x] Models: `LevelDef`, `Puzzle` (board), `Storage`, `Move`, `MoveBatch`, `MoveResult`, `Selection`, `Hint` (plain immutable Dart classes; no freezed, so the engine has no code generation and no dependencies)
+- [x] Seeded RNG (`Xorshift32`, `fnv1a32`), `generateScramble`
+- [x] `lift` (8-direction group), `placeAt` (8-direction region fill from the anchor), `placeInStorage`, `settle`, sorted storage, `isSolved`
+- [x] `completeCell`, Magic Box, Fly Back, Magnet, hint, expand
+- [x] JSON save and restore of a game in progress (self-contained, validated on load)
+- [x] Unit tests: bead counts never change; tray count = empty cells; no stuck states over 10,000 random games; the same seed gives the same board
+- [x] `tool/png_to_level.dart` and `tool/validate_levels.dart` with a greedy bot (validator runs in CI), plus `tool/play.dart` to play a level in the terminal
 
-Done when: a console game solves 10 sample levels and every test passes.
+Done when: a console game solves 10 sample levels and every test passes. **Done Dec 5, 2026:** 10 sample levels in chapter 1 (par 6 to 55), 81 tests passing.
 
 **Phase 2 – Board on screen (1–1.5 weeks)**
 

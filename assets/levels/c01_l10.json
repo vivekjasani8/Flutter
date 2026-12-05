@@ -1,0 +1,37 @@
+{
+  "id": "c01_l10",
+  "name": "Cosy House",
+  "chapter": 1,
+  "w": 12,
+  "h": 12,
+  "palette": [
+    "C",
+    "E",
+    "R",
+    "W",
+    "B",
+    "T",
+    "G"
+  ],
+  "rows": [
+    "CCCCCCCCEECC",
+    "CCCCRRRREECC",
+    "CCCRRRRRRRCC",
+    "CCRRRRRRRRRC",
+    "CRRRRRRRRRRR",
+    "CCWWWWWWWWWC",
+    "CCWBBWWWBBWC",
+    "CCWBBWWWBBWC",
+    "CCWWWTTWWWWC",
+    "CCWWWTTWWWWC",
+    "CCWWWTTWWWWC",
+    "GGGGGGGGGGGG"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 11,
+    "traySize": 30,
+    "parTaps": 55
+  },
+  "seed": 1112
+}

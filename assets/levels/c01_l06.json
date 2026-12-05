@@ -1,0 +1,32 @@
+{
+  "id": "c01_l06",
+  "name": "Sunny Day",
+  "chapter": 1,
+  "w": 10,
+  "h": 10,
+  "palette": [
+    "C",
+    "O",
+    "Y",
+    "K"
+  ],
+  "rows": [
+    "CCCCOOCCCC",
+    "COCCOOCCOC",
+    "CCOYYYYOCC",
+    "CCYKYYKYCC",
+    "OOYYYYYYOO",
+    "OOYYYYYYOO",
+    "CCYKKKKYCC",
+    "CCOYYYYOCC",
+    "COCCOOCCOC",
+    "CCCCOOCCCC"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 31
+  },
+  "seed": 1104
+}

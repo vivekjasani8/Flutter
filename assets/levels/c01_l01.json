@@ -1,0 +1,28 @@
+{
+  "id": "c01_l01",
+  "name": "Heart",
+  "chapter": 1,
+  "w": 8,
+  "h": 8,
+  "palette": [
+    "C",
+    "R"
+  ],
+  "rows": [
+    "CCCCCCCC",
+    "CRRCCRRC",
+    "RRRRRRRR",
+    "RRRRRRRR",
+    "CRRRRRRC",
+    "CCRRRRCC",
+    "CCCRRCCC",
+    "CCCCCCCC"
+  ],
+  "difficulty": {
+    "chunkMin": 6,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 6
+  },
+  "seed": 1101
+}

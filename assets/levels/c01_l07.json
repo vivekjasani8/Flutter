@@ -1,0 +1,33 @@
+{
+  "id": "c01_l07",
+  "name": "Morning Cup",
+  "chapter": 1,
+  "w": 10,
+  "h": 10,
+  "palette": [
+    "C",
+    "E",
+    "W",
+    "T",
+    "B"
+  ],
+  "rows": [
+    "CCECCECCCC",
+    "CCCECCECCC",
+    "CCECCECCCC",
+    "WWWWWWWWCC",
+    "WTTTTTTWWW",
+    "WWWWWWWWCW",
+    "WBBBBBBWWW",
+    "WWWWWWWWCC",
+    "CWWWWWWCCC",
+    "CCWWWWCCCC"
+  ],
+  "difficulty": {
+    "chunkMin": 5,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 33
+  },
+  "seed": 1108
+}
