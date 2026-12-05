@@ -1,0 +1,195 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flame/components.dart';
+import 'package:flutter/animation.dart' show Curves;
+
+import '../../core/theme/tokens.dart';
+import '../bead_game.dart';
+
+/// One bead. Bead ids are stable for a level, so each bead keeps one sprite
+/// and only its visual state changes. Movement is driven by [flyTo]; the
+/// model has always changed already, the sprite just catches up.
+class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
+  BeadSprite({
+    required this.beadId,
+    required this.color,
+    required Offset center,
+    required double size,
+  }) : _center = center,
+       _size = size,
+       super(priority: restingPriority);
+
+  static const int restingPriority = 10;
+  static const int storedPriority = 16;
+  static const int liftedPriority = 20;
+  static const int flyingPriority = 30;
+
+  final int beadId;
+  final int color;
+
+  Offset _center;
+  double _size;
+  bool _lifted = false;
+  double _liftT = 0; // 0 = resting, 1 = fully lifted
+  double _squash = 0; // landing squash, decays to 0
+  double _shake = 0; // "storage full" wiggle, decays to 0
+  double _pulse = 0; // hint pulse, counts down
+  _Flight? _flight;
+
+  Offset get center => _center;
+  bool get isFlying => _flight != null;
+  bool get isLifted => _lifted;
+
+  set lifted(bool value) {
+    if (_lifted == value) return;
+    _lifted = value;
+    _updatePriority();
+  }
+
+  void shake() => _shake = 1;
+  void pulse() => _pulse = Motion.hintSeconds;
+
+  /// Snaps to a resting place (no animation), e.g. after a zoom.
+  void snapTo(Offset center, double size) {
+    if (_flight != null) return;
+    _center = center;
+    _size = size;
+  }
+
+  /// Flies along an arc to [to] after [delay] seconds. Returns when landed.
+  Future<void> flyTo(
+    Offset to,
+    double size, {
+    double delay = 0,
+    double? seconds,
+    bool arc = true,
+  }) {
+    final old = _flight;
+    if (old != null && !old.done.isCompleted) old.done.complete();
+    // Take off from where the bead is drawn, lift included.
+    final from = _center + Offset(0, -Motion.liftRise * _liftT);
+    _size *= 1 + (Motion.liftScale - 1) * _liftT;
+    _liftT = 0;
+    final dist = (to - from).distance;
+    final lift = arc ? math.min(90.0, 24 + dist * 0.25) : 0.0;
+    final control = Offset(
+      (from.dx + to.dx) / 2,
+      math.min(from.dy, to.dy) - lift,
+    );
+    final flight = _Flight(
+      from: from,
+      control: control,
+      to: to,
+      fromSize: _size,
+      toSize: size,
+      delay: delay,
+      duration: seconds ?? Motion.flightSeconds,
+    );
+    _flight = flight;
+    _updatePriority();
+    return flight.done.future;
+  }
+
+  void _updatePriority() {
+    final p = _flight != null
+        ? flyingPriority
+        : _lifted
+        ? liftedPriority
+        : game.puzzle.cellOfBead(beadId) == null
+        ? storedPriority
+        : restingPriority;
+    if (p != priority) priority = p;
+  }
+
+  @override
+  void update(double dt) {
+    final targetLift = _lifted && _flight == null ? 1.0 : 0.0;
+    final step = dt / Motion.liftSeconds;
+    _liftT = _liftT < targetLift
+        ? math.min(targetLift, _liftT + step)
+        : math.max(targetLift, _liftT - step);
+    if (_squash > 0) _squash = math.max(0, _squash - dt / Motion.squashSeconds);
+    if (_shake > 0) _shake = math.max(0, _shake - dt / 0.35);
+    if (_pulse > 0) _pulse = math.max(0, _pulse - dt);
+
+    final f = _flight;
+    if (f == null) return;
+    f.elapsed += dt;
+    final t = ((f.elapsed - f.delay) / f.duration).clamp(0.0, 1.0);
+    if (f.elapsed < f.delay) return;
+    final e = Curves.easeOutCubic.transform(t);
+    final u = 1 - e;
+    _center = f.from * (u * u) + f.control * (2 * u * e) + f.to * (e * e);
+    _size = f.fromSize + (f.toSize - f.fromSize) * e;
+    if (t >= 1) {
+      _center = f.to;
+      _size = f.toSize;
+      _flight = null;
+      _squash = 1;
+      _updatePriority();
+      f.done.complete();
+    }
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final puzzle = game.puzzle;
+    final cell = puzzle.cellOfBead(beadId);
+    final home =
+        _flight == null && cell != null && puzzle.isLocked(cell.row, cell.col);
+    final raised = !home;
+
+    var size = _size * (1 + (Motion.liftScale - 1) * _liftT);
+    if (_pulse > 0) size *= 1 + 0.08 * math.sin(_pulse * 10).abs();
+    final sx = 1 + 0.12 * _squash, sy = 1 - 0.12 * _squash;
+    final dx = _shake > 0 ? math.sin(_shake * 40) * 4 * _shake : 0.0;
+    final c =
+        _center + Offset(dx, -Motion.liftRise * _liftT + size * (1 - sy) / 2);
+    final rect = Rect.fromCenter(
+      center: c,
+      width: size * sx,
+      height: size * sy,
+    );
+
+    final img = game.art.image(color, raised: raised);
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      rect,
+      _paint,
+    );
+    if (_liftT > 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          rect.inflate(1.5),
+          Radius.circular(size * 0.28),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = const Color(0xFFFFFFFF).withValues(alpha: _liftT),
+      );
+    }
+  }
+
+  static final Paint _paint = Paint()..filterQuality = FilterQuality.medium;
+}
+
+class _Flight {
+  _Flight({
+    required this.from,
+    required this.control,
+    required this.to,
+    required this.fromSize,
+    required this.toSize,
+    required this.delay,
+    required this.duration,
+  });
+
+  final Offset from, control, to;
+  final double fromSize, toSize, delay, duration;
+  double elapsed = 0;
+  final done = Completer<void>();
+}

@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local browser preview only (the game ships for Android and iOS).
+/web/
+/.claude/launch.json

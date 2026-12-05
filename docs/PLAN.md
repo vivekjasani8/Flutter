@@ -453,12 +453,13 @@ Done when: a console game solves 10 sample levels and every test passes. **Done 
 
 **Phase 2 – Board on screen (1–1.5 weeks)**
 
-- [ ] Flame `BeadGame` inside a Flutter screen; board sized to the screen
-- [ ] Cell and bead drawing as in the UI section; tray with 30 slots and the Expand area
-- [ ] Tap → lift → arc flight → land squash; settle chains; input lock while moving
-- [ ] Pinch-zoom for large boards; test 1,024 cells on a low-end Android phone at 60 fps
+- [x] Flame `BeadBoardGame` inside a Flutter screen (`PlayScreen`); board sized to the screen
+- [x] Cell and bead drawing as in the UI section; tray with 30 slots and the Expand area
+- [x] Tap → lift → arc flight → land squash; settle chains; input lock while moving (plus count badge, target rings, hint, storage-full shake)
+- [x] Pinch-zoom for large boards (boards with cells under 40 px zoom up to 40 px)
+- [ ] Test pinch-zoom and 1,024 cells at 60 fps on a low-end Android phone (needs a real device)
 
-Done when: one level is fully playable and feels good to tap.
+Done when: one level is fully playable and feels good to tap. **Dec 5, 2026:** all 10 levels playable start to finish (checked in a browser preview); feel and speed still need a check on real phones.
 
 **Phase 3 – Core loop: playable milestone (1 week)**
 

@@ -5,8 +5,20 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 1 – Engine in pure Dart: done** (on branch `phase-1-engine`). Next: **Phase 2 – Board on screen (Flame).**
-Phase 0 leftover: Firebase dev/prod projects and flavors (needs the owner's Firebase account).
+**Phase 2 – Board on screen: done** (branch `phase-2-board`), except the low-end Android performance check, which needs a real phone. Next: **Phase 3 – Core loop** (levels from assets, Level Complete popup with coins, Hive save, Journey list, tutorial).
+Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2).
+
+## Game map (`lib/game/`, Flame)
+
+- `bead_game.dart`: `BeadBoardGame`. Taps arrive from `PlayScreen` (`handleTap`, `handleScaleUpdate`); the engine decides, the game animates `MoveResult` batches in order (placement, then settle), then slides storage into its sorted slots. Input is locked while beads fly (`busy`).
+- `play_controller.dart`: pure tap logic (lift, put down, switch, place, store, storage full) → `TapOutcome`.
+- `board_layout.dart`: all screen positions (board above, storage tray below, Expand area, zoom/pan).
+- `bead_art.dart`: bead images drawn once per colour and state. `components/`: bead sprite (flight, lift, squash, shake, pulse), board layer (one cached picture), target rings, tray, count badge.
+- Everything is added to the game root in screen coordinates (no Flame camera).
+
+## Browser preview (local only)
+
+`web/` is git-ignored. To preview: `flutter create --platforms web --org com.vivekjasani --project-name bead_bloom .` (once), then `flutter run -d web-server --web-port 8123 --web-hostname localhost`. Boards differ from phones on web: the RNG's 32-bit multiply loses precision in JavaScript, so seeds scramble differently there.
 
 ## Engine map (`lib/engine/`, import `engine.dart`)
 

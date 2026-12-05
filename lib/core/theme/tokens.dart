@@ -1,0 +1,50 @@
+import 'package:flutter/painting.dart';
+
+/// Design tokens from docs/PLAN.md → Screens and UI design.
+abstract final class AppColors {
+  static const background = Color(0xFFF1E6FB); // lilac
+  static const popup = Color(0xFFF1E6FB);
+  static const panel = Color(0xFFFFF6E4); // cream
+  static const panelBorder = Color(0xFFE2C08A); // tan
+  static const panelInset = Color(0xFFF6E7C8);
+  static const slotDash = Color(0xFFC9A86A);
+  static const ink = Color(0xFF4A3520); // text on cream
+  static const inkSoft = Color(0xFF7A5A2A);
+
+  static const primary = Color(0xFF2E9E6B);
+  static const primaryEdge = Color(0xFF217552);
+  static const secondary = Color(0xFFD9C8F5);
+  static const secondaryText = Color(0xFF4B2A7B);
+  static const gold = Color(0xFFF6C443);
+  static const goldEdge = Color(0xFFC98F1C);
+  static const badge = Color(0xFF26215C);
+  static const cellLine = Color(0x4D462D14); // hairline, 30% brown
+}
+
+abstract final class AppRadius {
+  static const double card = 12;
+  static const double popup = 20;
+  static const double button = 16;
+}
+
+abstract final class AppText {
+  static const double title = 28;
+  static const double popupTitle = 20;
+  static const double body = 16;
+  static const double label = 13;
+}
+
+/// Game feel numbers (docs/PLAN.md → Animation and feel).
+abstract final class Motion {
+  static const double flightSeconds = 0.26;
+  static const double staggerSeconds = 0.025;
+
+  /// A whole group never takes longer than this to leave (stagger shrinks).
+  static const double maxGroupSpread = 0.45;
+  static const double liftSeconds = 0.12;
+  static const double liftRise = 6;
+  static const double liftScale = 1.1;
+  static const double squashSeconds = 0.14;
+  static const double compactSeconds = 0.16;
+  static const double hintSeconds = 2;
+}
