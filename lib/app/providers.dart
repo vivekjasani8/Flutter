@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/economy.dart';
 import '../core/feedback.dart';
+import '../core/meta/meta_rules.dart';
 import '../data/local/key_value_store.dart';
 import '../data/models/player_data.dart';
 import '../data/models/settings_data.dart';
@@ -110,6 +111,78 @@ class PlayerNotifier extends Notifier<PlayerData> {
     return true;
   }
 
+  /// Claims today's check-in. Null if already claimed today.
+  Reward? claimCheckIn(DateTime now) {
+    final status = checkInStatus(state, now);
+    if (!status.canClaim) return null;
+    _set(
+      state
+          .withReward(status.reward)
+          .copyWith(checkInDay: status.day + 1, checkInLast: dayKey(now)),
+    );
+    return status.reward;
+  }
+
+  /// Marks [day]'s daily challenge done. Returns the coins (0 if it was
+  /// already done).
+  int completeDaily(DateTime day) {
+    final month = monthKey(day);
+    final done = state.dailyDone[month] ?? const <int>[];
+    if (done.contains(day.day)) return 0;
+    _set(
+      state
+          .withReward(const Reward(dailyReward))
+          .copyWith(
+            dailyDone: {
+              ...state.dailyDone,
+              month: [...done, day.day]..sort(),
+            },
+          ),
+    );
+    return dailyReward;
+  }
+
+  /// Opens the month chest for playing [days] days. Null if not ready.
+  Reward? claimDailyChest(int year, int month, int days) {
+    if (!claimableDailyChests(state, year, month).contains(days)) return null;
+    final key = monthKey(DateTime(year, month));
+    final index = dailyChestDays(year, month).indexOf(days);
+    final reward = dailyChestReward(index);
+    _set(
+      state
+          .withReward(reward)
+          .copyWith(
+            dailyChests: {
+              ...state.dailyChests,
+              key: [...?state.dailyChests[key], days],
+            },
+          ),
+    );
+    return reward;
+  }
+
+  /// Claims a finished chapter's gift. Null if not ready or claimed.
+  Reward? claimChapterGift(Chapter chapter) {
+    if (!chapter.giftClaimable(state)) return null;
+    _set(
+      state
+          .withReward(chapterGift)
+          .copyWith(chapterGifts: {...state.chapterGifts, chapter.number}),
+    );
+    return chapterGift;
+  }
+
+  /// Claims a reached trophy's coins. Null if not reached or claimed.
+  int? claimTrophy(Trophy trophy, List<Chapter> chapters) {
+    if (!trophy.claimable(state, chapters)) return null;
+    _set(
+      state
+          .withReward(Reward(trophy.coins))
+          .copyWith(badges: {...state.badges, trophy.id}),
+    );
+    return trophy.coins;
+  }
+
   /// Uses up one [tool]. False if the player has none.
   bool useTool(ToolType tool) {
     final owned = state.tools[tool] ?? 0;
@@ -176,3 +249,41 @@ class SettingsNotifier extends Notifier<SettingsData> {
 final feedbackProvider = Provider<GameFeedback>(
   (ref) => AppFeedback(() => ref.read(settingsProvider)),
 );
+
+/// Today's date. Tests set it; Phase 6 checks it against the server.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final chaptersProvider = Provider<List<Chapter>>(
+  (ref) => chaptersOf(ref.watch(levelsProvider)),
+);
+
+/// What has a reward waiting, for the red dots on the bottom bar.
+class Claimables {
+  const Claimables({
+    required this.checkIn,
+    required this.daily,
+    required this.trophies,
+    required this.chapterGifts,
+  });
+
+  final bool checkIn;
+
+  /// Today's daily challenge not played yet, or a month chest ready.
+  final bool daily;
+  final bool trophies;
+  final bool chapterGifts;
+}
+
+final claimablesProvider = Provider<Claimables>((ref) {
+  final p = ref.watch(playerProvider);
+  final chapters = ref.watch(chaptersProvider);
+  final now = ref.watch(clockProvider)();
+  return Claimables(
+    checkIn: checkInStatus(p, now).canClaim,
+    daily:
+        dailyDayState(p, now, now) != DailyDay.done ||
+        claimableDailyChests(p, now.year, now.month).isNotEmpty,
+    trophies: trophies.any((t) => t.claimable(p, chapters)),
+    chapterGifts: chapters.any((c) => c.giftClaimable(p)),
+  );
+});

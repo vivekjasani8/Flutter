@@ -5,15 +5,16 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 4 – Tools, economy, settings: built** (branch `phase-4-tools`). Next: **Phase 5 – Meta screens** (scenic Journey map, Chapters and gifts, Daily Check-in, Daily Challenge, Trophies, bottom navigation).
+**Phase 5 – Meta screens: built** (branch `phase-5-meta`). Next: **Phase 6 – Firebase online features** (needs the owner's Firebase projects first).
 Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2); the 5-person playtest on real phones (Phase 3).
 
 ## App map
 
 - `main.dart` opens Hive, loads the levels and preloads the sounds, then overrides `storeProvider` and `levelsProvider` in the `ProviderScope` (tests override them with `MemoryStore` and the level files, and `feedbackProvider` with `SilentFeedback`).
-- `app/providers.dart`: `playerProvider` (`PlayerNotifier`: coins, tools, best stars, tutorial flag; saved on every change), `progressProvider` (unlocks, current level, new player), `configProvider` (`GameConfig`: prices, rewards, flags; Remote Config defaults), `settingsProvider`, `feedbackProvider` (sound + haptics, gated by settings). `app/router.dart`: `/` Journey, `/play/:index` (locked levels redirect to `/`); a new player starts at `/play/0`.
+- `app/providers.dart`: `playerProvider` (`PlayerNotifier`: coins, tools, best stars, tutorial flag; saved on every change), `progressProvider` (unlocks, current level, new player), `configProvider` (`GameConfig`: prices, rewards, flags; Remote Config defaults), `settingsProvider`, `feedbackProvider` (sound + haptics, gated by settings), `clockProvider` (today; tests fix it), `chaptersProvider`, `claimablesProvider` (red dots). `app/router.dart`: a 5-tab shell (`/tasks`, `/daily`, `/` Journey, `/trophies`, `/ranking`, see `app/shell.dart`) plus full-screen `/play/:index`, `/challenge/:yyyy-MM-dd` and `/chapters`; a new player starts at `/play/0`.
+- `core/meta/meta_rules.dart`: date keys, 7-day check-in (a missed day restarts at day 1), daily seed/level/chests, chapters and gifts, trophies (`Trophy`, not `Badge`, to avoid Flutter's `Badge`). `PlayerNotifier` has the claim methods.
 - `data/`: `KeyValueStore` (Hive or memory), `PlayerRepository` (player JSON under `player`, games in progress under `game.<levelId>`), `PlayerData`, `SettingsData`. `core/economy.dart`: `GameConfig`. `core/feedback.dart`: `Sfx`, `AppFeedback` (sound files in `assets/audio/`, made by `tool/gen_sounds.dart`).
-- `features/journey/`, `features/play/` (screen, top bar, action bar, `LevelCompleteDialog`), `features/shop/` (`ToolDialog`, tool names and icons), `features/settings/`. Popups use `GameDialog` and `PrimaryButton` (`app/widgets/game_dialog.dart`).
+- `features/journey/` (path, `SceneryPainter`, `Mascot`, chapter gate, check-in popup once per session), `features/checkin/`, `features/daily_challenge/`, `features/chapters/`, `features/trophies/`, `features/play/` (screen, top bar, action bar, `LevelCompleteDialog`), `features/shop/` (`ToolDialog`, tool names and icons), `features/settings/`. Popups use `GameDialog` and `PrimaryButton` (`app/widgets/game_dialog.dart`).
 - Widget tests: `pumpAndSettle` never ends while a Flame game is on screen; pump fixed durations instead.
 
 ## Game map (`lib/game/`, Flame)

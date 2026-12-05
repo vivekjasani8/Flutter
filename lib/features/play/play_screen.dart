@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/game_dialog.dart';
+import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/player_data.dart';
 import '../../engine/engine.dart';
@@ -21,9 +22,15 @@ import '../shop/tool_icons.dart';
 /// A level left unfinished resumes exactly as it was: the board is saved
 /// after every move. Level 1 runs the tutorial for new players.
 class PlayScreen extends ConsumerStatefulWidget {
-  const PlayScreen({super.key, required this.index});
+  /// A Journey level.
+  const PlayScreen({super.key, required int this.index}) : date = null;
 
-  final int index;
+  /// The daily challenge of [date].
+  const PlayScreen.daily({super.key, required DateTime this.date})
+    : index = null;
+
+  final int? index;
+  final DateTime? date;
 
   @override
   ConsumerState<PlayScreen> createState() => _PlayScreenState();
@@ -39,7 +46,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   /// The first undo in a level is free; later ones cost coins.
   bool _freeUndoUsed = false;
 
-  LevelDef get _level => ref.read(levelsProvider)[widget.index];
+  /// The level being played: a Journey level, or the day's daily puzzle
+  /// (its art and seed come from the date).
+  late final LevelDef _level = widget.date == null
+      ? ref.read(levelsProvider)[widget.index!]
+      : dailyLevel(widget.date!, ref.read(levelsProvider));
+
+  bool get _isDaily => widget.date != null;
 
   @override
   void initState() {
@@ -202,26 +215,40 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   Future<void> _solved(LevelOutcome outcome) async {
     final repo = ref.read(playerRepositoryProvider);
     await repo.clearGame(_level.id);
-    final reward = ref
-        .read(playerProvider.notifier)
-        .completeLevel(_level.id, outcome.stars);
+    final notifier = ref.read(playerProvider.notifier);
+    final LevelReward reward;
+    if (_isDaily) {
+      final coins = notifier.completeDaily(widget.date!);
+      reward = LevelReward(
+        coins: coins,
+        stars: outcome.stars,
+        firstClear: coins > 0,
+        newBest: false,
+      );
+    } else {
+      reward = notifier.completeLevel(_level.id, outcome.stars);
+    }
     if (!mounted) return;
-    final hasNext = widget.index + 1 < ref.read(levelsProvider).length;
+    final index = widget.index;
+    final hasNext =
+        index != null && index + 1 < ref.read(levelsProvider).length;
     final choice = await showDialog<AfterLevel>(
       context: context,
       barrierDismissible: false,
       builder: (_) => LevelCompleteDialog(
+        title: _isDaily ? 'Daily puzzle done!' : 'Picture complete!',
         levelName: _level.name,
         outcome: outcome,
         reward: reward,
         coins: ref.read(playerProvider).coins,
         hasNext: hasNext,
+        backLabel: _isDaily ? 'Back to Daily' : 'Journey',
       ),
     );
     if (!mounted) return;
     switch (choice) {
       case AfterLevel.next:
-        context.pushReplacement('/play/${widget.index + 1}');
+        context.pushReplacement('/play/${index! + 1}');
       case AfterLevel.replay:
         setState(() => _start(null));
       case AfterLevel.journey || null:
@@ -237,8 +264,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
         child: Column(
           children: [
             _TopBar(
-              level: widget.index + 1,
-              name: _level.name,
+              title: _isDaily
+                  ? 'Daily · ${_shortDate(widget.date!)}'
+                  : 'Lv.${widget.index! + 1}  ${_level.name}',
               par: _level.difficulty.parTaps,
               coins: ref.watch(playerProvider).coins,
               onBack: _leave,
@@ -304,18 +332,19 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   }
 }
 
+String _shortDate(DateTime d) =>
+    '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.day}';
+
 class _TopBar extends StatelessWidget {
   const _TopBar({
-    required this.level,
-    required this.name,
+    required this.title,
     required this.par,
     required this.coins,
     required this.onBack,
     required this.onSettings,
   });
 
-  final int level;
-  final String name;
+  final String title;
   final int par;
   final int coins;
   final VoidCallback onBack, onSettings;
@@ -336,7 +365,7 @@ class _TopBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Lv.$level  $name',
+                  title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -527,8 +556,12 @@ class LevelCompleteDialog extends StatelessWidget {
     required this.reward,
     required this.coins,
     required this.hasNext,
+    this.title = 'Picture complete!',
+    this.backLabel = 'Journey',
   });
 
+  final String title;
+  final String backLabel;
   final String levelName;
   final LevelOutcome outcome;
   final LevelReward reward;
@@ -547,9 +580,9 @@ class LevelCompleteDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Picture complete!',
-              style: TextStyle(
+            Text(
+              title,
+              style: const TextStyle(
                 color: AppColors.secondaryText,
                 fontSize: AppText.popupTitle,
                 fontWeight: FontWeight.w700,
@@ -636,7 +669,7 @@ class LevelCompleteDialog extends StatelessWidget {
                 Expanded(
                   child: TextButton(
                     onPressed: () => Navigator.pop(context, AfterLevel.journey),
-                    child: const Text('Journey'),
+                    child: Text(backLabel),
                   ),
                 ),
                 Expanded(

@@ -1,0 +1,243 @@
+import '../../data/models/player_data.dart';
+import '../../engine/engine.dart';
+
+/// Dates are local calendar days, keyed `yyyy-MM-dd` (months `yyyy-MM`).
+/// Phase 6 checks them against the server date so changing the phone's
+/// clock doesn't unlock future days.
+String dayKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
+String monthKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}';
+String _two(int n) => n.toString().padLeft(2, '0');
+
+DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
+
+// ------------------------------------------------------------- check-in
+
+/// The 7-day check-in rewards (docs/PLAN.md → Daily check-in).
+final checkInRewards = <Reward>[
+  const Reward(100),
+  const Reward(150),
+  const Reward(100, {ToolType.magicBox: 1}),
+  const Reward(100, {ToolType.flyBack: 1}),
+  const Reward(100, {ToolType.magnet: 1}),
+  const Reward(250),
+  Reward.allTools(200, 1),
+];
+
+/// Where the player is on the 7-day track today.
+class CheckInStatus {
+  const CheckInStatus({required this.day, required this.claimedToday});
+
+  /// Today's day on the track (0..6): the one to claim, or just claimed.
+  final int day;
+  final bool claimedToday;
+
+  bool get canClaim => !claimedToday;
+
+  /// Days of this week's track already claimed (shown with a tick).
+  int get claimedDays => claimedToday ? day + 1 : day;
+
+  Reward get reward => checkInRewards[day];
+}
+
+/// Decided Dec 5, 2026: missing a day restarts the track at day 1.
+/// After day 7 the track starts again at day 1.
+CheckInStatus checkInStatus(PlayerData p, DateTime now) {
+  final today = dayKey(now);
+  final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
+  if (p.checkInLast == today) {
+    // checkInDay is the next day to claim; today's was the one before it.
+    return CheckInStatus(day: (p.checkInDay + 6) % 7, claimedToday: true);
+  }
+  final continuing = p.checkInLast == yesterday;
+  return CheckInStatus(
+    day: continuing ? p.checkInDay % 7 : 0,
+    claimedToday: false,
+  );
+}
+
+// -------------------------------------------------------- daily challenge
+
+/// The daily puzzle's seed: the same for every player on the same day.
+int dailySeed(DateTime day) => fnv1a32('daily-${dayKey(day)}');
+
+/// The daily puzzle for [day]: art picked from [pool] by the seed, and
+/// scrambled with the same seed. Par comes from the greedy bot.
+LevelDef dailyLevel(DateTime day, List<LevelDef> pool) {
+  final seed = dailySeed(day);
+  final art = pool[seed % pool.length];
+  final level = LevelDef(
+    id: 'daily-${dayKey(day)}',
+    name: art.name,
+    chapter: 0,
+    width: art.width,
+    height: art.height,
+    palette: art.palette,
+    rows: art.rows,
+    seed: seed,
+    difficulty: art.difficulty.copyWith(parTaps: 0),
+  );
+  final bot = solveWithBot(Puzzle.fromLevel(level));
+  return level.copyWith(
+    difficulty: level.difficulty.copyWith(parTaps: parFromBotTaps(bot.taps)),
+  );
+}
+
+/// Chests for playing on 7, 15, and every day of the month.
+List<int> dailyChestDays(int year, int month) => [
+  7,
+  15,
+  daysInMonth(year, month),
+];
+
+Reward dailyChestReward(int index) => switch (index) {
+  0 => const Reward(300, {ToolType.magicBox: 1}),
+  1 => Reward.allTools(500, 1),
+  _ => Reward.allTools(1000, 2),
+};
+
+const int dailyReward = 100;
+
+/// The daily challenge's state for one day.
+enum DailyDay { done, playable, missedButPlayable, future }
+
+DailyDay dailyDayState(PlayerData p, DateTime day, DateTime now) {
+  final d = dateOnly(day), today = dateOnly(now);
+  if ((p.dailyDone[monthKey(d)] ?? const []).contains(d.day)) {
+    return DailyDay.done;
+  }
+  if (d.isAfter(today)) return DailyDay.future;
+  return d == today ? DailyDay.playable : DailyDay.missedButPlayable;
+}
+
+/// Days of [now]'s month that can still be played (today and earlier).
+bool canPlayDaily(DateTime day, DateTime now) {
+  final d = dateOnly(day), today = dateOnly(now);
+  return !d.isAfter(today) && d.year == today.year && d.month == today.month;
+}
+
+/// Chests of [month] ready to open.
+List<int> claimableDailyChests(PlayerData p, int year, int month) {
+  final key = '${year.toString().padLeft(4, '0')}-${_two(month)}';
+  final played = (p.dailyDone[key] ?? const []).length;
+  final claimed = p.dailyChests[key] ?? const [];
+  return [
+    for (final need in dailyChestDays(year, month))
+      if (played >= need && !claimed.contains(need)) need,
+  ];
+}
+
+// ------------------------------------------------------------- chapters
+
+const int levelsPerChapter = 10;
+
+/// A chapter's levels (indexes into the level list) and progress.
+class Chapter {
+  const Chapter(this.number, this.first, this.levels);
+
+  final int number;
+
+  /// Index of the chapter's first level in the level list.
+  final int first;
+  final List<LevelDef> levels;
+
+  int done(PlayerData p) => levels.where((l) => p.isDone(l.id)).length;
+  bool isComplete(PlayerData p) => done(p) == levels.length;
+  bool giftClaimable(PlayerData p) =>
+      isComplete(p) && !p.chapterGifts.contains(number);
+}
+
+/// Levels grouped by their chapter number, in play order.
+List<Chapter> chaptersOf(List<LevelDef> levels) {
+  final out = <Chapter>[];
+  for (var i = 0; i < levels.length; i++) {
+    final c = levels[i].chapter;
+    if (out.isEmpty || out.last.number != c) {
+      out.add(Chapter(c, i, []));
+    }
+    out.last.levels.add(levels[i]);
+  }
+  return out;
+}
+
+/// Gift for finishing a chapter: 2 of each tool and 200 coins.
+final chapterGift = Reward.allTools(200, 2);
+
+// ------------------------------------------------------------- trophies
+
+/// A trophy badge with a target. Progress counts something the player has
+/// done. (Called Trophy, not Badge, to stay clear of Flutter's Badge.)
+class Trophy {
+  const Trophy({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.coins,
+    required this.progress,
+    required this.target,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final int coins;
+  final int Function(PlayerData p, List<Chapter> chapters) progress;
+  final int Function(List<Chapter> chapters) target;
+
+  bool reached(PlayerData p, List<Chapter> c) => progress(p, c) >= target(c);
+  bool claimable(PlayerData p, List<Chapter> c) =>
+      reached(p, c) && !p.badges.contains(id);
+}
+
+final trophies = <Trophy>[
+  Trophy(
+    id: 'firstPuzzle',
+    title: 'First Puzzle',
+    description: 'Finish your first picture.',
+    coins: 50,
+    progress: (p, _) => p.levelsDone,
+    target: (_) => 1,
+  ),
+  Trophy(
+    id: 'beadFan',
+    title: 'Bead Fan',
+    description: 'Finish 10 pictures.',
+    coins: 100,
+    progress: (p, _) => p.levelsDone,
+    target: (_) => 10,
+  ),
+  Trophy(
+    id: 'beadExpert',
+    title: 'Bead Expert',
+    description: 'Finish 50 pictures.',
+    coins: 300,
+    progress: (p, _) => p.levelsDone,
+    target: (_) => 50,
+  ),
+  Trophy(
+    id: 'artisan',
+    title: 'Artisan',
+    description: 'Get 3 stars on 25 pictures.',
+    coins: 300,
+    progress: (p, _) => p.threeStarLevels,
+    target: (_) => 25,
+  ),
+  Trophy(
+    id: 'beadAce',
+    title: 'Bead Ace',
+    description: 'Play 30 daily challenges.',
+    coins: 500,
+    progress: (p, _) => p.dailiesDone,
+    target: (_) => 30,
+  ),
+  Trophy(
+    id: 'beadMaster',
+    title: 'Bead Master',
+    description: 'Finish every chapter.',
+    coins: 1000,
+    progress: (p, c) => c.where((ch) => ch.isComplete(p)).length,
+    target: (c) => c.length,
+  ),
+];

@@ -122,16 +122,24 @@ class PrimaryButton extends StatelessWidget {
               border: Border(bottom: BorderSide(color: edge, width: 3)),
             ),
             alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (leading != null) ...[leading!, const SizedBox(width: 8)],
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: foreground,
-                    fontSize: AppText.body + 1,
-                    fontWeight: FontWeight.w800,
+                // Shrinks to fit narrow buttons and large text sizes.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: AppText.body + 1,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ],

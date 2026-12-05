@@ -5,13 +5,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/shell.dart' show RedDot;
 import '../../app/widgets/coin_pill.dart';
 import '../../core/theme/tokens.dart';
+import '../checkin/checkin_dialog.dart';
 import '../settings/settings_dialog.dart';
+import 'mascot.dart';
+import 'scenery.dart';
 
-/// The Journey: a winding path of level nodes, level 1 at the bottom. Done
-/// levels show their stars, the current one a PLAY button, later ones a
-/// padlock. Phase 5 replaces the plain background with the scenic map.
+/// What the Journey remembers during one app session: whether today's
+/// check-in popup was already offered, and which level the mascot stood at
+/// (so it hops when the player has moved on).
+class JourneySession {
+  bool checkInOffered = false;
+  int? mascotAt;
+}
+
+final journeySessionProvider = Provider<JourneySession>(
+  (ref) => JourneySession(),
+);
+
+/// The Journey: a winding path of level nodes over a scenic backdrop,
+/// level 1 at the bottom. Done levels show their stars, the current one a
+/// PLAY button with the mascot beside it, later ones a padlock; a chapter
+/// gate closes the path. Every session starts here.
 class JourneyScreen extends ConsumerStatefulWidget {
   const JourneyScreen({super.key});
 
@@ -31,10 +48,25 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // Once a day on opening: offer the check-in if today isn't claimed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final session = ref.read(journeySessionProvider);
+      if (!mounted || session.checkInOffered) return;
+      session.checkInOffered = true;
+      if (ref.read(claimablesProvider).checkIn) _openCheckIn();
+    });
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
   }
+
+  void _openCheckIn() =>
+      showDialog<void>(context: context, builder: (_) => const CheckInDialog());
 
   void _open(int index) {
     final progress = ref.read(progressProvider);
@@ -56,10 +88,17 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   @override
   Widget build(BuildContext context) {
     final progress = ref.watch(progressProvider);
+    final claimables = ref.watch(claimablesProvider);
     final player = progress.player;
     final repo = ref.watch(playerRepositoryProvider);
     final levels = progress.levels;
     final current = progress.currentIndex;
+    final allDone = progress.isDone(levels.length - 1);
+
+    // The mascot hops when it stands at a new level.
+    final session = ref.read(journeySessionProvider);
+    final hop = session.mascotAt != current;
+    session.mascotAt = current;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -85,6 +124,14 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                   const SizedBox(width: 8),
                   CoinPill(coins: player.coins),
                   IconButton(
+                    tooltip: 'Daily Check-in',
+                    onPressed: _openCheckIn,
+                    icon: RedDot(
+                      show: claimables.checkIn,
+                      child: const Icon(Icons.event_available_rounded),
+                    ),
+                  ),
+                  IconButton(
                     tooltip: 'Settings',
                     onPressed: () => showDialog<void>(
                       context: context,
@@ -95,70 +142,187 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                 ],
               ),
             ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.panel,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: AppColors.panelBorder, width: 1.5),
-              ),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Chapter 1',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: AppText.body,
-                      ),
+            Semantics(
+              button: true,
+              label: 'Chapters',
+              child: GestureDetector(
+                key: const Key('open-chapters'),
+                onTap: () => context.push('/chapters'),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.panel,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    border: Border.all(
+                      color: AppColors.panelBorder,
+                      width: 1.5,
                     ),
                   ),
-                  const Icon(Icons.star_rounded, color: AppColors.gold),
-                  Text(
-                    '${player.totalStars}/${levels.length * 3}',
-                    style: const TextStyle(color: AppColors.inkSoft),
+                  child: Row(
+                    children: [
+                      RedDot(
+                        show: claimables.chapterGifts,
+                        child: const Icon(
+                          Icons.menu_book_rounded,
+                          color: AppColors.secondaryText,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Chapter 1',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w700,
+                            fontSize: AppText.body,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.star_rounded, color: AppColors.gold),
+                      Text(
+                        '${player.totalStars}/${levels.length * 3}',
+                        style: const TextStyle(color: AppColors.inkSoft),
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          '${levels.where((l) => player.isDone(l.id)).length}'
+                          '/${levels.length} pictures',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.inkSoft),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.inkSoft,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Flexible(
+                ),
+              ),
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: CustomPaint(painter: SceneryPainter()),
+                  ),
+                  ListView.builder(
+                    controller: _scroll,
+                    reverse: true, // level 1 at the bottom, the path climbs
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    itemCount: levels.length + 1, // + the chapter gate
+                    itemExtent: rowHeight,
+                    itemBuilder: (context, i) => i == levels.length
+                        ? _ChapterGate(
+                            x: _pathX(i),
+                            open: allDone,
+                            onTap: () => context.push('/chapters'),
+                          )
+                        : _LevelNode(
+                            index: i,
+                            name: levels[i].name,
+                            stars: player.starsFor(levels[i].id),
+                            state: progress.isDone(i)
+                                ? _NodeState.done
+                                : i == current
+                                ? _NodeState.current
+                                : _NodeState.locked,
+                            inProgress: repo.hasGame(levels[i].id),
+                            isLast: false,
+                            mascot: i == current && !allDone,
+                            hop: hop,
+                            onTap: () => _open(i),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Closes the chapter's path: the next chapter starts behind it.
+class _ChapterGate extends StatelessWidget {
+  const _ChapterGate({
+    required this.x,
+    required this.open,
+    required this.onTap,
+  });
+
+  final double x;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          Positioned(
+            left: box.maxWidth * x - 80,
+            width: 160,
+            top: 14,
+            child: GestureDetector(
+              key: const Key('chapter-gate'),
+              onTap: onTap,
+              child: Column(
+                children: [
+                  Container(
+                    width: 96,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: open ? AppColors.gold : AppColors.panelInset,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(48),
+                        bottom: Radius.circular(8),
+                      ),
+                      border: Border.all(
+                        color: open
+                            ? AppColors.goldEdge
+                            : AppColors.panelBorder,
+                        width: 3,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      open ? Icons.card_giftcard_rounded : Icons.lock_rounded,
+                      color: open ? AppColors.ink : AppColors.inkSoft,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     child: Text(
-                      '${levels.where((l) => player.isDone(l.id)).length}'
-                      '/${levels.length} pictures',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.inkSoft),
+                      open ? 'Chapter 2 coming soon' : 'Chapter 2',
+                      style: const TextStyle(
+                        color: AppColors.inkSoft,
+                        fontWeight: FontWeight.w700,
+                        fontSize: AppText.label,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: ListView.builder(
-                controller: _scroll,
-                reverse: true, // level 1 at the bottom, the path climbs
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                itemCount: levels.length,
-                itemExtent: rowHeight,
-                itemBuilder: (context, i) => _LevelNode(
-                  index: i,
-                  name: levels[i].name,
-                  stars: player.starsFor(levels[i].id),
-                  state: progress.isDone(i)
-                      ? _NodeState.done
-                      : i == current
-                      ? _NodeState.current
-                      : _NodeState.locked,
-                  inProgress: repo.hasGame(levels[i].id),
-                  isLast: i == levels.length - 1,
-                  onTap: () => _open(i),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -178,6 +342,8 @@ class _LevelNode extends StatelessWidget {
     required this.inProgress,
     required this.isLast,
     required this.onTap,
+    this.mascot = false,
+    this.hop = false,
   });
 
   final int index;
@@ -187,6 +353,10 @@ class _LevelNode extends StatelessWidget {
   final bool inProgress;
   final bool isLast;
   final VoidCallback onTap;
+
+  /// The mascot stands beside this (the current) level.
+  final bool mascot;
+  final bool hop;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +438,15 @@ class _LevelNode extends StatelessWidget {
                 ],
               ),
             ),
+            if (mascot)
+              Positioned(
+                // Beside the node, on the side with more room.
+                left: x > box.maxWidth * 0.55
+                    ? x - size / 2 - 60
+                    : x + size / 2 + 4,
+                top: (box.maxHeight - size) / 2 + size - 62,
+                child: Mascot(hop: hop),
+              ),
           ],
         );
       },

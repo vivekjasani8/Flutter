@@ -270,7 +270,7 @@ Coins are the only currency at launch. You earn them by playing and coming back 
 | Expand tray (per level) | 200 coins |
 | Undo (after the free one) | 50 coins |
 
-**Daily check-in (7-day loop):** day 1: 100 · day 2: 150 · day 3: 100 + Magic Box · day 4: 100 + Fly Back · day 5: 100 + Magnet · day 6: 250 · day 7: 200 + 1 of each tool. Missing a day restarts at day 1, or keeps the streak if you'd rather be gentle. Decide which before you build it.
+**Daily check-in (7-day loop):** day 1: 100 · day 2: 150 · day 3: 100 + Magic Box · day 4: 100 + Fly Back · day 5: 100 + Magnet · day 6: 250 · day 7: 200 + 1 of each tool. **Decided Dec 5, 2026: missing a day restarts the track at day 1.** After day 7 the track starts again at day 1.
 
 **Daily tasks (reset at local midnight):** finish 1 artwork (10 pts) · finish 5 artworks (50) · play the daily challenge (20) · check in (10) · share an artwork (10) · use each tool once (10).
 
@@ -480,11 +480,11 @@ Done when: someone who has never seen it can go from level 1 to 10 with no help.
 
 **Phase 5 – Meta screens (1.5–2 weeks)**
 
-- [ ] Final Journey map (scenic background, path, mascot, chapter gates)
-- [ ] Chapters screen and chapter gifts
-- [ ] Daily Check-in (7-day track)
-- [ ] Daily Challenge calendar and month chests
-- [ ] Trophies badge grid; bottom navigation with red dots
+- [x] Final Journey map (scenic background, path, mascot, chapter gates). Scenery and the placeholder mascot "Bloomy" (a pink bead with a sprout) are drawn in code, original; Phase 7 can swap in painted art.
+- [x] Chapters screen and chapter gifts
+- [x] Daily Check-in (7-day track; the popup opens once per session when today is unclaimed)
+- [x] Daily Challenge calendar and month chests (today and missed days of this month are playable; chests: 7 days = 300 coins + Magic Box, 15 days = 500 + 1 of each tool, every day = 1,000 + 2 of each). Uses the phone's date until Phase 6 adds the server date.
+- [x] Trophies badge grid; bottom navigation with red dots (Tasks and Ranking tabs show "coming with the online update" until Phase 6)
 
 **Phase 6 – Firebase online features (1.5–2 weeks)**
 
@@ -539,7 +539,7 @@ Done when: someone who has never seen it can go from level 1 to 10 with no help.
 **Open decisions (decide before phase 4)**
 
 - [ ] Final game name and mascot
-- [ ] Should a missed check-in day reset the streak?
+- [x] Should a missed check-in day reset the streak? **Yes: back to day 1.**
 - [x] Auto-place or player choice? **Decided Dec 5, 2026: the player always chooses the target; storage drops in automatically.**
 - [ ] Should coins be checked on the server for every change, or only for the leaderboard?
 - [ ] Ads at launch or after launch?
