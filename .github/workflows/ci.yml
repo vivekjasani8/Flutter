@@ -1,0 +1,26 @@
+name: CI
+
+# Bead Bloom lives on the `bead-bloom` branch of vivekjasani8/Flutter
+# (main holds Idle Miner Sim), so CI runs for that branch.
+on:
+  push:
+    branches: [bead-bloom]
+  pull_request:
+    branches: [bead-bloom]
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Pinned to the version used for development. Upgrade deliberately:
+          # run `flutter upgrade` locally, fix new analyzer findings, then bump.
+          flutter-version: 3.41.6
+      - run: flutter --version
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
