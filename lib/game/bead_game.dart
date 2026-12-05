@@ -11,6 +11,7 @@ import 'board_layout.dart';
 import 'components/bead_sprite.dart';
 import 'components/board_layer.dart';
 import 'components/tray_component.dart';
+import 'components/tutorial_hand.dart';
 import 'play_controller.dart';
 
 /// How a finished level went.
@@ -30,7 +31,13 @@ class LevelOutcome {
 
 /// Callbacks from the board to the Flutter screen around it.
 class GameEvents {
-  const GameEvents({this.onStatus, this.onMessage, this.onSolved});
+  const GameEvents({
+    this.onStatus,
+    this.onMessage,
+    this.onSolved,
+    this.onBoardChanged,
+    this.onTutorialDone,
+  });
 
   /// The one-line instruction under the top bar.
   final void Function(String status)? onStatus;
@@ -40,6 +47,12 @@ class GameEvents {
 
   /// The picture is complete.
   final void Function(LevelOutcome outcome)? onSolved;
+
+  /// The model changed (beads moved, storage expanded): save it now.
+  final void Function(Puzzle puzzle)? onBoardChanged;
+
+  /// The player has finished the level-1 tutorial steps.
+  final void Function()? onTutorialDone;
 }
 
 /// The board for one level, drawn with Flame. Taps arrive from the Flutter
@@ -51,10 +64,23 @@ class BeadBoardGame extends FlameGame {
     required this.level,
     this.events = const GameEvents(),
     Puzzle? puzzle,
-  }) : puzzle = puzzle ?? Puzzle.fromLevel(level);
+    bool tutorial = false,
+  }) : puzzle = puzzle ?? Puzzle.fromLevel(level),
+       _tutorial = tutorial;
 
   /// Slots added by Expand (Phase 4 puts a coin price on it).
   static const int expandSlots = 30;
+
+  /// The tutorial ends after this many placements: by then the player has
+  /// lifted, stored, placed, and seen stored beads fly home.
+  static const int tutorialPlacements = 3;
+
+  bool _tutorial;
+  int? _hintFor; // placements count the cached hint was made for
+  Hint? _hintCache;
+
+  /// True while the level-1 tutorial is guiding the player.
+  bool get tutorialActive => _tutorial;
 
   final LevelDef level;
   final GameEvents events;
@@ -90,7 +116,7 @@ class BeadBoardGame extends FlameGame {
   Future<void> onLoad() async {
     _rings = TargetRings();
     _tray = TrayComponent();
-    await addAll([BoardLayer(), _rings, _tray, CountBadge()]);
+    await addAll([BoardLayer(), _rings, _tray, CountBadge(), TutorialHand()]);
     for (var id = 0; id < puzzle.beadCount; id++) {
       final s = BeadSprite(
         beadId: id,
@@ -201,6 +227,7 @@ class BeadBoardGame extends FlameGame {
         _setLifted(selection, false);
         _emitStatus();
       case Moved(:final result, :final previous):
+        events.onBoardChanged?.call(puzzle);
         unawaited(_play(result, previous));
       case StorageFull(:final selection):
         for (final id in selection.beadIds) {
@@ -237,6 +264,11 @@ class BeadBoardGame extends FlameGame {
       await _compactStorage(batch.storageAfter);
     }
     _busy = false;
+    if (_tutorial &&
+        (puzzle.placements >= tutorialPlacements || puzzle.isSolved)) {
+      _tutorial = false;
+      events.onTutorialDone?.call();
+    }
     _emitStatus();
     if (puzzle.isSolved) {
       await _wait(0.35);
@@ -301,6 +333,7 @@ class BeadBoardGame extends FlameGame {
   /// Adds the Expand slots (free until Phase 4 adds coins).
   bool expandStorage() {
     if (_busy || !puzzle.expandStorage(extra: expandSlots)) return false;
+    events.onBoardChanged?.call(puzzle);
     _relayout();
     events.onMessage?.call(
       'Storage expanded to ${puzzle.storageCapacity} slots.',
@@ -350,9 +383,60 @@ class BeadBoardGame extends FlameGame {
 
   // ----------------------------------------------------------------- status
 
+  /// True when the lifted beads can go nowhere: no empty cell of their
+  /// colour and storage full. The way on is to lift a different group.
+  bool get _liftedAreStuck =>
+      controller.selection != null &&
+      controller.targets.isEmpty &&
+      puzzle.storageFree == 0;
+
+  /// Where the tutorial hand points (null: hidden). It follows the rules:
+  /// a bead to lift, then storage if its colour has no empty cell, else the
+  /// circled cell nearest the lifted group. If the lifted beads are stuck
+  /// (storage full), it points at a different group to lift.
+  Offset? tutorialTarget() {
+    if (!_tutorial || _busy || !hasBoardLayout || puzzle.isSolved) return null;
+    final s = controller.selection;
+    if (s == null || _liftedAreStuck) {
+      // The hint never picks a stuck colour: storage being full means empty
+      // cells exist, so some other group has a target.
+      if (_hintFor != puzzle.placements) {
+        _hintFor = puzzle.placements;
+        _hintCache = puzzle.hint();
+      }
+      final h = _hintCache;
+      return h == null ? null : layout.cellCenter(h.tap.row, h.tap.col);
+    }
+    final targets = controller.targets;
+    if (targets.isEmpty) return layout.slotsRect.center;
+    final lead = puzzle.cellOfBead(s.beadIds.first)!;
+    int d(CellPos p) =>
+        (p.row - lead.row) * (p.row - lead.row) +
+        (p.col - lead.col) * (p.col - lead.col);
+    final best = targets.reduce((a, b) => d(a) <= d(b) ? a : b);
+    return layout.cellCenter(best.row, best.col);
+  }
+
   String statusText() {
     if (puzzle.isSolved) return 'Picture complete!';
     final s = controller.selection;
+    if (_tutorial) {
+      if (s == null) {
+        return puzzle.placements == 0
+            ? 'Tap a bead to pick up its whole group.'
+            : 'Stored beads fly home by themselves once their cells are '
+                  'free. Tap a bead to keep going.';
+      }
+      if (_liftedAreStuck) {
+        return 'Storage is full. Tap a different bead to pick up another '
+            'group.';
+      }
+      return controller.targets.isEmpty
+          ? 'Its cells are all taken. Tap storage to keep these beads there '
+                'for now.'
+          : 'Tap a circled cell. The beads fill it first, then the cells '
+                'around it.';
+    }
     if (s == null) {
       return puzzle.placements == 0
           ? 'Tap a bead to pick up its group.'
@@ -360,6 +444,12 @@ class BeadBoardGame extends FlameGame {
     }
     final name = BeadPalette.colors[s.color].name;
     final what = '${s.size} $name ${s.size == 1 ? 'bead' : 'beads'}';
+    if (_liftedAreStuck) {
+      return puzzle.canExpand
+          ? '$what picked up. Storage is full: tap a different bead, or '
+                'expand storage.'
+          : '$what picked up. Storage is full: tap a different bead.';
+    }
     return controller.targets.isEmpty
         ? '$what picked up. No empty $name cells yet, so tap storage.'
         : '$what picked up. Tap a circled cell, or tap storage.';

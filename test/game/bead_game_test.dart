@@ -1,7 +1,8 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/game/bead_game.dart';
+import 'package:bead_bloom/game/components/bead_sprite.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,10 +26,15 @@ void expectNear(Offset a, Offset b) {
   expect((a - b).distance, lessThan(0.5), reason: '$a vs $b');
 }
 
-/// Every bead sprite rests where the model says the bead is.
+/// Every bead sprite rests where the model says the bead is, and stored
+/// beads draw above the tray panel (not hidden under it).
 void expectSpritesMatchModel(BeadBoardGame game) {
   for (var id = 0; id < game.puzzle.beadCount; id++) {
-    expectNear(game.sprite(id).center, game.restingCenter(id));
+    final s = game.sprite(id);
+    expectNear(s.center, game.restingCenter(id));
+    if (game.puzzle.cellOfBead(id) == null && !s.isLifted) {
+      expect(s.priority, BeadSprite.storedPriority, reason: 'bead $id');
+    }
   }
 }
 
@@ -143,6 +149,53 @@ void main() {
       final hint = game.showHint();
       expect(hint, isNotNull);
       expect(hint!.anchor, isNull, reason: 'the board starts full');
+    },
+  );
+
+  var tutorialDone = 0;
+  final changed = <int>[];
+  testWithGame<BeadBoardGame>(
+    'the tutorial hand follows the rules, then hands over',
+    () => BeadBoardGame(
+      level: level,
+      tutorial: true,
+      events: GameEvents(
+        onTutorialDone: () => tutorialDone++,
+        onBoardChanged: (p) => changed.add(p.placements),
+      ),
+    ),
+    (game) async {
+      game.update(0);
+      final l = game.layout;
+      expect(game.statusText(), 'Tap a bead to pick up its whole group.');
+
+      // Step 1: the hand points at the hint's bead.
+      final hint = game.puzzle.hint()!;
+      expectNear(
+        game.tutorialTarget()!,
+        l.cellCenter(hint.tap.row, hint.tap.col),
+      );
+      game.handleTap(l.cellCenter(hint.tap.row, hint.tap.col));
+
+      // Step 2: a full board means no targets yet, so it points at storage.
+      expect(game.controller.targets, isEmpty);
+      expectNear(game.tutorialTarget()!, l.slotsRect.center);
+      expect(game.statusText(), contains('Tap storage'));
+      game.handleTap(game.tutorialTarget()!);
+      expect(game.tutorialTarget(), isNull, reason: 'hidden while beads fly');
+      await runUntilIdle(game);
+      expect(changed, [1], reason: 'the move was handed over for saving');
+
+      // Follow the hand until the tutorial ends.
+      for (var i = 0; i < 20 && game.tutorialActive; i++) {
+        game.handleTap(game.tutorialTarget()!);
+        await runUntilIdle(game);
+      }
+      expect(game.tutorialActive, isFalse);
+      expect(tutorialDone, 1);
+      expect(game.puzzle.placements, BeadBoardGame.tutorialPlacements);
+      expect(game.tutorialTarget(), isNull);
+      expect(game.puzzle.checkInvariants(), isEmpty);
     },
   );
 }

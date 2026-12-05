@@ -261,7 +261,7 @@ Coins are the only currency at launch. You earn them by playing and coming back 
 | --- | --- |
 | Starting coins | 500 |
 | Starting tools | 3 of each |
-| Level complete | 40 coins + 10 per star |
+| Level complete | 40 coins + 10 per star on the first clear; a replay pays 10 per star above the previous best (so easy levels aren't a coin farm) |
 | Chapter complete gift | 2 of each tool + 200 coins |
 | Daily challenge | 100 coins per day; chests at 7, 15 and month-end |
 | Daily tasks | Points chests at 30, 60 and 100 points |
@@ -463,13 +463,13 @@ Done when: one level is fully playable and feels good to tap. **Dec 5, 2026:** a
 
 **Phase 3 – Core loop: playable milestone (1 week)**
 
-- [ ] Load levels from `assets/levels/`; draw and convert the first 10 levels
-- [ ] Level Complete popup with stars and coins; next-level button
-- [ ] Local save (Hive): progress, coins, tools, the game in progress
-- [ ] Simple Journey screen listing the levels with locked, current and done states
-- [ ] A 3-step tutorial on level 1 (pointing hand: tap a bead to lift its group, tap the circled cell, watch stored beads come home)
+- [x] Load levels from `assets/levels/`; draw and convert the first 10 levels
+- [x] Level Complete popup with stars and coins; next-level button (plus Journey and Replay)
+- [x] Local save (Hive CE, JSON strings, no adapters): progress, coins, tools, the game in progress (saved after every move; a damaged save is dropped)
+- [x] Simple Journey screen listing the levels with locked, current and done states (winding path, level 1 at the bottom, "Continue" on a level in progress)
+- [x] A 3-step tutorial on level 1 (pointing hand: tap a bead to lift its group, tap the circled cell, watch stored beads come home). The hand follows the game state: a bead to lift, storage when the colour has no empty cell, the nearest circled cell, or a different group when storage is full. It ends after 3 placements.
 
-Done when: someone who has never seen it can go from level 1 to 10 with no help. **Put it in front of 5 people now.**
+Done when: someone who has never seen it can go from level 1 to 10 with no help. **Put it in front of 5 people now.** (Built Dec 5, 2026; the 5-person test is still to do, on real phones.)
 
 **Phase 4 – Tools, economy, settings (1 week)**
 

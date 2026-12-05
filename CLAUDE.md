@@ -5,8 +5,15 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 2 – Board on screen: done** (branch `phase-2-board`), except the low-end Android performance check, which needs a real phone. Next: **Phase 3 – Core loop** (levels from assets, Level Complete popup with coins, Hive save, Journey list, tutorial).
-Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2).
+**Phase 3 – Core loop: built** (branch `phase-3-core-loop`). Next: **Phase 4 – Tools, economy, settings.**
+Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2); the 5-person playtest on real phones (Phase 3).
+
+## App map
+
+- `main.dart` opens Hive and loads the levels, then overrides `storeProvider` and `levelsProvider` in the `ProviderScope` (tests override them with `MemoryStore` and the level files).
+- `app/providers.dart`: `playerProvider` (`PlayerNotifier`: coins, tools, best stars, tutorial flag; saved on every change), `progressProvider` (unlocks, current level, new player). `app/router.dart`: `/` Journey, `/play/:index` (locked levels redirect to `/`); a new player starts at `/play/0`.
+- `data/`: `KeyValueStore` (Hive or memory), `PlayerRepository` (player JSON under `player`, games in progress under `game.<levelId>`), `PlayerData`. `core/economy.dart`: coin values (Remote Config defaults later).
+- `features/journey/`, `features/play/` (screen, top bar, `LevelCompleteDialog`).
 
 ## Game map (`lib/game/`, Flame)
 

@@ -56,6 +56,9 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
     if (_flight != null) return;
     _center = center;
     _size = size;
+    // A restored game puts beads straight into storage: draw them above
+    // the tray panel, not under it.
+    _updatePriority();
   }
 
   /// Flies along an arc to [to] after [delay] seconds. Returns when landed.
