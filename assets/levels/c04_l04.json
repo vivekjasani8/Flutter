@@ -1,0 +1,42 @@
+{
+  "id": "c04_l04",
+  "name": "Ladybird",
+  "chapter": 4,
+  "w": 20,
+  "h": 18,
+  "palette": [
+    "G",
+    "K",
+    "R",
+    "W",
+    "D",
+    "T"
+  ],
+  "rows": [
+    "....................",
+    "....................",
+    "....................",
+    "........GGGGKKKGGG..",
+    "......GGGRRKKWKKGD..",
+    ".....GGRRRRKKKKWDD..",
+    "....GGGRRRRKKKWKDD..",
+    "...GGGRRKRRKKKKDDD..",
+    "...GGGRRRRKRRKRDDD..",
+    "...GGGRRRRKRRRRDD...",
+    "..GGGGRKRKRRKRRDD...",
+    "..GGGGGRKRRRRRDDD...",
+    "..GGGGDDRRKRRDDD....",
+    "..GGDDDDDDDDDDD.....",
+    "..GTDDDDDDDDDD......",
+    "..TDDDDDDDDD........",
+    ".T..................",
+    "T..................."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 86
+  },
+  "seed": 4206
+}

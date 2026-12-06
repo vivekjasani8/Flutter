@@ -1,0 +1,41 @@
+{
+  "id": "c04_l02",
+  "name": "Toadstool",
+  "chapter": 4,
+  "w": 18,
+  "h": 18,
+  "palette": [
+    "R",
+    "W",
+    "S",
+    "G",
+    "D"
+  ],
+  "rows": [
+    "..................",
+    ".....RRRRWRRR.....",
+    "....RWWRWWWRWR....",
+    "..RRRRRRWWWRRRRR..",
+    "..RRWRRRRWRRRRRR..",
+    ".RRWWWRRRRRRRWWRR.",
+    ".RRWWWRRRRRRWWWWR.",
+    "RRRRWRRRWRRRRWWRRR",
+    "RWRRRRRWWWRRRRRRWR",
+    "RWRRRRRRWRRRRRRRWR",
+    ".SSSSSSSSSSSSSSSS.",
+    "......WWWWSS......",
+    "......WWWWSS......",
+    "......WWWWSS......",
+    ".....WWWWWSSS.....",
+    "GGG..WWWWWSSS..GGG",
+    ".GGGGGGGGGGGGGGGG.",
+    "..DDDDDDDDDDDDDD.."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 81
+  },
+  "seed": 4101
+}

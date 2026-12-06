@@ -1,0 +1,46 @@
+{
+  "id": "c04_l03",
+  "name": "Fox",
+  "chapter": 4,
+  "w": 22,
+  "h": 22,
+  "palette": [
+    "K",
+    "O",
+    "W",
+    "T",
+    "G",
+    "D"
+  ],
+  "rows": [
+    "......................",
+    "...KK..........KK.....",
+    "...OKK........KKO.....",
+    "....OOO......OOO......",
+    "..OOOOOOOOOOOOOOOO....",
+    "...OOOOOOOOOOOOOO.....",
+    "...OOOOOOOOOOOOOO.....",
+    "....WWKOOOOOOKWW......",
+    "....WWWWOOOOWWWW......",
+    ".....WWWWOOWWWW.......",
+    "......WWWOOWWW........",
+    ".......OWWWWO.........",
+    "......OOWWWWOO........",
+    ".....OOWWWWWWOOOOOWWWW",
+    "....OOOWWWWWWOOOOOWWWW",
+    "....OOOWWWWWWOOOOOWWWW",
+    "....OOOWWWWWWOOOOOOWW.",
+    ".....OOTTWWTTOOOOOOOO.",
+    ".....OOTTWWTTOOOOOOOO.",
+    "..GGGGKKKOOKKKOOOOOG..",
+    "GGGGGGGGGGGGGGGGGGGGGG",
+    "DDDDDDDDDDDDDDDDDDDDDD"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 83
+  },
+  "seed": 5011
+}

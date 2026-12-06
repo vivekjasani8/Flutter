@@ -1,0 +1,43 @@
+{
+  "id": "c04_l07",
+  "name": "Squirrel",
+  "chapter": 4,
+  "w": 20,
+  "h": 20,
+  "palette": [
+    "T",
+    "O",
+    "S",
+    "K",
+    "Y"
+  ],
+  "rows": [
+    "....................",
+    "...TTTTTT......O....",
+    "..TTTTTTTT....SO....",
+    ".TTTTTSTTTT..OOO....",
+    ".TTTSSSSSTT.OOOOO...",
+    "TTTSSSSSSTTOOOOKOO..",
+    "TTTSSSSSSSTOOOOKSS..",
+    ".TTSSSSSSTTOOOOSSSK.",
+    ".TTTSSSSSTTOOOOOSS..",
+    ".TTTSSSSTTOOOOOO.T..",
+    "..TTSSSTTOOOOOSSTTTT",
+    ".TTSSSSTTOOOOSSSYYY.",
+    ".TTSSSSTOOOOSSSSYYY.",
+    ".TTSSSSTOOOOSSSSYYY.",
+    ".TTTSSSTOOOOSSSSS...",
+    "..TTSSTT.OOOSSSSS...",
+    "..TTTTTT.OOOOSSS....",
+    "...TTTT...OOOOSS....",
+    "..........OOOO.OOO..",
+    "..........OOOO.OOO.."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 99
+  },
+  "seed": 4814
+}

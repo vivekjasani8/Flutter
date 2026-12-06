@@ -1,0 +1,48 @@
+{
+  "id": "c04_l01",
+  "name": "Pine Tree",
+  "chapter": 4,
+  "w": 20,
+  "h": 24,
+  "palette": [
+    "G",
+    "T",
+    "D",
+    "Y",
+    "R",
+    "W"
+  ],
+  "rows": [
+    "....................",
+    ".........GG.........",
+    "........GGGG........",
+    "........GGGG........",
+    ".......GTGGGG.......",
+    "......DDGGGGDD......",
+    "......DGGGGGGD......",
+    ".......GGGGGGT......",
+    "....YYGGGGGGGD......",
+    ".....YYDGGTGDDD.....",
+    "....DDDGGGGGGDDD....",
+    "......GGGGGGGDRR....",
+    ".....GTGGGGGGDRRR...",
+    "....GGGGGGGGGDDD....",
+    "...DDDGGGGGGGDDDD...",
+    ".DDDDGGGGGGGGDDDDDD.",
+    "....GGGGGTGGGDDT....",
+    "...GGTGGGGGGGDDDD...",
+    "..DDDDDDDDDDDDDDDD..",
+    "DDDDDDDDDDDDDDDDDDDD",
+    "........TTTT........",
+    "..RWRDDDTTTTDDDRRR..",
+    ".DDWDDDDTTTTDDDDWDD.",
+    "DDDDDDDDDDDDDDDDDDDD"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 74
+  },
+  "seed": 4307
+}

@@ -1,0 +1,43 @@
+{
+  "id": "c04_l08",
+  "name": "Hedgehog",
+  "chapter": 4,
+  "w": 24,
+  "h": 17,
+  "palette": [
+    "T",
+    "G",
+    "R",
+    "E",
+    "Y",
+    "O",
+    "S",
+    "K"
+  ],
+  "rows": [
+    "..........TGG...........",
+    "........RRRRGE..........",
+    ".....EEERRRREEE.........",
+    ".....EEERRRREEEY........",
+    "....EEETRRRRTTYYYEE.....",
+    "....EETTTTTTTTYYYEEE....",
+    "..EOOOOTTTTTTTTTTEEE....",
+    ".EEOOOTTTTTTTTTTTSEE....",
+    ".EEETTTTTTTTTTTTSSSE....",
+    ".EEOTTTTTTTTTTSSSSSSSS..",
+    ".EOOTTTTTTTTTSSSSSSKSSS.",
+    ".EETTTTTTTTTSSSSSSSSSSKS",
+    ".EETTTTTTTTTSSSSSSSSSSKK",
+    ".EETTTTTTTTTTSSSSSSSSSS.",
+    ".EETSSSSSSSSSSSSSSSSSS..",
+    ".....TT.......TT........",
+    ".....TT.......TT........"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 103
+  },
+  "seed": 4506
+}

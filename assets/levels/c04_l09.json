@@ -1,0 +1,50 @@
+{
+  "id": "c04_l09",
+  "name": "Bunny",
+  "chapter": 4,
+  "w": 18,
+  "h": 24,
+  "palette": [
+    "E",
+    "M",
+    "K",
+    "W",
+    "G",
+    "O",
+    "Y",
+    "D"
+  ],
+  "rows": [
+    ".....EE....EE.....",
+    "....EEEE..EEEE....",
+    "....EMME..EMME....",
+    "....EMME..EMME....",
+    "....EMME..EMME....",
+    "....EMME..EMME....",
+    "....EMEEEEEEME....",
+    ".....EEEEEEEE.....",
+    ".....EEEEEEEE.....",
+    "....EEEKEEEKEE....",
+    "....EEEEEEEEEE....",
+    ".....EWWMMWWE.....",
+    ".....EWWKGWWE.....",
+    "....EEWWGGGWEE....",
+    "...EEWWOOOOWWEE...",
+    "..EEWWWWOOOWWWEE..",
+    "..EEWWWWOOWWWWEE..",
+    "..EEWWWWWOWWWWEE..",
+    "...EWWWWWOWWWWE...",
+    "...EEWWWWOWWWEE...",
+    "..WWWWWWWWWWWWWW..",
+    ".YWMWWWGEEGWWWWMY.",
+    ".YGMGGGGGGGGGGGMY.",
+    "DDDDDDDDDDDDDDDDDD"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 108
+  },
+  "seed": 4708
+}

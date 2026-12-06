@@ -1,0 +1,46 @@
+{
+  "id": "c04_l06",
+  "name": "Honey Bear",
+  "chapter": 4,
+  "w": 20,
+  "h": 22,
+  "palette": [
+    "T",
+    "S",
+    "K",
+    "R",
+    "Y",
+    "O"
+  ],
+  "rows": [
+    "....................",
+    "...TTT........TTT...",
+    "..TTSTT..TT..TTSTT..",
+    "..TSSSTTTTTTTTSSST..",
+    "..TTSTTTTTTTTTTSTT..",
+    "...TTTTTTTTTTTTTT...",
+    "....TTTKTTTTKTTT....",
+    "....TTTTTSSTTTTT....",
+    "....TTTSSKKSSTTT....",
+    "....TTSSSSSSSSTT....",
+    ".....TSSSSSSSST.....",
+    "......TSSSSSST......",
+    ".....RRRRRRRRRR.....",
+    "...RRRRRRRRRRRRRR...",
+    "...TTTYYYYYYYYRTT...",
+    "..TTTTOYOOOYOORRTT..",
+    "..TTTOOYOOOOOOOTTT..",
+    "...TTOOOOOOOOOOTT...",
+    "...TTOOOOOOOOOOTT...",
+    "..SSSSOOOOOOOOSSSS..",
+    ".SSSSSTOOOOOOTSSSSS.",
+    "..SSSS.TTOOTT.SSSS.."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 94
+  },
+  "seed": 4909
+}
