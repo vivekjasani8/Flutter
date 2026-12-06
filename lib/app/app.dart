@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,6 +24,12 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
     // change made just before closing the app reaches the cloud.
     _lifecycle = AppLifecycleListener(
       onHide: () => ref.read(saveSyncProvider)?.flush(),
+      // Back in the app: send queued completions, collect new prizes.
+      onResume: () {
+        final online = ref.read(onlineSyncProvider);
+        unawaited(online?.flush());
+        unawaited(online?.claimPrizes());
+      },
     );
   }
 
@@ -35,6 +43,7 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
   Widget build(BuildContext context) {
     // Keeps cloud sync running for the whole app (null when offline).
     ref.watch(saveSyncProvider);
+    ref.watch(onlineSyncProvider);
     return MaterialApp.router(
       title: 'Bead Bloom',
       debugShowCheckedModeBanner: false,

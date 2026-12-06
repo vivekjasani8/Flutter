@@ -50,8 +50,21 @@ class PlayerRepository {
     return _store.write('$_gamePrefix$id', jsonEncode(puzzle.toJson()));
   }
 
-  Future<void> clearGame(String levelId) =>
-      _store.delete('$_gamePrefix$levelId');
+  Future<void> clearGame(String levelId) async {
+    await _store.delete('$_gamePrefix$levelId');
+    await _store.delete('$_timePrefix$levelId');
+  }
+
+  static const _timePrefix = 'time.';
+
+  /// Time already spent on a level in progress (earlier sessions), so a
+  /// resumed level reports its whole play time.
+  Duration loadElapsed(String levelId) => Duration(
+    milliseconds: int.tryParse(_store.read('$_timePrefix$levelId') ?? '') ?? 0,
+  );
+
+  Future<void> saveElapsed(String levelId, Duration elapsed) =>
+      _store.write('$_timePrefix$levelId', '${elapsed.inMilliseconds}');
 
   bool hasGame(String levelId) => _store.read('$_gamePrefix$levelId') != null;
 }

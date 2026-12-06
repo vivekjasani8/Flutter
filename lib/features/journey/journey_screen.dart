@@ -8,7 +8,9 @@ import '../../app/providers.dart';
 import '../../app/shell.dart' show RedDot;
 import '../../app/widgets/coin_pill.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/models/player_data.dart' show Reward;
 import '../checkin/checkin_dialog.dart';
+import '../daily_challenge/daily_screen.dart' show RewardDialog;
 import '../settings/settings_dialog.dart';
 import 'mascot.dart';
 import 'scenery.dart';
@@ -56,6 +58,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
       if (!mounted || session.checkInOffered) return;
       session.checkInOffered = true;
       if (ref.read(claimablesProvider).checkIn) _openCheckIn();
+      _showPrizes(); // any that arrived before the Journey opened
     });
   }
 
@@ -63,6 +66,29 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  bool _showingPrizes = false;
+
+  /// Shows weekly prizes from the server (their coins are already added).
+  Future<void> _showPrizes() async {
+    final prizes = ref.read(prizePopupsProvider);
+    if (_showingPrizes || prizes.isEmpty || !mounted) return;
+    _showingPrizes = true;
+    ref.read(prizePopupsProvider.notifier).clear();
+    final coins = prizes.fold(0, (sum, p) => sum + p.coins);
+    final best = prizes.first;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => RewardDialog(
+        title: 'Weekly prize!',
+        reward: Reward(coins),
+        note: best.rank == null
+            ? null
+            : 'You finished #${best.rank} on the weekly leaderboard.',
+      ),
+    );
+    _showingPrizes = false;
   }
 
   void _openCheckIn() =>
@@ -87,6 +113,10 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Weekly prizes claimed from the server: show them as they arrive.
+    ref.listen(prizePopupsProvider, (_, next) {
+      if (next.isNotEmpty) _showPrizes();
+    });
     final progress = ref.watch(progressProvider);
     final claimables = ref.watch(claimablesProvider);
     final player = progress.player;

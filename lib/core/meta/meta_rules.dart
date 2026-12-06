@@ -11,6 +11,28 @@ String monthKey(DateTime d) =>
 String _two(int n) => n.toString().padLeft(2, '0');
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// ISO 8601 week id of [time] in UTC, e.g. "2026-W49": the weekly
+/// leaderboard's id. Matches weekId() in functions/src/logic.ts.
+String isoWeekId(DateTime time) {
+  final t = time.toUtc();
+  final d = DateTime.utc(t.year, t.month, t.day);
+  final thursday = d.add(Duration(days: 4 - d.weekday)); // Monday = 1
+  final yearStart = DateTime.utc(thursday.year);
+  final week = ((thursday.difference(yearStart).inDays + 1) / 7).ceil();
+  return '${thursday.year}-W${week.toString().padLeft(2, '0')}';
+}
+
+/// Weekly prize for a 1-based rank (matches the server's weeklyPrize).
+int weeklyPrize(int rank) => switch (rank) {
+  1 => 2000,
+  2 => 1500,
+  3 => 1200,
+  <= 5 => 900,
+  <= 10 => 600,
+  <= 50 => 200,
+  _ => 0,
+};
 int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
 // ------------------------------------------------------------- check-in

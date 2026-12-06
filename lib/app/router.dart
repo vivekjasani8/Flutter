@@ -6,6 +6,7 @@ import '../core/meta/meta_rules.dart';
 import '../features/chapters/chapters_screen.dart';
 import '../features/daily_challenge/daily_screen.dart';
 import '../features/journey/journey_screen.dart';
+import '../features/leaderboard/ranking_screen.dart';
 import '../features/play/play_screen.dart';
 import '../features/trophies/trophies_screen.dart';
 import 'providers.dart';
@@ -71,13 +72,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/ranking',
-                builder: (context, state) => const ComingSoonScreen(
-                  title: 'Ranking',
-                  icon: Icons.leaderboard_rounded,
-                  text:
-                      'Weekly and all-time leaderboards with prizes. '
-                      'Coming with the online update.',
-                ),
+                builder: (context, state) => const RankingScreen(),
               ),
             ],
           ),

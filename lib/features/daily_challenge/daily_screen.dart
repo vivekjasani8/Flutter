@@ -375,10 +375,18 @@ class _Chest extends StatelessWidget {
 
 /// Shows what a chest, gift or badge gave.
 class RewardDialog extends StatelessWidget {
-  const RewardDialog({super.key, required this.title, required this.reward});
+  const RewardDialog({
+    super.key,
+    required this.title,
+    required this.reward,
+    this.note,
+  });
 
   final String title;
   final Reward reward;
+
+  /// A line under the reward (for example the leaderboard rank).
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -404,6 +412,14 @@ class RewardDialog extends StatelessWidget {
               ),
             ],
           ),
+          if (note != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              note!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.ink),
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 14,

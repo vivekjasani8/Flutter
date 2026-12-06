@@ -9,7 +9,9 @@ import '../core/meta/meta_rules.dart';
 import '../data/local/key_value_store.dart';
 import '../data/models/player_data.dart';
 import '../data/models/settings_data.dart';
+import '../data/remote/leaderboard_repository.dart';
 import '../data/repositories/player_repository.dart';
+import '../data/sync/online_sync.dart';
 import '../data/sync/save_sync.dart';
 import '../engine/engine.dart';
 
@@ -99,6 +101,11 @@ class PlayerNotifier extends Notifier<PlayerData> {
 
   void markTutorialDone() {
     if (!state.tutorialDone) _set(state.copyWith(tutorialDone: true));
+  }
+
+  /// Adds [amount] coins (weekly prizes from the server).
+  void addCoins(int amount) {
+    if (amount > 0) _set(state.copyWith(coins: state.coins + amount));
   }
 
   /// Spends [amount] coins. False (and nothing spent) if there aren't enough.
@@ -260,8 +267,25 @@ final feedbackProvider = Provider<GameFeedback>(
   (ref) => AppFeedback(() => ref.read(settingsProvider)),
 );
 
-/// Today's date. Tests set it; Phase 6 checks it against the server.
-final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+/// How far the phone's clock is from the server's (zero offline, or when
+/// they agree within two minutes). Set by [OnlineSync].
+final clockOffsetProvider = NotifierProvider<ClockOffset, Duration>(
+  ClockOffset.new,
+);
+
+class ClockOffset extends Notifier<Duration> {
+  @override
+  Duration build() => Duration.zero;
+
+  void set(Duration offset) => state = offset;
+}
+
+/// "Now", corrected by the server clock when online, so changing the
+/// phone's clock doesn't unlock future days. Tests set it directly.
+final clockProvider = Provider<DateTime Function()>((ref) {
+  final offset = ref.watch(clockOffsetProvider);
+  return () => DateTime.now().add(offset);
+});
 
 final chaptersProvider = Provider<List<Chapter>>(
   (ref) => chaptersOf(ref.watch(levelsProvider)),
@@ -324,3 +348,51 @@ final saveSyncProvider = Provider<SaveSync?>((ref) {
   ref.onDispose(sync.dispose);
   return sync;
 });
+
+/// The Cloud Functions. Null when Firebase isn't running; main() overrides.
+final onlineApiProvider = Provider<OnlineApi?>((ref) => null);
+
+/// Finished levels waiting to be sent to the server.
+final completionQueueProvider = Provider<CompletionQueue>(
+  (ref) => CompletionQueue(ref.watch(storeProvider)),
+);
+
+/// Weekly prizes claimed from the server, waiting to be shown.
+final prizePopupsProvider = NotifierProvider<PrizePopups, List<Prize>>(
+  PrizePopups.new,
+);
+
+class PrizePopups extends Notifier<List<Prize>> {
+  @override
+  List<Prize> build() => const [];
+
+  void add(List<Prize> prizes) => state = [...state, ...prizes];
+  void clear() => state = const [];
+}
+
+/// Server time, level completions and prizes (see [OnlineSync]). Null when
+/// Firebase isn't running.
+final onlineSyncProvider = Provider<OnlineSync?>((ref) {
+  final api = ref.watch(onlineApiProvider);
+  if (api == null) return null;
+  final sync = OnlineSync(
+    api: api,
+    queue: ref.watch(completionQueueProvider),
+    onClockOffset: (offset) =>
+        ref.read(clockOffsetProvider.notifier).set(offset),
+    onPrizes: (prizes) {
+      ref
+          .read(playerProvider.notifier)
+          .addCoins(prizes.fold(0, (sum, p) => sum + p.coins));
+      ref.read(prizePopupsProvider.notifier).add(prizes);
+    },
+  );
+  ref.listen(authUidProvider, (_, next) {
+    final uid = next.value;
+    if (uid != sync.uid) unawaited(sync.signedIn(uid));
+  }, fireImmediately: true);
+  return sync;
+});
+
+/// The leaderboards. Null when Firebase isn't running; main() overrides.
+final leaderboardRepoProvider = Provider<LeaderboardRepository?>((ref) => null);

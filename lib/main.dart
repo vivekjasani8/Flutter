@@ -8,7 +8,9 @@ import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
+import 'data/remote/firebase_online_api.dart';
 import 'data/remote/firestore_cloud_save.dart';
+import 'data/remote/leaderboard_repository.dart';
 import 'data/repositories/level_repository.dart';
 import 'firebase/online_services.dart';
 
@@ -32,6 +34,10 @@ Future<void> main() async {
         if (online) ...[
           cloudSaveStoreProvider.overrideWithValue(
             FirestoreCloudSaveStore(FirebaseFirestore.instance),
+          ),
+          onlineApiProvider.overrideWithValue(FirebaseOnlineApi()),
+          leaderboardRepoProvider.overrideWithValue(
+            FirestoreLeaderboardRepository(FirebaseFirestore.instance),
           ),
           authUidProvider.overrideWith(
             (ref) =>

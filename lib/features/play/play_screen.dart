@@ -11,6 +11,7 @@ import '../../app/widgets/game_dialog.dart';
 import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/player_data.dart';
+import '../../data/sync/online_sync.dart' show PendingCompletion;
 import '../../engine/engine.dart';
 import '../../game/bead_game.dart';
 import '../settings/settings_dialog.dart';
@@ -38,6 +39,12 @@ class PlayScreen extends ConsumerStatefulWidget {
 
 class _PlayScreenState extends ConsumerState<PlayScreen> {
   late BeadBoardGame _game;
+
+  /// Play time: earlier sessions of this level plus this one. Sent with
+  /// the completion so the server can check it was humanly possible.
+  Duration _timeBefore = Duration.zero;
+  final _clock = Stopwatch();
+  Duration get _playTime => _timeBefore + _clock.elapsed;
   late String _status;
   String? _message;
   Timer? _messageTimer;
@@ -76,7 +83,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   /// Starts the level, from [saved] if given, else from a fresh scramble.
   void _start(Puzzle? saved) {
     final player = ref.read(playerProvider);
+    final repo = ref.read(playerRepositoryProvider);
     _freeUndoUsed = false;
+    _timeBefore = saved == null ? Duration.zero : repo.loadElapsed(_level.id);
+    _clock
+      ..reset()
+      ..start();
     _game = BeadBoardGame(
       level: _level,
       puzzle: saved,
@@ -90,8 +102,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
         },
         onMessage: _showMessage,
         onSolved: _solved,
-        onBoardChanged: (puzzle) =>
-            unawaited(ref.read(playerRepositoryProvider).saveGame(puzzle)),
+        onBoardChanged: (puzzle) {
+          unawaited(repo.saveGame(puzzle));
+          unawaited(repo.saveElapsed(_level.id, _playTime));
+        },
         onTutorialDone: () =>
             ref.read(playerProvider.notifier).markTutorialDone(),
         onExpandRequested: () => unawaited(_offerExpand()),
@@ -227,6 +241,18 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       );
     } else {
       reward = notifier.completeLevel(_level.id, outcome.stars);
+      // For the leaderboards: queued on the phone, sent when online.
+      await ref
+          .read(completionQueueProvider)
+          .add(
+            PendingCompletion(
+              levelId: _level.id,
+              taps: outcome.taps,
+              toolsUsed: outcome.toolsUsed,
+              durationMs: _playTime.inMilliseconds,
+            ),
+          );
+      unawaited(ref.read(onlineSyncProvider)?.flush());
     }
     if (!mounted) return;
     final index = widget.index;
