@@ -36,6 +36,7 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
   double _squash = 0; // landing squash, decays to 0
   double _shake = 0; // "storage full" wiggle, decays to 0
   double _pulse = 0; // hint pulse, counts down
+  double? _popAt; // win ripple: seconds since its bump started (< 0: waiting)
   _Flight? _flight;
 
   Offset get center => _center;
@@ -50,6 +51,9 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
 
   void shake() => _shake = 1;
   void pulse() => _pulse = Motion.hintSeconds;
+
+  /// The win ripple: one quick bump after [delay] seconds.
+  void pop({double delay = 0}) => _popAt = -delay;
 
   /// Snaps to a resting place (no animation), e.g. after a zoom.
   void snapTo(Offset center, double size) {
@@ -116,6 +120,10 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
     if (_squash > 0) _squash = math.max(0, _squash - dt / Motion.squashSeconds);
     if (_shake > 0) _shake = math.max(0, _shake - dt / 0.35);
     if (_pulse > 0) _pulse = math.max(0, _pulse - dt);
+    final popAt = _popAt;
+    if (popAt != null) {
+      _popAt = popAt + dt >= Motion.popSeconds ? null : popAt + dt;
+    }
 
     final f = _flight;
     if (f == null) return;
@@ -146,6 +154,10 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
 
     var size = _size * (1 + (Motion.liftScale - 1) * _liftT);
     if (_pulse > 0) size *= 1 + 0.08 * math.sin(_pulse * 10).abs();
+    final popAt = _popAt;
+    if (popAt != null && popAt > 0) {
+      size *= 1 + 0.22 * math.sin(math.pi * popAt / Motion.popSeconds);
+    }
     final sx = 1 + 0.12 * _squash, sy = 1 - 0.12 * _squash;
     final dx = _shake > 0 ? math.sin(_shake * 40) * 4 * _shake : 0.0;
     final c =

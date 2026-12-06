@@ -14,11 +14,13 @@ import '../../core/theme/tokens.dart';
 import '../../data/models/player_data.dart';
 import '../../data/sync/online_sync.dart' show PendingCompletion;
 import '../../engine/engine.dart';
+import '../../game/bead_art.dart' show BeadColors;
 import '../../game/bead_game.dart';
 import '../settings/settings_dialog.dart';
 import '../share/share_picture.dart';
 import '../shop/tool_dialog.dart';
 import '../shop/tool_icons.dart';
+import 'confetti.dart';
 
 /// The gameplay screen: a top bar, a one-line instruction, and the board.
 ///
@@ -282,23 +284,37 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     final index = widget.index;
     final hasNext =
         index != null && index + 1 < ref.read(levelsProvider).length;
+    final p = _game.puzzle;
+    final colors = [
+      for (final c in {
+        for (var id = 0; id < p.beadCount; id++) p.colorOfBead(id),
+      })
+        BeadColors.of(c),
+    ];
     final choice = await showDialog<AfterLevel>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => LevelCompleteDialog(
-        title: _isDaily ? 'Daily puzzle done!' : 'Picture complete!',
-        levelName: _level.name,
-        outcome: outcome,
-        reward: reward,
-        coins: ref.read(playerProvider).coins,
-        hasNext: hasNext,
-        backLabel: _isDaily ? 'Back to Daily' : 'Journey',
-        onShare: () async {
-          if (await sharePicture(_level)) {
-            ref.read(playerProvider.notifier).recordShare();
-            _log('share_art');
-          }
-        },
+      builder: (context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          LevelCompleteDialog(
+            title: _isDaily ? 'Daily puzzle done!' : 'Picture complete!',
+            levelName: _level.name,
+            outcome: outcome,
+            reward: reward,
+            coins: ref.read(playerProvider).coins,
+            hasNext: hasNext,
+            backLabel: _isDaily ? 'Back to Daily' : 'Journey',
+            onShare: () async {
+              if (await sharePicture(_level)) {
+                ref.read(playerProvider.notifier).recordShare();
+                _log('share_art');
+              }
+            },
+          ),
+          if (!MediaQuery.of(context).disableAnimations)
+            ConfettiBurst(colors: colors, seed: _level.seed),
+        ],
       ),
     );
     if (!mounted) return;
@@ -604,8 +620,9 @@ class _RoundAction extends StatelessWidget {
 
 enum AfterLevel { next, replay, journey }
 
-/// The Level Complete popup: stars, coins earned, and what to do next.
-/// (Confetti and the zoom-out of the finished art come in Phase 7.)
+/// The Level Complete popup: stars, coins earned (the coin pill counts up
+/// to the new total), and what to do next. The screen shows confetti over
+/// it; the board has already grown the finished picture to fill the screen.
 class LevelCompleteDialog extends StatelessWidget {
   const LevelCompleteDialog({
     super.key,
@@ -632,6 +649,10 @@ class LevelCompleteDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return PopIn(child: _frame(context));
+  }
+
+  Widget _frame(BuildContext context) {
     return Dialog(
       backgroundColor: AppColors.popup,
       shape: RoundedRectangleBorder(
@@ -693,7 +714,12 @@ class LevelCompleteDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                CoinPill(coins: coins),
+                TweenAnimationBuilder<int>(
+                  tween: IntTween(begin: coins - reward.coins, end: coins),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, shown, _) => CoinPill(coins: shown),
+                ),
               ],
             ),
             if (!reward.firstClear && reward.coins == 0)

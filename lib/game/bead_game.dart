@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/game.dart';
+import 'package:flutter/animation.dart' show Curves;
 
 import '../core/feedback.dart';
 import '../core/theme/tokens.dart';
@@ -112,6 +113,7 @@ class BeadBoardGame extends FlameGame {
   BoardLayout? _layout;
   bool _layoutDirty = true;
   bool _busy = false;
+  double? _showT; // win showcase progress (0 to 1), null when not running
   final _sprites = <int, BeadSprite>{};
   final _timers = <(double, Completer<void>)>[];
   late final TargetRings _rings;
@@ -161,6 +163,13 @@ class BeadBoardGame extends FlameGame {
     if (_layoutDirty && hasLayout) {
       _layoutDirty = false;
       _relayout();
+    }
+    final showT = _showT;
+    if (showT != null && hasBoardLayout) {
+      final t = math.min(1.0, showT + dt / Motion.showcaseSeconds);
+      _showT = t < 1 ? t : null;
+      layout.showcase = Curves.easeInOutCubic.transform(t);
+      _snapAll();
     }
     for (var i = _timers.length - 1; i >= 0; i--) {
       final (left, done) = _timers[i];
@@ -334,6 +343,7 @@ class BeadBoardGame extends FlameGame {
       await _wait(0.35);
       feedback.play(Sfx.win);
       feedback.haptic(Haptic.medium);
+      await _showcase();
       events.onSolved?.call(
         LevelOutcome(
           taps: puzzle.placements,
@@ -487,6 +497,30 @@ class BeadBoardGame extends FlameGame {
     return hint;
   }
 
+  /// The win: the tray fades out and the finished picture grows to fill the
+  /// screen, while a ripple runs out from its centre across the beads.
+  Future<void> _showcase() async {
+    if (!hasBoardLayout) return;
+    layout.beginShowcase();
+    // Draw the bead images at their final size; they shrink while growing.
+    art.resize(layout.showcaseCell * 0.8);
+    _showT = 0;
+    final midR = (puzzle.rows - 1) / 2, midC = (puzzle.cols - 1) / 2;
+    final far = math.max(1.0, math.sqrt(midR * midR + midC * midC));
+    for (final s in _sprites.values) {
+      final cell = puzzle.cellOfBead(s.beadId);
+      if (cell == null) continue;
+      final d = math.sqrt(
+        math.pow(cell.row - midR, 2) + math.pow(cell.col - midC, 2),
+      );
+      s.pop(delay: 0.2 + Motion.rippleSeconds * d / far);
+    }
+    await _wait(
+      math.max(Motion.showcaseSeconds, 0.2 + Motion.rippleSeconds) +
+          Motion.popSeconds,
+    );
+  }
+
   // -------------------------------------------------------------- pinch zoom
 
   void handleScaleUpdate({
@@ -494,7 +528,9 @@ class BeadBoardGame extends FlameGame {
     required Offset focal,
     required Offset delta,
   }) {
-    if (!hasBoardLayout || _busy || !layout.canZoom) return;
+    if (!hasBoardLayout || _busy || puzzle.isSolved || !layout.canZoom) {
+      return;
+    }
     if (layout.zoomAndPan(factor: factor, focal: focal, delta: delta)) {
       _snapAll();
     }

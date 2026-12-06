@@ -2,6 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
 
+/// Popups grow in: from 90% to full size with a slight overshoot, in
+/// 200 ms (docs/PLAN.md → Animation and feel).
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.9, end: 1),
+    duration: const Duration(milliseconds: 200),
+    curve: Curves.easeOutBack,
+    builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+    child: child,
+  );
+}
+
 /// The shared popup frame (docs/PLAN.md → Popups): a title ribbon, a close
 /// button, the body, and the buttons. Every popup in the game uses it.
 class GameDialog extends StatelessWidget {
@@ -20,6 +37,10 @@ class GameDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return PopIn(child: _frame(context));
+  }
+
+  Widget _frame(BuildContext context) {
     return Dialog(
       backgroundColor: AppColors.popup,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),

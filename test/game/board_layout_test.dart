@@ -63,4 +63,37 @@ void main() {
     expect(l.gridRect.left, lessThan(l.boardArea.left + 9));
     expect(l.gridRect.top, lessThan(l.boardArea.top + 9));
   });
+
+  test(
+    'win showcase: from a zoomed view to the picture filling the screen',
+    () {
+      final l = layoutFor(32, 20); // tall: the hidden tray gives it room
+      l.zoomAndPan(factor: 3, focal: l.cellCenter(2, 2));
+      final zoomedCell = l.cell, zoomedOrigin = l.origin;
+      l.beginShowcase();
+      expect(l.cell, zoomedCell, reason: 'nothing moves until it runs');
+
+      l.showcase = 0.5;
+      expect(l.cell, closeTo((zoomedCell + l.showcaseCell) / 2, 0.01));
+      expect(l.viewArea.bottom, greaterThan(l.boardArea.bottom));
+
+      l.showcase = 1;
+      expect(l.cell, l.showcaseCell);
+      expect(l.viewArea, l.fullArea);
+      expect(l.origin, isNot(zoomedOrigin));
+      // The whole picture is on screen, centred, and bigger than at zoom 1.
+      expect(l.fullArea.contains(l.gridRect.topLeft), isTrue);
+      expect(l.fullArea.contains(l.gridRect.bottomRight), isTrue);
+      expect((l.gridRect.center - l.fullArea.center).distance, lessThan(0.01));
+      expect(l.showcaseCell, greaterThan(l.baseCell));
+    },
+  );
+
+  test('a relayout keeps the showcase', () {
+    final a = layoutFor(12, 12)..beginShowcase();
+    a.showcase = 1;
+    final b = layoutFor(12, 12)..copyViewFrom(a);
+    expect(b.showcase, 1);
+    expect(b.cell, b.showcaseCell);
+  });
 }

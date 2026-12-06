@@ -22,14 +22,14 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
   @override
   void render(Canvas canvas) {
     final layout = game.layout;
-    final key = (layout, layout.zoom, layout.origin);
+    final key = (layout, layout.cell, layout.origin);
     if (_builtFor != key || _picture == null) {
       _picture?.dispose();
       _picture = _build();
       _builtFor = key;
     }
     canvas.save();
-    canvas.clipRect(layout.boardArea.inflate(BoardLayoutPad.panel));
+    canvas.clipRect(layout.viewArea.inflate(BoardLayoutPad.panel));
     canvas.drawPicture(_picture!);
     canvas.restore();
   }

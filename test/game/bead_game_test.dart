@@ -97,11 +97,23 @@ void main() {
     game.handleTap(l.cellCenter(3, 0));
     game.handleTap(l.cellCenter(0, 2));
     await runUntilIdle(game);
-    for (var i = 0; i < 60; i++) {
+    expect(game.puzzle.isSolved, isTrue);
+    // The win showcase runs first: the picture grows to fill the screen
+    // and the tray fades; only then is the level reported solved.
+    for (var i = 0; i < 60 && solved.isEmpty; i++) {
       game.update(1 / 60);
       await Future<void>.delayed(Duration.zero);
     }
-    expect(game.puzzle.isSolved, isTrue);
+    expect(solved, isEmpty, reason: 'still showing the picture');
+    expect(game.layout.showcase, greaterThan(0));
+    for (var i = 0; i < 120 && solved.isEmpty; i++) {
+      game.update(1 / 60);
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(game.layout.showcase, 1);
+    expect(game.layout.cell, game.layout.showcaseCell);
+    expect(game.layout.cell, greaterThanOrEqualTo(l.baseCell));
+    expect(game.layout.fullArea.contains(game.layout.gridRect.center), isTrue);
     expectSpritesMatchModel(game);
     expect(solved.single.taps, 4);
     expect(solved.single.stars, greaterThanOrEqualTo(1));

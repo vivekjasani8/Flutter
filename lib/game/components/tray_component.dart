@@ -25,6 +25,17 @@ class TrayComponent extends Component with HasGameReference<BeadBoardGame> {
 
   @override
   void render(Canvas canvas) {
+    // The win showcase fades the tray out and lets it sink a little.
+    final show = game.layout.showcase;
+    if (show >= 1) return;
+    if (show == 0) return _draw(canvas);
+    canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, 1 - show));
+    canvas.translate(0, 24 * show);
+    _draw(canvas);
+    canvas.restore();
+  }
+
+  void _draw(Canvas canvas) {
     final layout = game.layout, puzzle = game.puzzle;
     final panel = RRect.fromRectAndRadius(
       layout.trayRect,

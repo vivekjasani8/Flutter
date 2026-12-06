@@ -47,4 +47,12 @@ abstract final class Motion {
   static const double squashSeconds = 0.14;
   static const double compactSeconds = 0.16;
   static const double hintSeconds = 2;
+
+  /// Win: the finished picture grows to fill the screen (tray fades out).
+  static const double showcaseSeconds = 0.8;
+
+  /// Win: each bead's ripple bump, and how long the ripple takes to cross
+  /// the picture from the centre to the far corners.
+  static const double popSeconds = 0.36;
+  static const double rippleSeconds = 0.6;
 }

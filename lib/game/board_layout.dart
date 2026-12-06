@@ -44,6 +44,13 @@ class BoardLayout {
   double _zoom = 1;
   Offset _pan = Offset.zero;
 
+  // The win showcase: 0 = the normal view, 1 = the finished picture fills
+  // the whole game area (the tray is hidden). It starts from the view the
+  // player had (zoomed or not), captured by [beginShowcase].
+  double _show = 0;
+  double _fromCell = 0;
+  Offset _fromOrigin = Offset.zero;
+
   void _compute() {
     final w = gameSize.width, h = gameSize.height;
     slot = math.min((w - 2 * pad - 2 * trayPad) / slotColumns, 30);
@@ -84,7 +91,39 @@ class BoardLayout {
 
   bool get canZoom => maxZoom > 1.01;
   double get zoom => _zoom;
-  double get cell => baseCell * _zoom;
+  double get cell => _show == 0
+      ? baseCell * _zoom
+      : lerpDouble(_fromCell, showcaseCell, _show)!;
+
+  // ----------------------------------------------------------- win showcase
+
+  /// How far the win showcase has run (0 to 1, already eased).
+  double get showcase => _show;
+  set showcase(double t) => _show = t.clamp(0.0, 1.0);
+
+  /// Starts the showcase from the current view.
+  void beginShowcase() {
+    _fromCell = cell;
+    _fromOrigin = origin;
+  }
+
+  /// The whole game area, where the finished picture ends up.
+  Rect get fullArea =>
+      Rect.fromLTRB(pad, pad, gameSize.width - pad, gameSize.height - pad);
+
+  /// The cell size once the picture fills [fullArea].
+  double get showcaseCell => math.max(
+    4,
+    math.min(
+      maxCell,
+      math.min((fullArea.width - 16) / cols, (fullArea.height - 16) / rows),
+    ),
+  );
+
+  /// Where the board may draw: [boardArea], growing into [fullArea] as the
+  /// showcase runs.
+  Rect get viewArea =>
+      _show == 0 ? boardArea : Rect.lerp(boardArea, fullArea, _show)!;
 
   /// Size of a bead on the board (80% of the cell) and in storage.
   double get beadSize => cell * 0.8;
@@ -93,8 +132,16 @@ class BoardLayout {
   Size get gridSize => Size(cols * cell, rows * cell);
 
   /// Top-left of the grid.
-  Offset get origin =>
-      boardArea.center - Offset(gridSize.width / 2, gridSize.height / 2) + _pan;
+  Offset get origin {
+    if (_show == 0) {
+      return boardArea.center -
+          Offset(gridSize.width / 2, gridSize.height / 2) +
+          _pan;
+    }
+    final s = showcaseCell;
+    final end = fullArea.center - Offset(cols * s / 2, rows * s / 2);
+    return Offset.lerp(_fromOrigin, end, _show)!;
+  }
 
   /// The grid area (cells only).
   Rect get gridRect => origin & gridSize;
@@ -148,5 +195,8 @@ class BoardLayout {
     _zoom = other._zoom.clamp(1.0, maxZoom);
     _pan = other._pan;
     _clampPan();
+    _show = other._show;
+    _fromCell = other._fromCell;
+    _fromOrigin = other._fromOrigin;
   }
 }
