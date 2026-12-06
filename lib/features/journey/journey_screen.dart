@@ -129,6 +129,16 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     context.push('/play/$index');
   }
 
+  /// One row of the path. On a tablet the path keeps a phone-like width
+  /// in the middle of the screen; the scenery still fills it.
+  Widget _band(Widget row) => Center(
+    child: SizedBox(
+      width: math.min(MediaQuery.sizeOf(context).width, AppLayout.contentWidth),
+      height: rowHeight,
+      child: row,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     // Weekly prizes claimed from the server: show them as they arrive.
@@ -163,15 +173,20 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
               padding: const EdgeInsets.fromLTRB(16, 10, 4, 6),
               child: Row(
                 children: [
+                  // On a narrow phone the title shrinks rather than being
+                  // cut off.
                   const Expanded(
-                    child: Text(
-                      'Bead Bloom',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.secondaryText,
-                        fontSize: AppText.title,
-                        fontWeight: FontWeight.w800,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Bead Bloom',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: AppText.title,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
@@ -302,36 +317,40 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                         final next = gate.number < chapters.last.number
                             ? chapterName(gate.number + 1)
                             : null;
-                        return _ChapterGate(
-                          number: gate.number,
-                          x: _pathX(row),
-                          label: next == null
-                              ? 'More chapters coming soon'
-                              : 'Chapter ${gate.number + 1} · $next',
-                          open: gate.isComplete(player),
-                          gift: gate.giftClaimable(player),
-                          isLast: row == rows.length - 1,
-                          nextX: _pathX(row + 1),
-                          onTap: () => context.push('/chapters'),
+                        return _band(
+                          _ChapterGate(
+                            number: gate.number,
+                            x: _pathX(row),
+                            label: next == null
+                                ? 'More chapters coming soon'
+                                : 'Chapter ${gate.number + 1} · $next',
+                            open: gate.isComplete(player),
+                            gift: gate.giftClaimable(player),
+                            isLast: row == rows.length - 1,
+                            nextX: _pathX(row + 1),
+                            onTap: () => context.push('/chapters'),
+                          ),
                         );
                       }
                       final i = r.level!;
-                      return _LevelNode(
-                        index: i,
-                        x: _pathX(row),
-                        nextX: _pathX(row + 1),
-                        name: levels[i].name,
-                        stars: player.starsFor(levels[i].id),
-                        state: progress.isDone(i)
-                            ? _NodeState.done
-                            : i == current
-                            ? _NodeState.current
-                            : _NodeState.locked,
-                        inProgress: repo.hasGame(levels[i].id),
-                        isLast: false,
-                        mascot: i == current && !allDone,
-                        hop: hop,
-                        onTap: () => _open(i),
+                      return _band(
+                        _LevelNode(
+                          index: i,
+                          x: _pathX(row),
+                          nextX: _pathX(row + 1),
+                          name: levels[i].name,
+                          stars: player.starsFor(levels[i].id),
+                          state: progress.isDone(i)
+                              ? _NodeState.done
+                              : i == current
+                              ? _NodeState.current
+                              : _NodeState.locked,
+                          inProgress: repo.hasGame(levels[i].id),
+                          isLast: false,
+                          mascot: i == current && !allDone,
+                          hop: hop,
+                          onTap: () => _open(i),
+                        ),
                       );
                     },
                   ),

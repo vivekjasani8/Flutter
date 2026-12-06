@@ -23,9 +23,10 @@ class _TrophiesScreenState extends ConsumerState<TrophiesScreen> {
   Widget build(BuildContext context) {
     final player = ref.watch(playerProvider);
     final chapters = ref.watch(chaptersProvider);
+    final side = AppLayout.side(MediaQuery.sizeOf(context).width);
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        padding: EdgeInsets.fromLTRB(side, 10, side, 16),
         children: [
           Row(
             children: [

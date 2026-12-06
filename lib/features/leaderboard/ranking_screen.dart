@@ -36,11 +36,12 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
     final online = repo != null && uid != null;
     if (online) _load(repo, uid);
 
+    final side = AppLayout.side(MediaQuery.sizeOf(context).width);
     return SafeArea(
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: EdgeInsets.fromLTRB(side, 10, side, 8),
             child: Row(
               children: [
                 const Expanded(
@@ -58,7 +59,7 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: side),
             child: SegmentedButton<Board>(
               showSelectedIcon: false,
               segments: const [
@@ -186,7 +187,11 @@ class _Board extends StatelessWidget {
                   ],
                 )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppLayout.side(
+                      MediaQuery.sizeOf(context).width,
+                    ),
+                  ).copyWith(bottom: 12),
                   children: [
                     _Podium(
                       top: top.take(3).toList(),

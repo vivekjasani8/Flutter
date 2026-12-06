@@ -1,0 +1,190 @@
+// Every screen on a small phone, with large text, and on tablets: nothing
+// may overflow, and on a tablet the content stays in a centred column
+// instead of stretching edge to edge (docs/PLAN.md → Phase 7).
+import 'dart:io';
+
+import 'package:bead_bloom/app/app.dart';
+import 'package:bead_bloom/app/providers.dart';
+import 'package:bead_bloom/app/router.dart';
+import 'package:bead_bloom/app/widgets/game_dialog.dart';
+import 'package:bead_bloom/core/feedback.dart';
+import 'package:bead_bloom/core/theme/tokens.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'engine/helpers.dart';
+import 'widget_test.dart' show returningPlayer, today;
+
+/// The Flutter SDK's copy of Roboto and the Material icons. The test font
+/// draws every letter as a wide square, which overflows where real text
+/// fits, so this test needs the real one.
+String? _fontDir() {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  // flutter_tester lives in <sdk>/bin/cache/artifacts/engine/<platform>/.
+  var dir = File(Platform.resolvedExecutable).parent;
+  for (final candidate in [
+    if (root != null) Directory('$root/bin/cache/artifacts'),
+    for (var i = 0; i < 4; i++) dir = dir.parent,
+  ]) {
+    final fonts = Directory('${candidate.path}/material_fonts');
+    if (File('${fonts.path}/roboto-regular.ttf').existsSync()) {
+      return fonts.path;
+    }
+  }
+  return null;
+}
+
+Future<void> _loadFonts(String dir) async {
+  Future<ByteData> data(String file) async =>
+      ByteData.sublistView(File('$dir/$file').readAsBytesSync());
+  final roboto = FontLoader('Roboto');
+  for (final weight in ['regular', 'medium', 'bold', 'black']) {
+    roboto.addFont(data('roboto-$weight.ttf'));
+  }
+  await roboto.load();
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(data('materialicons-regular.otf'))).load();
+}
+
+typedef _Screen = ({Size size, double ratio, double text});
+
+const _screens = <String, _Screen>{
+  'small phone 320x568': (size: Size(320, 568), ratio: 2, text: 1),
+  'phone with 130% text': (size: Size(360, 740), ratio: 3, text: 1.3),
+  'tablet 768x1024': (size: Size(768, 1024), ratio: 2, text: 1),
+  'tablet 1024x1366': (size: Size(1024, 1366), ratio: 2, text: 1),
+};
+
+void main() {
+  final fonts = _fontDir();
+  setUpAll(() async {
+    if (fonts != null) await _loadFonts(fonts);
+  });
+  final levels = sampleLevels();
+
+  for (final MapEntry(key: name, value: screen) in _screens.entries) {
+    testWidgets(
+      'every screen fits a $name',
+      skip: fonts == null, // no Flutter SDK fonts found
+      (tester) async {
+        tester.view
+          ..physicalSize = screen.size * screen.ratio
+          ..devicePixelRatio = screen.ratio;
+        tester.platformDispatcher.textScaleFactorTestValue = screen.text;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final wide = screen.size.width > AppLayout.contentWidth + 32;
+        final band = Rect.fromCenter(
+          center: Offset(screen.size.width / 2, 0),
+          width: AppLayout.contentWidth + 1,
+          height: double.infinity,
+        );
+
+        // Everything but the last level is done, so it opens the biggest
+        // board (32 wide) and the Journey's end.
+        final store = returningPlayer(
+          coins: 900,
+          checkedInToday: true,
+          stars: {for (final l in levels.take(levels.length - 1)) l.id: 3},
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              storeProvider.overrideWithValue(store),
+              levelsProvider.overrideWithValue(levels),
+              feedbackProvider.overrideWithValue(const SilentFeedback()),
+              clockProvider.overrideWithValue(() => today),
+            ],
+            child: const BeadBloomApp(),
+          ),
+        );
+
+        // Overflows and other layout errors, with the screen they were on.
+        final errors = <String>[];
+        var where = 'start';
+        final previous = FlutterError.onError;
+        FlutterError.onError = (details) => errors.add(
+          '$where: ${details.exceptionAsString().split('\n').first}',
+        );
+        try {
+          Future<void> wait() async {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 100)),
+            );
+            for (var i = 0; i < 12; i++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+          }
+
+          await wait();
+          final router = ProviderScope.containerOf(
+            tester.element(find.byType(BeadBloomApp)),
+          ).read(routerProvider);
+          for (final route in [
+            '/',
+            '/tasks',
+            '/daily',
+            '/trophies',
+            '/ranking',
+            '/chapters',
+            '/challenge/2026-12-05',
+            '/play/3',
+            '/play/${levels.length - 1}',
+          ]) {
+            where = route;
+            router.go(route);
+            await wait();
+            await tester.pump(const Duration(seconds: 2));
+            if (!wide) continue;
+            // On a tablet the content keeps to the centred column.
+            switch (route) {
+              case '/':
+                final node = find.byKey(Key('level-${levels.length - 1}'));
+                expect(band.contains(tester.getCenter(node)), isTrue);
+              case '/daily':
+                final play = find.byType(PrimaryButton);
+                expect(
+                  tester.getSize(play).width,
+                  lessThanOrEqualTo(AppLayout.contentWidth),
+                );
+              case '/play/3':
+                final left = tester.getCenter(find.text('Undo')).dx;
+                final right = tester.getCenter(find.text('Magnet')).dx;
+                expect(right - left, lessThan(AppLayout.contentWidth));
+            }
+          }
+
+          // The settings popup over a level.
+          where = 'settings';
+          await tester.tap(find.byTooltip('Settings'));
+          await wait();
+          expect(
+            tester
+                .getSize(
+                  find
+                      .descendant(
+                        of: find.byType(Dialog),
+                        matching: find.byType(Material),
+                      )
+                      .first,
+                )
+                .width,
+            lessThanOrEqualTo(AppLayout.dialogWidth),
+          );
+          await tester.tap(find.byTooltip('Close'));
+          await wait();
+        } finally {
+          FlutterError.onError = previous;
+        }
+        expect(errors.toSet(), isEmpty);
+
+        // End the game loop and the timers before the test closes.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+  }
+}

@@ -72,6 +72,13 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
         scaffoldBackgroundColor: AppColors.background,
+        // Popups keep a phone-like width on tablets.
+        dialogTheme: const DialogThemeData(
+          constraints: BoxConstraints(
+            minWidth: 280,
+            maxWidth: AppLayout.dialogWidth,
+          ),
+        ),
       ),
       routerConfig: ref.watch(routerProvider),
     );

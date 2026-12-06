@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,7 +45,10 @@ class ChaptersScreen extends ConsumerWidget {
       ),
       body: GridView.count(
         crossAxisCount: 2,
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppLayout.side(MediaQuery.sizeOf(context).width),
+          vertical: 16,
+        ),
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         childAspectRatio: 0.72,
@@ -118,7 +123,10 @@ class _ChapterCard extends StatelessWidget {
               builder: (context, box) => Center(
                 child: LevelThumbnail(
                   level: chapter.levels.last,
-                  size: box.maxHeight.clamp(0, 96).toDouble(),
+                  // 96 on phones; bigger on a tablet's wider cards.
+                  size: box.maxHeight
+                      .clamp(0, math.max(96, box.maxWidth * 0.56))
+                      .toDouble(),
                   dimmed: !unlocked,
                 ),
               ),

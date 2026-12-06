@@ -56,3 +56,21 @@ abstract final class Motion {
   static const double popSeconds = 0.36;
   static const double rippleSeconds = 0.6;
 }
+
+/// Widths for small phones and tablets (docs/PLAN.md → Phase 7).
+abstract final class AppLayout {
+  /// Lists, cards, the calendar and the Journey path stop growing here: on
+  /// a tablet they sit in a centred column instead of stretching edge to
+  /// edge. A phone is narrower, so nothing changes there.
+  static const double contentWidth = 560;
+
+  /// Popups are at most this wide.
+  static const double dialogWidth = 440;
+
+  /// Side padding for a list on a screen [screenWidth] wide: [min] on
+  /// phones, more on tablets so the content stays [contentWidth] wide.
+  static double side(double screenWidth, {double min = 16}) {
+    final extra = (screenWidth - contentWidth) / 2;
+    return extra > min ? extra : min;
+  }
+}

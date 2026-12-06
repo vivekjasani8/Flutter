@@ -393,17 +393,23 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                 child: GameWidget(key: ObjectKey(_game), game: _game),
               ),
             ),
-            _ActionBar(
-              tools: ref.watch(playerProvider).tools,
-              canUndo: _game.canUndo,
-              undoLabel: _freeUndoUsed
-                  ? '${ref.watch(configProvider).undoPrice}'
-                  : 'Free',
-              onUndo: () => unawaited(_undo()),
-              onHint: () {
-                if (_game.showHint() != null) _log('hint_used');
-              },
-              onTool: (t) => unawaited(_openTool(t)),
+            // On a tablet the buttons stay together under the board.
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.contentWidth,
+              ),
+              child: _ActionBar(
+                tools: ref.watch(playerProvider).tools,
+                canUndo: _game.canUndo,
+                undoLabel: _freeUndoUsed
+                    ? '${ref.watch(configProvider).undoPrice}'
+                    : 'Free',
+                onUndo: () => unawaited(_undo()),
+                onHint: () {
+                  if (_game.showHint() != null) _log('hint_used');
+                },
+                onTool: (t) => unawaited(_openTool(t)),
+              ),
             ),
           ],
         ),

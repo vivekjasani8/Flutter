@@ -55,9 +55,10 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
     final claimed = player.dailyChests[monthKey(_month)] ?? const [];
     final todayState = dailyDayState(player, now, now);
 
+    final side = AppLayout.side(MediaQuery.sizeOf(context).width);
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        padding: EdgeInsets.fromLTRB(side, 10, side, 16),
         children: [
           Row(
             children: [
