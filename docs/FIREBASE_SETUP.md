@@ -172,8 +172,9 @@ release key's fingerprints in Phase 8 (from Play App Signing).
    (`com.vivekjasani.bead_bloom.dev`) → **Play Integrity** → accept and
    save. Then its menu (⋮) → **Manage debug tokens** → **Add debug token** →
    Generate → name it (e.g. "Vivek's phone") → save, and keep the value.
-   Dev builds use the debug provider; run them with
-   `flutter run --flavor dev --dart-define=APP_CHECK_DEBUG_TOKEN=<value>`
+   **Done Dec 6, 2026.** Dev builds use the debug provider: put the token in
+   the git-ignored `dart_defines/dev.json` (see `dart_defines/README.md`)
+   and run `flutter run --flavor dev --dart-define-from-file=dart_defines/dev.json`
    (or register the token the app prints on its first run in logcat).
 3. **Don't enforce yet.** App Check → APIs → Cloud Firestore stays on
    *Monitoring*. Turn on enforcement only when the metrics show almost all
