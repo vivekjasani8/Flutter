@@ -23,13 +23,16 @@ Future<void> main() async {
   // Portrait only (also set in AndroidManifest.xml and Info.plist).
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  // Both are local and quick; the native splash shows meanwhile.
-  final store = await HiveStore.open();
-  final levels = await LevelRepository().loadAll();
-  await AppFeedback.preload();
-  await AppMusic.initialize();
-  // Online features are extras: the game plays fully offline without them.
-  final online = await OnlineServices.start();
+  // Side by side, not one after another, so a low-end phone starts sooner;
+  // the native splash shows meanwhile. Online features are extras: the
+  // game plays fully offline without them.
+  final (store, levels, _, _, online) = await (
+    HiveStore.open(),
+    LevelRepository().loadAll(),
+    AppFeedback.preload(),
+    AppMusic.initialize(),
+    OnlineServices.start(),
+  ).wait;
 
   runApp(
     ProviderScope(

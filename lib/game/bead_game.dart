@@ -116,7 +116,12 @@ class BeadBoardGame extends FlameGame {
   final GameEvents events;
   final Puzzle puzzle;
   late final PlayController controller = PlayController(puzzle);
-  final BeadArt art = BeadArt(pixelRatio: _pixelRatio());
+  late final BeadArt art = BeadArt(
+    pixelRatio: _pixelRatio(),
+    colors: [
+      for (var id = 0; id < puzzle.beadCount; id++) puzzle.colorOfBead(id),
+    ],
+  );
 
   BoardLayout? _layout;
   bool _layoutDirty = true;
@@ -135,6 +140,9 @@ class BeadBoardGame extends FlameGame {
 
   BeadSprite sprite(int beadId) => _sprites[beadId]!;
 
+  /// Every bead's sprite.
+  Iterable<BeadSprite> get beadSprites => _sprites.values;
+
   static double _pixelRatio() {
     final views = PlatformDispatcher.instance.views;
     return views.isEmpty ? 2 : views.first.devicePixelRatio;
@@ -147,7 +155,16 @@ class BeadBoardGame extends FlameGame {
   Future<void> onLoad() async {
     _rings = TargetRings();
     _tray = TrayComponent();
-    await addAll([BoardLayer(), _rings, _tray, CountBadge(), TutorialHand()]);
+    await addAll([
+      BoardLayer(),
+      _rings,
+      _tray,
+      CountBadge(),
+      TutorialHand(),
+      // Before the sprites, so a bead drawing itself (landing) goes on top.
+      BeadBatch(BeadSprite.restingPriority),
+      BeadBatch(BeadSprite.storedPriority),
+    ]);
     for (var id = 0; id < puzzle.beadCount; id++) {
       final s = BeadSprite(
         beadId: id,

@@ -21,7 +21,7 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
   late final AnimationController _bob = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
-  )..repeat(reverse: true);
+  );
   late final AnimationController _hop = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
@@ -34,6 +34,18 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // "Remove animations" in the phone's settings: Bloomy stands still
+    // (and the screen stops redrawing for it).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _bob.stop();
+    } else if (!_bob.isAnimating) {
+      _bob.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
     _bob.dispose();
     _hop.dispose();
@@ -42,27 +54,34 @@ class _MascotState extends State<Mascot> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // Its own layers: each bob frame moves the drawn mascot instead of
+    // redrawing it and the Journey path around it.
     return Semantics(
       label: 'Bloomy, the mascot',
-      child: AnimatedBuilder(
-        animation: Listenable.merge([_bob, _hop]),
-        builder: (context, _) {
-          final hop = math.sin(_hop.value * math.pi);
-          final dy = -3 * Curves.easeInOut.transform(_bob.value) - 26 * hop;
-          final squash = 1 + 0.06 * (1 - _bob.value) * (1 - hop);
-          return Transform.translate(
-            offset: Offset(0, dy),
-            child: Transform.scale(
-              scaleX: squash,
-              scaleY: 2 - squash,
-              alignment: Alignment.bottomCenter,
-              child: SizedBox.square(
-                dimension: widget.size,
-                child: const CustomPaint(painter: MascotPainter()),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_bob, _hop]),
+          builder: (context, mascot) {
+            final hop = math.sin(_hop.value * math.pi);
+            final dy = -3 * Curves.easeInOut.transform(_bob.value) - 26 * hop;
+            final squash = 1 + 0.06 * (1 - _bob.value) * (1 - hop);
+            return Transform.translate(
+              offset: Offset(0, dy),
+              child: Transform.scale(
+                scaleX: squash,
+                scaleY: 2 - squash,
+                alignment: Alignment.bottomCenter,
+                child: mascot,
               ),
+            );
+          },
+          child: RepaintBoundary(
+            child: SizedBox.square(
+              dimension: widget.size,
+              child: const CustomPaint(painter: MascotPainter()),
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

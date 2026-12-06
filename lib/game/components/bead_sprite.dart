@@ -6,7 +6,10 @@ import 'package:flame/components.dart';
 import 'package:flutter/animation.dart' show Curves;
 
 import '../../core/theme/tokens.dart';
+import '../bead_art.dart';
 import '../bead_game.dart';
+import '../tile_atlas.dart';
+import 'board_layer.dart' show BoardLayoutPad;
 
 /// One bead. Bead ids are stable for a level, so each bead keeps one sprite
 /// and only its visual state changes. Movement is driven by [flyTo]; the
@@ -144,36 +147,57 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
     }
   }
 
-  @override
-  void render(Canvas canvas) {
-    final puzzle = game.puzzle;
-    final cell = puzzle.cellOfBead(beadId);
-    final home =
-        _flight == null && cell != null && puzzle.isLocked(cell.row, cell.col);
-    final raised = !home;
+  /// True when nothing about the bead is moving, so [BeadBatch] draws it
+  /// together with every other still bead in one call.
+  bool get still => _flight == null && !_lifted && _liftT == 0 && _squash == 0;
 
+  /// Misplaced or moving: drawn with the darker bottom edge.
+  bool get _raised {
+    if (_flight != null) return true;
+    final cell = game.puzzle.cellOfBead(beadId);
+    return cell == null || !game.puzzle.isLocked(cell.row, cell.col);
+  }
+
+  /// The drawn size: lift, the hint pulse and the win ripple included.
+  double get _drawnSize {
     var size = _size * (1 + (Motion.liftScale - 1) * _liftT);
     if (_pulse > 0) size *= 1 + 0.08 * math.sin(_pulse * 10).abs();
     final popAt = _popAt;
     if (popAt != null && popAt > 0) {
       size *= 1 + 0.22 * math.sin(math.pi * popAt / Motion.popSeconds);
     }
+    return size;
+  }
+
+  double get _shakeX => _shake > 0 ? math.sin(_shake * 40) * 4 * _shake : 0;
+
+  /// Adds this (still) bead to [batch].
+  void addTo(AtlasBatch batch) => batch.add(
+    game.art.source(color, raised: _raised),
+    _center + Offset(_shakeX, 0),
+    _drawnSize,
+  );
+
+  @override
+  void render(Canvas canvas) {
+    if (still) return; // drawn by BeadBatch
+    final size = _drawnSize;
     final sx = 1 + 0.12 * _squash, sy = 1 - 0.12 * _squash;
-    final dx = _shake > 0 ? math.sin(_shake * 40) * 4 * _shake : 0.0;
     final c =
-        _center + Offset(dx, -Motion.liftRise * _liftT + size * (1 - sy) / 2);
+        _center +
+        Offset(_shakeX, -Motion.liftRise * _liftT + size * (1 - sy) / 2);
     final rect = Rect.fromCenter(
       center: c,
       width: size * sx,
       height: size * sy,
     );
 
-    final img = game.art.image(color, raised: raised);
+    final art = game.art;
     canvas.drawImageRect(
-      img,
-      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      art.atlas,
+      art.source(color, raised: _raised),
       rect,
-      _paint,
+      BeadArt.paint,
     );
     if (_liftT > 0) {
       canvas.drawRRect(
@@ -181,15 +205,42 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
           rect.inflate(1.5),
           Radius.circular(size * 0.28),
         ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: _liftT),
+        _ring..color = const Color(0xFFFFFFFF).withValues(alpha: _liftT),
       );
     }
   }
 
-  static final Paint _paint = Paint()..filterQuality = FilterQuality.medium;
+  static final Paint _ring = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2;
+}
+
+/// Draws every still bead of one layer in a single call (docs/PLAN.md →
+/// Rendering notes): resting on the board ([BeadSprite.restingPriority],
+/// kept inside the board's view when zoomed) or sitting in storage
+/// ([BeadSprite.storedPriority], above the tray panel). A 32×32 board is
+/// one draw instead of 1,024. Moving beads draw themselves.
+class BeadBatch extends Component with HasGameReference<BeadBoardGame> {
+  BeadBatch(int layer) : super(priority: layer);
+
+  final _batch = AtlasBatch();
+
+  @override
+  void render(Canvas canvas) {
+    _batch.clear();
+    for (final s in game.beadSprites) {
+      if (s.priority == priority && s.still) s.addTo(_batch);
+    }
+    if (_batch.length == 0) return;
+    final onBoard = priority == BeadSprite.restingPriority;
+    if (onBoard) {
+      canvas
+        ..save()
+        ..clipRect(game.layout.viewArea.inflate(BoardLayoutPad.panel));
+    }
+    _batch.draw(canvas, game.art.atlas, BeadArt.paint);
+    if (onBoard) canvas.restore();
+  }
 }
 
 class _Flight {

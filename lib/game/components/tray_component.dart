@@ -35,111 +35,134 @@ class TrayComponent extends Component with HasGameReference<BeadBoardGame> {
     canvas.restore();
   }
 
+  // Kept between frames: text layout and path building are the expensive
+  // parts of drawing the tray, and they only change with the layout or
+  // the storage count.
+  final _label = _CachedText(color: AppColors.inkSoft, size: 12);
+  final _expandText = _CachedText(color: AppColors.inkSoft, size: 14);
+  Object? _pathsFor;
+  Path _slots = Path();
+  Path _dashes = Path();
+
   void _draw(Canvas canvas) {
     final layout = game.layout, puzzle = game.puzzle;
+    final inset = layout.slot * 0.08;
+    final expand = layout.expandRect;
+    final area = expand == null
+        ? null
+        : RRect.fromRectAndRadius(
+            expand.deflate(inset),
+            Radius.circular(layout.slot * 0.3),
+          );
+    final key = (layout, layout.trayRect, puzzle.storageCapacity, area);
+    if (key != _pathsFor) {
+      _pathsFor = key;
+      _slots = Path();
+      for (var i = 0; i < puzzle.storageCapacity; i++) {
+        final r = Rect.fromCenter(
+          center: layout.slotCenter(i),
+          width: layout.slot - 2 * inset,
+          height: layout.slot - 2 * inset,
+        );
+        _slots.addRRect(
+          RRect.fromRectAndRadius(r, Radius.circular(layout.slot * 0.2)),
+        );
+      }
+      _dashes = area == null ? Path() : _dashed(area);
+    }
+
     final panel = RRect.fromRectAndRadius(
       layout.trayRect,
       const Radius.circular(AppRadius.card),
     );
-    canvas.drawRRect(panel, Paint()..color = AppColors.panel);
-    canvas.drawRRect(
-      panel,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = AppColors.panelBorder,
-    );
+    canvas
+      ..drawRRect(panel, _panelFill)
+      ..drawRRect(panel, _panelBorder);
+    _label
+        .layout(
+          'Storage ${puzzle.storageBeads.length}/${puzzle.storageCapacity}',
+        )
+        .paint(canvas, Offset(layout.slotsRect.left, layout.trayRect.top + 6));
+    canvas.drawPath(_slots, _slotPaint);
 
-    _text(
-      canvas,
-      'Storage ${puzzle.storageBeads.length}/${puzzle.storageCapacity}',
-      Offset(layout.slotsRect.left, layout.trayRect.top + 6),
-      AppColors.inkSoft,
-      12,
-    );
-
-    final slotPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = AppColors.slotDash;
-    final inset = layout.slot * 0.08;
-    for (var i = 0; i < puzzle.storageCapacity; i++) {
-      final c = layout.slotCenter(i);
-      final r = Rect.fromCenter(
-        center: c,
-        width: layout.slot - 2 * inset,
-        height: layout.slot - 2 * inset,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(r, Radius.circular(layout.slot * 0.2)),
-        slotPaint,
-      );
-    }
-
-    final expand = layout.expandRect;
-    if (expand != null && puzzle.canExpand) {
+    if (area != null && puzzle.canExpand) {
       final pulse = _expandPulse > 0 ? 0.5 + 0.5 * math.sin(_time * 12) : 0.0;
-      final area = RRect.fromRectAndRadius(
-        expand.deflate(inset),
-        Radius.circular(layout.slot * 0.3),
-      );
-      canvas.drawRRect(
-        area,
-        Paint()
-          ..color = AppColors.panelInset.withValues(alpha: 0.6 + 0.4 * pulse),
-      );
-      _dashedRRect(
-        canvas,
-        area,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5 + pulse
-          ..color = Color.lerp(AppColors.slotDash, AppColors.primary, pulse)!,
-      );
-      _text(
-        canvas,
-        '+ Expand storage',
-        expand.center,
-        AppColors.inkSoft,
-        14,
-        centered: true,
-      );
+      canvas
+        ..drawRRect(
+          area,
+          Paint()
+            ..color = AppColors.panelInset.withValues(alpha: 0.6 + 0.4 * pulse),
+        )
+        ..drawPath(
+          _dashes,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5 + pulse
+            ..color = Color.lerp(AppColors.slotDash, AppColors.primary, pulse)!,
+        );
+      final text = _expandText.layout('+ Expand storage');
+      text.paint(canvas, area.center - Offset(text.width / 2, text.height / 2));
     }
   }
 
-  static void _text(
-    Canvas canvas,
-    String s,
-    Offset at,
-    Color color,
-    double size, {
-    bool centered = false,
-  }) {
-    final tp = TextPainter(
+  static final _panelFill = Paint()..color = AppColors.panel;
+  static final _panelBorder = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2
+    ..color = AppColors.panelBorder;
+  static final _slotPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1
+    ..color = AppColors.slotDash;
+
+  /// 6-long dashes every 10 along [rrect]'s outline, as one path.
+  static Path _dashed(RRect rrect) {
+    final dashes = Path();
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 10) {
+        dashes.addPath(metric.extractPath(d, d + 6), Offset.zero);
+      }
+    }
+    return dashes;
+  }
+
+  @override
+  void onRemove() {
+    _label.dispose();
+    _expandText.dispose();
+    super.onRemove();
+  }
+}
+
+/// A line of text laid out once and kept until the words change.
+class _CachedText {
+  _CachedText({required this.color, required this.size, this.weight});
+
+  final Color color;
+  final double size;
+  final FontWeight? weight;
+  String? _text;
+  TextPainter? _painter;
+
+  TextPainter layout(String text) {
+    final painter = _painter;
+    if (painter != null && text == _text) return painter;
+    painter?.dispose();
+    _text = text;
+    return _painter = TextPainter(
       text: TextSpan(
-        text: s,
+        text: text,
         style: TextStyle(
           color: color,
           fontSize: size,
-          fontWeight: FontWeight.w600,
+          fontWeight: weight ?? FontWeight.w600,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, centered ? at - Offset(tp.width / 2, tp.height / 2) : at);
-    tp.dispose();
   }
 
-  static void _dashedRRect(Canvas canvas, RRect rrect, Paint paint) {
-    final path = Path()..addRRect(rrect);
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 6), paint);
-        d += 10;
-      }
-    }
-  }
+  void dispose() => _painter?.dispose();
 }
 
 /// The ×N badge over a lifted group.
@@ -157,17 +180,7 @@ class CountBadge extends Component with HasGameReference<BeadBoardGame> {
     final lead = game.sprite(s.beadIds.first);
     final half = game.layout.beadSize * 0.55;
     final a = lead.center + Offset(half, -half - 6);
-    final tp = TextPainter(
-      text: TextSpan(
-        text: '×$count',
-        style: const TextStyle(
-          color: Color(0xFFFFFFFF),
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final tp = _text.layout('×$count');
     final w = tp.width + 14, h = tp.height + 4;
     final maxX = game.size.x - w - 2;
     final rect = Rect.fromLTWH(
@@ -178,9 +191,21 @@ class CountBadge extends Component with HasGameReference<BeadBoardGame> {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, Radius.circular(h / 2)),
-      Paint()..color = AppColors.badge,
+      _fill,
     );
     tp.paint(canvas, Offset(rect.left + 7, rect.top + 2));
-    tp.dispose();
+  }
+
+  final _text = _CachedText(
+    color: const Color(0xFFFFFFFF),
+    size: 13,
+    weight: FontWeight.w700,
+  );
+  static final _fill = Paint()..color = AppColors.badge;
+
+  @override
+  void onRemove() {
+    _text.dispose();
+    super.onRemove();
   }
 }

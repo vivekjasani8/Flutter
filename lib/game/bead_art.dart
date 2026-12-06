@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 
 import '../engine/engine.dart';
 import 'bead_symbols.dart';
+import 'tile_atlas.dart';
 
 /// Colours for a palette index.
 abstract final class BeadColors {
@@ -18,15 +19,32 @@ abstract final class BeadColors {
       Color.lerp(of(color), const Color(0xFF000000), 0.3)!;
 }
 
-/// Pre-drawn bead images, one per colour and state, reused by every bead
-/// (docs/PLAN.md → Rendering notes). Redrawn only when the bead size changes.
+/// Pre-drawn beads (docs/PLAN.md → Rendering notes): every colour the
+/// level uses, raised and flat, side by side in one image ([atlas]). Beads
+/// at rest are drawn from it all at once ([BeadBatch]); moving beads draw
+/// their own tile. Redrawn only when the bead size or colour-blind mode
+/// changes.
 class BeadArt {
-  BeadArt({required this.pixelRatio});
+  /// [colors]: the palette indices the level uses (all of them if null).
+  BeadArt({required this.pixelRatio, Iterable<int>? colors})
+    : _colors =
+          (colors ?? Iterable.generate(BeadPalette.colors.length))
+              .toSet()
+              .toList()
+            ..sort();
 
   final double pixelRatio;
+
+  final List<int> _colors;
+
+  /// Colour → its tile pair (flat, then raised) in the atlas.
+  late final Map<int, int> _tile = {for (final (i, c) in _colors.indexed) c: i};
   double _size = 0;
   bool _symbols = false;
-  final Map<int, ui.Image> _cache = {};
+  TileAtlas? _atlas;
+
+  /// How beads are smoothed when drawn bigger or smaller than their tile.
+  static final Paint paint = Paint()..filterQuality = FilterQuality.medium;
 
   /// Colour-blind mode: each bead shows its colour's symbol.
   bool get symbols => _symbols;
@@ -36,7 +54,7 @@ class BeadArt {
     dispose(); // redrawn on next use
   }
 
-  /// Logical size the images are drawn at.
+  /// Logical size the beads are drawn at.
   double get size => _size;
 
   void resize(double logicalSize) {
@@ -45,31 +63,41 @@ class BeadArt {
     _size = logicalSize;
   }
 
-  /// [raised]: misplaced or moving (darker bottom edge). Otherwise flat (home).
+  TileAtlas get _tiles => _atlas ??= TileAtlas.draw(
+    count: _tile.length * 2,
+    size: _size,
+    pixelRatio: pixelRatio,
+    paint: (canvas, i, rect) => paintBead(
+      canvas,
+      rect,
+      _colors[i ~/ 2],
+      raised: i.isOdd,
+      symbol: _symbols,
+    ),
+  );
+
+  /// The image holding every bead.
+  ui.Image get atlas => _tiles.image;
+
+  /// Where the bead of [color] sits in [atlas]. [raised]: misplaced or
+  /// moving (darker bottom edge). Otherwise flat (home).
+  Rect source(int color, {required bool raised}) =>
+      _tiles.source(_tile[color]! * 2 + (raised ? 1 : 0));
+
+  /// One bead of [color] by itself, at the drawn size (for tests).
   ui.Image image(int color, {required bool raised}) {
-    return _cache.putIfAbsent(color * 2 + (raised ? 1 : 0), () {
-      final px = (_size * pixelRatio).ceil().clamp(4, 512);
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)..scale(px / _size);
-      paintBead(
-        canvas,
-        Offset.zero & Size.square(_size),
-        color,
-        raised: raised,
-        symbol: _symbols,
-      );
-      final picture = recorder.endRecording();
-      final img = picture.toImageSync(px, px);
-      picture.dispose();
-      return img;
-    });
+    final src = source(color, raised: raised);
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(atlas, src, Offset.zero & src.size, Paint());
+    final picture = recorder.endRecording();
+    final img = picture.toImageSync(src.width.round(), src.height.round());
+    picture.dispose();
+    return img;
   }
 
   void dispose() {
-    for (final img in _cache.values) {
-      img.dispose();
-    }
-    _cache.clear();
+    _atlas?.dispose();
+    _atlas = null;
   }
 
   /// Draws one bead into [rect]: a rounded square with a white top
