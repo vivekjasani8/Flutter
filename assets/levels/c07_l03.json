@@ -1,0 +1,42 @@
+{
+  "id": "c07_l03",
+  "name": "Bicycle",
+  "chapter": 7,
+  "w": 26,
+  "h": 16,
+  "palette": [
+    "K",
+    "M",
+    "Y",
+    "T",
+    "G",
+    "R",
+    "S",
+    "E"
+  ],
+  "rows": [
+    "..........................",
+    ".................KKKMMYYMM",
+    ".......TTTT......KKKGMGYGM",
+    ".........RRRRRR.....TSTSTS",
+    "........RRRRRRRRRRR.STSTST",
+    "....KKKRRRR.....RRRKTSTSTS",
+    "..KE...RRRR....RRKRRSTSTST",
+    ".KKEE.RRKKR...RRKKRR.EEKK.",
+    ".K..E.RR.KRRRRRKK..R.E..K.",
+    "KK...RR...RKRR.K...RR...KK",
+    "KEEEERRRRRKKK..KEEEYREEEEK",
+    "KK..EEE...KK...K...EEE..KK",
+    ".K..E.E..K......K..E.E..K.",
+    ".KKE...EKK......KKE...EKK.",
+    "..KEKKKKK........KKKKKEK..",
+    "....KKK............KKK...."
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 110
+  },
+  "seed": 7716
+}

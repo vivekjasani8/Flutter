@@ -1,0 +1,46 @@
+{
+  "id": "c07_l06",
+  "name": "Suitcase",
+  "chapter": 7,
+  "w": 22,
+  "h": 18,
+  "palette": [
+    "K",
+    "E",
+    "C",
+    "B",
+    "R",
+    "Y",
+    "M",
+    "W",
+    "G",
+    "N"
+  ],
+  "rows": [
+    "........KKKKKK........",
+    "........K....K........",
+    "........K....K........",
+    "..ECBBCCBBCCBBCCBBCE..",
+    ".EECBBCCBBCCBBCCBBCEE.",
+    ".BCCBRRCBBCCBBYYYBCCB.",
+    ".BCCRRRRBBCCBBYYYBCCB.",
+    ".BCCRRRRBBCCBBYYYBCCB.",
+    ".BCCBRRCBBCCBBCCBBCCB.",
+    ".BCCBBCCBBCCBBCCBBCCB.",
+    ".BCCBBCCBBCCBMMCMMCCB.",
+    ".BCWWWWWWBCCBMMMMMGCB.",
+    ".BCWNNNNWBCCBBMMMGGCB.",
+    ".BCWWWWWWBCCBBCMBBCCB.",
+    ".EECBBCCBBCCBBCCBBCEE.",
+    "..ECBBCCBBCCBBCCBBCE..",
+    "...KKK..........KKK...",
+    "...KKK..........KKK..."
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 146
+  },
+  "seed": 7307
+}

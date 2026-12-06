@@ -1,0 +1,43 @@
+{
+  "id": "c07_l04",
+  "name": "Camera",
+  "chapter": 7,
+  "w": 22,
+  "h": 16,
+  "palette": [
+    "E",
+    "W",
+    "C",
+    "R",
+    "N",
+    "T",
+    "Y",
+    "K",
+    "B"
+  ],
+  "rows": [
+    ".......EEEEEEEE.......",
+    "..WWWW.ECCEEEEE.RRR...",
+    "..WWWW.EEEEEEEE.RRR...",
+    ".EEEEEEEEEEEEEEEEEEEE.",
+    ".EEEEEEEEEEEEEEEEEEEE.",
+    ".EEEEEEEEENNEEEEEEEEE.",
+    "TTTTTTTTNNNNNNTTTTTTTT",
+    "TTYYYTTNNKKKKNNTTTTTTT",
+    "TTYYYTNNKBBBBKNNTTTTTT",
+    "TTTTTTNKBBWBBBKNTTTTTT",
+    "TTTTTTNKBWWBBBKNTTTTTT",
+    "TTTTTTNKBBBBCCKNTTTTTT",
+    "TTTTTTNNKBBBCKNNTTTTTT",
+    "TTTTTTTNKKKKKKNTTTTTTT",
+    "TTTTTTTNNNNNNNNTTTTTTT",
+    ".TTTTTTTTNNNNTTTTTTTT."
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 126
+  },
+  "seed": 7404
+}

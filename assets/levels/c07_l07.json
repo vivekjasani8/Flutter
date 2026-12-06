@@ -1,0 +1,39 @@
+{
+  "id": "c07_l07",
+  "name": "Hot Dog",
+  "chapter": 7,
+  "w": 26,
+  "h": 14,
+  "palette": [
+    "S",
+    "G",
+    "T",
+    "Y",
+    "O",
+    "R",
+    "W"
+  ],
+  "rows": [
+    "..........................",
+    "..........................",
+    "..........SSSSSS..........",
+    ".....SSSSSSGSSSSSSGSS.....",
+    "...SSSGSGSSSSGSSGSSSGSS...",
+    "..STTTTTTTTTTTTTTTTTTTTS..",
+    "TTTTYYTTYYTTYYTTYYTTYYTTTT",
+    ".OOOOOOOOOOOOOOOOOOOOOOOO.",
+    ".ROOOOOOOOOOOOOOOOOOOOOOR.",
+    ".RWWROOOOOOOOOOOOOOOORWWR.",
+    "..WWRRWWRRWWRRWWRRWWRRWW..",
+    "..WWRRWWRRWWRRWWRRWWRRWW..",
+    "..WWRRWWRRWWRRWWRRWWRRWW..",
+    "...WRRWWRRWWRRWWRRWWRRW..."
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 153
+  },
+  "seed": 7205
+}

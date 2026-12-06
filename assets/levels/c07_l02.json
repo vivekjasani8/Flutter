@@ -1,0 +1,50 @@
+{
+  "id": "c07_l02",
+  "name": "Traffic Light",
+  "chapter": 7,
+  "w": 14,
+  "h": 24,
+  "palette": [
+    "N",
+    "Y",
+    "K",
+    "R",
+    "W",
+    "O",
+    "G",
+    "E"
+  ],
+  "rows": [
+    "..NNNNNNNNNN..",
+    "..YYKKKKKYYY..",
+    "..YKRRRRRKYY..",
+    "..YYRWRRRYYY..",
+    "..YYRRRRRYYY..",
+    "..YYYRRRYYYY..",
+    "NNYYKKKKKYYYNN",
+    "NNYKKOOOKKYYNN",
+    "..YKOWOOOKYY..",
+    "..YYOOOOOYYY..",
+    "..YYOOOOOYYY..",
+    "..YYKKKKKYYY..",
+    "..YKKGGGKKYY..",
+    "..YKGWGGGKYY..",
+    "..YYGGGGGYYY..",
+    "..YYGGGGGYYY..",
+    "..YYYYGYYYYY..",
+    "..YYYYYYYYYY..",
+    ".....EEEE.....",
+    ".....EEEE.....",
+    ".....EEEE.....",
+    ".....EEEE.....",
+    ".....EEEE.....",
+    "...NNNNNNNN..."
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 101
+  },
+  "seed": 7109
+}
