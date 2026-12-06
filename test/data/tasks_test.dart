@@ -84,6 +84,35 @@ void main() {
     expect(c.read(playerProvider).tasks.day, '2026-12-07');
   });
 
+  test('setting the clock back keeps the day instead of a fresh one', () {
+    final c = container();
+    final n = c.read(playerProvider.notifier);
+    for (final id in ['c01_l01', 'c01_l02', 'c01_l03']) {
+      n.completeLevel(id, 2);
+    }
+    n.claimCheckIn(now);
+    n.completeDaily(now);
+    final points = taskPoints(today(c));
+    final chests = claimableTaskChests(today(c));
+    expect(chests, isNotEmpty);
+    for (final p in chests) {
+      expect(n.claimTaskChest(p), isNotNull);
+    }
+    // A day back: the tasks don't start over, so the chests can't be
+    // filled and opened a second time.
+    now = DateTime(2026, 12, 5, 10);
+    expect(taskPoints(today(c)), points);
+    expect(claimableTaskChests(today(c)), isEmpty);
+    for (final p in chests) {
+      expect(n.claimTaskChest(p), isNull);
+    }
+    n.completeLevel('c01_l04', 2);
+    expect(c.read(playerProvider).tasks.day, '2026-12-06');
+    // The real next day does start over.
+    now = DateTime(2026, 12, 7, 10);
+    expect(taskPoints(today(c)), 0);
+  });
+
   test('a shared picture is a real PNG of the finished art', () async {
     final png = await renderPicturePng(sampleLevels()[4], size: 200);
     expect(

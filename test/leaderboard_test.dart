@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bead_bloom/app/providers.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/remote/leaderboard_repository.dart';
@@ -7,6 +9,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'engine/helpers.dart';
+
+/// A connection that never answers.
+class HangingBoards implements LeaderboardRepository {
+  var calls = 0;
+
+  @override
+  Future<LeaderboardPage> load(
+    Board board, {
+    required String uid,
+    required DateTime now,
+  }) {
+    calls++;
+    return Completer<LeaderboardPage>().future;
+  }
+}
 
 class FakeBoards implements LeaderboardRepository {
   final asked = <Board>[];
@@ -89,5 +106,21 @@ void main() {
   testWidgets('offline: says to connect', (tester) async {
     await pumpRanking(tester, repo: null);
     expect(find.textContaining('Connect to the internet'), findsOneWidget);
+  });
+
+  testWidgets('a request that never answers gives up and offers a retry', (
+    tester,
+  ) async {
+    final repo = HangingBoards();
+    await pumpRanking(tester, repo: repo);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(RankingScreenTimeout.value);
+    await tester.pump();
+    expect(find.textContaining('Couldn’t load the ranking'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(repo.calls, 2);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(RankingScreenTimeout.value); // let the timer end
   });
 }

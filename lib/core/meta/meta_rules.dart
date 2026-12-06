@@ -12,6 +12,10 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// Whether day key [a] comes before day key [b] ("yyyy-MM-dd" sorts by
+/// date).
+bool isBefore(String a, String b) => a.compareTo(b) < 0;
+
 /// ISO 8601 week id of [time] in UTC, e.g. "2026-W49": the weekly
 /// leaderboard's id. Matches weekId() in functions/src/logic.ts.
 String isoWeekId(DateTime time) {
@@ -69,7 +73,11 @@ class CheckInStatus {
 CheckInStatus checkInStatus(PlayerData p, DateTime now) {
   final today = dayKey(now);
   final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
-  if (p.checkInLast == today) {
+  final last = p.checkInLast;
+  // The clock went back (changed by hand, or a flight west): today's
+  // reward waits until the clock passes the last claimed day again, so
+  // moving the clock back and forth pays nothing extra.
+  if (last == today || (last != null && isBefore(today, last))) {
     // checkInDay is the next day to claim; today's was the one before it.
     return CheckInStatus(day: (p.checkInDay + 6) % 7, claimedToday: true);
   }

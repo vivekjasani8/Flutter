@@ -241,8 +241,16 @@ class TaskDay {
   /// Point chests opened today (30, 60, 100).
   final List<int> chests;
 
-  /// This progress if it is for [today], otherwise a fresh day.
-  TaskDay on(String today) => day == today ? this : TaskDay(day: today);
+  /// This progress if it is for [today], otherwise a fresh day. If the
+  /// clock went back to an earlier day, the progress is kept: tasks only
+  /// start over on a later day, so moving the clock back and forth can't
+  /// refill them.
+  TaskDay on(String today) {
+    final day = this.day;
+    return day != null && today.compareTo(day) <= 0
+        ? this
+        : TaskDay(day: today);
+  }
 
   TaskDay copyWith({
     int? pictures,

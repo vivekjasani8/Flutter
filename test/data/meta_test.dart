@@ -56,6 +56,21 @@ void main() {
       expect(n.claimCheckIn(day(4))!.coins, 100);
     });
 
+    test('moving the clock back and forth pays nothing extra', () {
+      final c = containerWith(MemoryStore());
+      final n = c.read(playerProvider.notifier);
+      expect(n.claimCheckIn(day(6))!.coins, 100); // day 1
+      // Clock set back a day (by hand, or flying west): nothing to claim
+      // until the clock passes the 6th again.
+      expect(checkInStatus(c.read(playerProvider), day(5)).claimedToday, true);
+      expect(n.claimCheckIn(day(5)), isNull);
+      expect(n.claimCheckIn(day(1)), isNull);
+      expect(n.claimCheckIn(day(6)), isNull, reason: 'back to the real day');
+      // The next real day continues the track.
+      expect(checkInStatus(c.read(playerProvider), day(7)).day, 1);
+      expect(n.claimCheckIn(day(7))!.coins, 150); // day 2
+    });
+
     test('works across month and year ends', () {
       final c = containerWith(MemoryStore());
       final n = c.read(playerProvider.notifier);

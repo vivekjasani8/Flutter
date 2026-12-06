@@ -52,6 +52,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   late String _status;
   String? _message;
   Timer? _messageTimer;
+
+  /// The win, recorded the moment the picture is complete, before the win
+  /// zoom: leaving or the app closing mid-celebration keeps it.
+  Future<LevelReward>? _won;
   double _lastScale = 1;
 
   /// The first undo in a level is free; later ones cost coins.
@@ -101,6 +105,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     final player = ref.read(playerProvider);
     final repo = ref.read(playerRepositoryProvider);
     _freeUndoUsed = false;
+    _won = null;
     _timeBefore = saved == null ? Duration.zero : repo.loadElapsed(_level.id);
     _clock
       ..reset()
@@ -118,8 +123,18 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
           if (mounted) setState(() => _status = s);
         },
         onMessage: _showMessage,
-        onSolved: _solved,
+        onSolved: (outcome) => unawaited(_celebrate(outcome)),
         onBoardChanged: (puzzle) {
+          if (puzzle.isSolved) {
+            _won ??= _recordWin(
+              LevelOutcome(
+                taps: puzzle.placements,
+                par: _level.difficulty.parTaps,
+                toolsUsed: puzzle.toolsUsed,
+              ),
+            );
+            return;
+          }
           unawaited(repo.saveGame(puzzle));
           unawaited(repo.saveElapsed(_level.id, _playTime));
         },
@@ -147,11 +162,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       leading: const CoinIcon(size: 20),
     );
     if (!ok || !mounted) return;
-    if (!ref.read(playerProvider.notifier).spendCoins(config.expandPrice)) {
+    if (ref.read(playerProvider).coins < config.expandPrice) {
       _showMessage('Not enough coins to expand storage.');
       return;
     }
-    _game.expandStorage();
+    // Coins go only once the slots are really added.
+    if (!_game.expandStorage()) return;
+    ref.read(playerProvider.notifier).spendCoins(config.expandPrice);
     _log('expand_bought');
   }
 
@@ -246,7 +263,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     });
   }
 
-  Future<void> _solved(LevelOutcome outcome) async {
+  /// Records the win: stars, coins and the next level first (at once, on
+  /// the move that completes the picture), then the saved board goes.
+  /// Everything it needs is read now, so it finishes even if the player
+  /// leaves meanwhile.
+  Future<LevelReward> _recordWin(LevelOutcome outcome) async {
     _log('level_complete', {
       'taps': outcome.taps,
       'stars': outcome.stars,
@@ -255,8 +276,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     });
     if (_isDaily) _log('daily_complete', {'date': dayKey(widget.date!)});
     final repo = ref.read(playerRepositoryProvider);
-    await repo.clearGame(_level.id);
     final notifier = ref.read(playerProvider.notifier);
+    final queue = ref.read(completionQueueProvider);
+    final sync = ref.read(onlineSyncProvider);
     final LevelReward reward;
     if (_isDaily) {
       final coins = notifier.completeDaily(widget.date!);
@@ -268,19 +290,26 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       );
     } else {
       reward = notifier.completeLevel(_level.id, outcome.stars);
-      // For the leaderboards: queued on the phone, sent when online.
-      await ref
-          .read(completionQueueProvider)
-          .add(
-            PendingCompletion(
-              levelId: _level.id,
-              taps: outcome.taps,
-              toolsUsed: outcome.toolsUsed,
-              durationMs: _playTime.inMilliseconds,
-            ),
-          );
-      unawaited(ref.read(onlineSyncProvider)?.flush());
     }
+    await repo.clearGame(_level.id);
+    if (!_isDaily) {
+      // For the leaderboards: queued on the phone, sent when online.
+      await queue.add(
+        PendingCompletion(
+          levelId: _level.id,
+          taps: outcome.taps,
+          toolsUsed: outcome.toolsUsed,
+          durationMs: _playTime.inMilliseconds,
+        ),
+      );
+      unawaited(sync?.flush());
+    }
+    return reward;
+  }
+
+  /// After the win zoom: the Level complete popup.
+  Future<void> _celebrate(LevelOutcome outcome) async {
+    final reward = await (_won ??= _recordWin(outcome));
     if (!mounted) return;
     final index = widget.index;
     final hasNext =

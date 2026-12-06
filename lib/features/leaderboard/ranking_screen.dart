@@ -26,7 +26,11 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
   void _load(LeaderboardRepository repo, String uid, {bool force = false}) {
     if (!force && _loadedFor == (_board, uid)) return;
     _loadedFor = (_board, uid);
-    _page = repo.load(_board, uid: uid, now: ref.read(clockProvider)());
+    // A weak connection can leave a request hanging: give up after a
+    // while and offer Try again instead of spinning for ever.
+    _page = repo
+        .load(_board, uid: uid, now: ref.read(clockProvider)())
+        .timeout(RankingScreenTimeout.value);
   }
 
   @override
@@ -92,10 +96,15 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
                 : FutureBuilder<LeaderboardPage>(
                     future: _page,
                     builder: (context, snap) {
-                      if (snap.hasError) {
+                      // While Try again runs, the spinner shows, not the
+                      // last error.
+                      final retrying =
+                          snap.connectionState == ConnectionState.waiting;
+                      if (snap.hasError && !retrying) {
                         return _Message(
                           icon: Icons.cloud_off_rounded,
-                          text: 'Couldn’t load the ranking. Pull to try again.',
+                          text:
+                              'Couldn’t load the ranking. Check your connection and try again.',
                           onRetry: () =>
                               setState(() => _load(repo, uid, force: true)),
                         );
@@ -443,4 +452,9 @@ class _Message extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// How long the ranking may take to load before the screen gives up.
+abstract final class RankingScreenTimeout {
+  static const value = Duration(seconds: 12);
 }
