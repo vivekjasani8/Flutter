@@ -8,6 +8,7 @@ import 'package:bead_bloom/core/economy.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/meta/meta_rules.dart' show chapterName;
 import 'package:bead_bloom/core/music.dart';
+import 'package:bead_bloom/core/theme/tokens.dart';
 import 'package:bead_bloom/data/account/account_service.dart';
 import 'package:bead_bloom/data/ads/ad_service.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
@@ -316,6 +317,24 @@ void main() {
       isTrue,
     );
     expect(board.symbols, isTrue);
+
+    // Theme: Dark is saved, and the screens and the board turn dark.
+    expect(board.palette.isDark, isFalse);
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.text('Dark'));
+    await settle(tester);
+    expect(
+      (jsonDecode(store.data['settings']!) as Map<String, Object?>)['theme'],
+      'dark',
+    );
+    expect(
+      Theme.of(tester.element(find.text('Music'))).brightness,
+      Brightness.dark,
+    );
+    expect(board.palette, AppPalette.dark);
+    await tester.tap(find.text('Auto'));
+    await settle(tester);
+    expect(board.palette, AppPalette.light, reason: 'the test phone is light');
 
     // Music off: it stops at once and stays off.
     await tester.ensureVisible(find.text('Music'));

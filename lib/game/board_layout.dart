@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../core/theme/tokens.dart' show AppRadius;
+
 /// Where everything sits on screen, in logical pixels of the game area.
 ///
 /// The board fills the space above the storage tray. Storage is a grid of
@@ -25,6 +27,9 @@ class BoardLayout {
   static const double maxCell = 56;
   static const double minZoomedCell = 28;
   static const double comfortableCell = 40;
+
+  /// The board panel's margin around the cells.
+  static const double panelPad = 8;
 
   final Size gameSize;
   final int rows;
@@ -146,6 +151,33 @@ class BoardLayout {
   /// The grid area (cells only).
   Rect get gridRect => origin & gridSize;
 
+  /// The board panel: the cells with a margin. Zoomed in, it is cut to the
+  /// view, so the board sits in a rounded window instead of running off
+  /// the screen's edges.
+  Rect get panelRect =>
+      gridRect.inflate(panelPad).intersect(viewArea.inflate(panelPad / 2));
+
+  RRect get panel =>
+      RRect.fromRectAndRadius(panelRect, const Radius.circular(AppRadius.card));
+
+  /// True when part of the board is out of view (zoomed in).
+  bool get clipped {
+    final whole = gridRect.inflate(panelPad), shown = panelRect;
+    return shown.width < whole.width - 0.5 || shown.height < whole.height - 0.5;
+  }
+
+  /// Which sides of the board run on past the view: left, top, right,
+  /// bottom.
+  (bool, bool, bool, bool) get moreBeyond {
+    final whole = gridRect.inflate(panelPad), shown = panelRect;
+    return (
+      whole.left < shown.left - 0.5,
+      whole.top < shown.top - 0.5,
+      whole.right > shown.right + 0.5,
+      whole.bottom > shown.bottom + 0.5,
+    );
+  }
+
   Offset cellCenter(int row, int col) =>
       origin + Offset((col + 0.5) * cell, (row + 0.5) * cell);
 
@@ -183,6 +215,15 @@ class BoardLayout {
     _clampPan();
     return _zoom != oldZoom || _pan != oldPan;
   }
+
+  /// Sets the zoom and pan directly (the zoom-out animation).
+  void setView(double zoom, Offset pan) {
+    _zoom = zoom.clamp(1.0, maxZoom);
+    _pan = pan;
+    _clampPan();
+  }
+
+  Offset get pan => _pan;
 
   void _clampPan() {
     final maxX = math.max(0.0, (gridSize.width - boardArea.width) / 2 + 8);

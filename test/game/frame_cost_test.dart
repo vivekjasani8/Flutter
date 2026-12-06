@@ -5,6 +5,7 @@
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:bead_bloom/core/theme/tokens.dart';
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/game/bead_game.dart';
 import 'package:flame/game.dart';
@@ -136,6 +137,12 @@ void main() {
 
       // Colour-blind mode adds one call for the cells' symbols.
       game.symbols = true;
+      f = frame(game);
+      expect(f.beads, beads);
+      expect(f.draws, lessThanOrEqualTo(15), reason: '${f.calls}');
+
+      // Dark mode: outlines instead of shadows, the same cost.
+      game.palette = AppPalette.dark;
       f = frame(game);
       expect(f.beads, beads);
       expect(f.draws, lessThanOrEqualTo(15), reason: '${f.calls}');

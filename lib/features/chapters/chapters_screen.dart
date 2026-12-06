@@ -32,13 +32,13 @@ class ChaptersScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: const Text(
+        backgroundColor: context.colors.background,
+        title: Text(
           'Chapters',
           style: TextStyle(
-            color: AppColors.secondaryText,
+            color: context.colors.accent,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -92,16 +92,17 @@ class _ChapterCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.panelBorder, width: 1.5),
+        border: Border.all(color: context.colors.border),
+        boxShadow: context.colors.cardShadow,
       ),
       child: Column(
         children: [
           Text(
             'Chapter ${chapter.number}',
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.colors.ink,
               fontWeight: FontWeight.w800,
               fontSize: AppText.body,
             ),
@@ -110,8 +111,8 @@ class _ChapterCard extends StatelessWidget {
             chapter.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.inkSoft,
+            style: TextStyle(
+              color: context.colors.inkSoft,
               fontSize: AppText.label,
             ),
           ),
@@ -138,15 +139,12 @@ class _ChapterCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: done / total,
               minHeight: 8,
-              backgroundColor: AppColors.panelInset,
-              color: AppColors.primary,
+              backgroundColor: context.colors.surfaceAlt,
+              color: context.colors.primary,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            '$done/$total',
-            style: const TextStyle(color: AppColors.inkSoft),
-          ),
+          Text('$done/$total', style: TextStyle(color: context.colors.inkSoft)),
           const SizedBox(height: 6),
           if (giftReady)
             PrimaryButton(
@@ -154,7 +152,7 @@ class _ChapterCard extends StatelessWidget {
               label: 'Claim gift',
               color: AppColors.gold,
               edge: AppColors.goldEdge,
-              foreground: AppColors.ink,
+              foreground: AppColors.onGold,
               onPressed: onClaim,
             )
           else
@@ -164,8 +162,8 @@ class _ChapterCard extends StatelessWidget {
                   : unlocked
                   ? 'Gift: finish all $total'
                   : 'Locked',
-              style: const TextStyle(
-                color: AppColors.inkSoft,
+              style: TextStyle(
+                color: context.colors.inkSoft,
                 fontSize: AppText.label,
               ),
             ),
@@ -181,22 +179,22 @@ class _ComingSoonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: AppColors.panel.withValues(alpha: 0.6),
+      color: context.colors.surface.withValues(alpha: 0.6),
       borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.panelBorder, width: 1.5),
+      border: Border.all(color: context.colors.border, width: 1.5),
     ),
     alignment: Alignment.center,
     padding: const EdgeInsets.all(12),
-    child: const Column(
+    child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.lock_clock_rounded, size: 40, color: AppColors.inkSoft),
-        SizedBox(height: 8),
+        Icon(Icons.lock_clock_rounded, size: 40, color: context.colors.inkSoft),
+        const SizedBox(height: 8),
         Text(
           'More chapters\ncoming soon',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.inkSoft,
+            color: context.colors.inkSoft,
             fontWeight: FontWeight.w700,
           ),
         ),

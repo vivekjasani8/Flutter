@@ -22,23 +22,23 @@ extension ToolInfo on ToolType {
     ToolType.magnet => 'Puts the right bead into 30 random cells at once.',
   };
 
-  Widget icon({double size = 28, Color color = const Color(0xFF4B2A7B)}) =>
-      switch (this) {
-        ToolType.magicBox => Icon(
-          Icons.auto_fix_high_rounded,
-          size: size,
-          color: color,
-        ),
-        ToolType.flyBack => Icon(
-          Icons.flight_land_rounded,
-          size: size,
-          color: color,
-        ),
-        ToolType.magnet => SizedBox.square(
-          dimension: size,
-          child: CustomPaint(painter: _MagnetPainter(color)),
-        ),
-      };
+  /// The tool's icon in [color] (the theme's accent, context.colors.accent).
+  Widget icon({required Color color, double size = 28}) => switch (this) {
+    ToolType.magicBox => Icon(
+      Icons.auto_fix_high_rounded,
+      size: size,
+      color: color,
+    ),
+    ToolType.flyBack => Icon(
+      Icons.flight_land_rounded,
+      size: size,
+      color: color,
+    ),
+    ToolType.magnet => SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _MagnetPainter(color)),
+    ),
+  };
 }
 
 /// A horseshoe magnet (Material Icons has none).

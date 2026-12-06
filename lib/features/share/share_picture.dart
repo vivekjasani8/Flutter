@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/theme/tokens.dart';
 import '../../engine/engine.dart';
 import '../../game/bead_art.dart';
 
@@ -15,7 +14,7 @@ Future<Uint8List> renderPicturePng(LevelDef level, {double size = 720}) async {
   final rect = Offset.zero & Size.square(size);
   canvas.drawRRect(
     RRect.fromRectAndRadius(rect, const Radius.circular(48)),
-    Paint()..color = AppColors.panel,
+    Paint()..color = const Color(0xFFFFF6E4), // cream, in every theme
   );
   final margin = size * 0.08;
   final side = level.width > level.height ? level.width : level.height;

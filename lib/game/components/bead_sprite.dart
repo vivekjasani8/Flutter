@@ -9,7 +9,6 @@ import '../../core/theme/tokens.dart';
 import '../bead_art.dart';
 import '../bead_game.dart';
 import '../tile_atlas.dart';
-import 'board_layer.dart' show BoardLayoutPad;
 
 /// One bead. Bead ids are stable for a level, so each bead keeps one sprite
 /// and only its visual state changes. Movement is driven by [flyTo]; the
@@ -193,6 +192,14 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
     );
 
     final art = game.art;
+    // A bead lifted on the board stays inside the board's window (zoomed
+    // in, part of its group may be out of view). Flying beads go anywhere.
+    final inWindow = _flight == null && game.puzzle.cellOfBead(beadId) != null;
+    if (inWindow) {
+      canvas
+        ..save()
+        ..clipRRect(game.layout.panel.inflate(Motion.liftRise));
+    }
     canvas.drawImageRect(
       art.atlas,
       art.source(color, raised: _raised),
@@ -208,6 +215,7 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
         _ring..color = const Color(0xFFFFFFFF).withValues(alpha: _liftT),
       );
     }
+    if (inWindow) canvas.restore();
   }
 
   static final Paint _ring = Paint()
@@ -236,7 +244,7 @@ class BeadBatch extends Component with HasGameReference<BeadBoardGame> {
     if (onBoard) {
       canvas
         ..save()
-        ..clipRect(game.layout.viewArea.inflate(BoardLayoutPad.panel));
+        ..clipRRect(game.layout.panel);
     }
     _batch.draw(canvas, game.art.atlas, BeadArt.paint);
     if (onBoard) canvas.restore();

@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 
 /// The Journey's backdrop: a soft sky, drifting clouds, rolling hills and
-/// scattered bead flowers. Original and drawn in code; Phase 7 can swap in
-/// painted art. Kept pale so the path and labels stay easy to read.
+/// scattered bead flowers; at night (dark mode) a deep sky with stars.
+/// Original and drawn in code; Phase 7 can swap in painted art. Kept pale
+/// (or dim) so the path and labels stay easy to read.
 class SceneryPainter extends CustomPainter {
-  const SceneryPainter();
+  const SceneryPainter(this.colors);
+
+  final AppPalette colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -16,15 +19,28 @@ class SceneryPainter extends CustomPainter {
     canvas.drawRect(
       Offset.zero & size,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFE9DDFB), AppColors.background, Color(0xFFFDF1E4)],
+          colors: colors.sky,
         ).createShader(Offset.zero & size),
     );
 
+    // Stars, at night only.
+    if (colors.isDark) {
+      final rng = math.Random(11);
+      final star = Paint();
+      for (var i = 0; i < 60; i++) {
+        final p = Offset(rng.nextDouble() * w, rng.nextDouble() * h * 0.7);
+        star.color = Colors.white.withValues(
+          alpha: 0.25 + 0.5 * rng.nextDouble(),
+        );
+        canvas.drawCircle(p, 0.6 + rng.nextDouble() * 1.1, star);
+      }
+    }
+
     // Clouds.
-    final cloud = Paint()..color = Colors.white.withValues(alpha: 0.7);
+    final cloud = Paint()..color = colors.cloud;
     for (final (x, y, s) in [
       (0.18, 0.08, 1.0),
       (0.78, 0.18, 0.8),
@@ -52,9 +68,9 @@ class SceneryPainter extends CustomPainter {
       canvas.drawPath(path, Paint()..color = color);
     }
 
-    hill(0.74, 18, 0.6, const Color(0xFFDCEFD3));
-    hill(0.82, 14, 2.1, const Color(0xFFCDE8C2));
-    hill(0.9, 10, 4.0, const Color(0xFFBFE0B2));
+    hill(0.74, 18, 0.6, colors.hills[0]);
+    hill(0.82, 14, 2.1, colors.hills[1]);
+    hill(0.9, 10, 4.0, colors.hills[2]);
 
     // Bead flowers dotted on the hills.
     final rng = math.Random(7);
@@ -64,12 +80,14 @@ class SceneryPainter extends CustomPainter {
       Color(0xFF5EC8F2),
       Color(0xFF8E4FC2),
     ];
+    final alpha = colors.isDark ? 0.45 : 0.7;
+    final middle = Colors.white.withValues(alpha: colors.isDark ? 0.6 : 1);
     for (var i = 0; i < 22; i++) {
       final p = Offset(
         rng.nextDouble() * w,
         h * (0.8 + rng.nextDouble() * 0.18),
       );
-      final color = petals[i % petals.length].withValues(alpha: 0.7);
+      final color = petals[i % petals.length].withValues(alpha: alpha);
       for (var k = 0; k < 5; k++) {
         final a = k * 2 * math.pi / 5;
         canvas.drawCircle(
@@ -78,10 +96,10 @@ class SceneryPainter extends CustomPainter {
           Paint()..color = color,
         );
       }
-      canvas.drawCircle(p, 1.8, Paint()..color = Colors.white);
+      canvas.drawCircle(p, 1.8, Paint()..color = middle);
     }
   }
 
   @override
-  bool shouldRepaint(SceneryPainter old) => false;
+  bool shouldRepaint(SceneryPainter old) => old.colors != colors;
 }

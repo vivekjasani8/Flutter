@@ -21,16 +21,16 @@ class NavShell extends ConsumerWidget {
     void go(int i) =>
         shell.goBranch(i, initialLocation: i == shell.currentIndex);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: shell,
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
           height: 72,
-          decoration: const BoxDecoration(
-            color: AppColors.panel,
+          decoration: BoxDecoration(
+            color: context.colors.surface,
             border: Border(
-              top: BorderSide(color: AppColors.panelBorder, width: 1.5),
+              top: BorderSide(color: context.colors.border, width: 1.5),
             ),
           ),
           child: Row(
@@ -95,7 +95,7 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.secondaryText : AppColors.inkSoft;
+    final color = selected ? context.colors.accent : context.colors.inkSoft;
     return Expanded(
       child: Semantics(
         button: true,
@@ -161,15 +161,17 @@ class _JourneyTab extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.primary : AppColors.secondary,
+                    color: selected
+                        ? context.colors.primary
+                        : context.colors.accentSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.panel, width: 4),
+                    border: Border.all(color: context.colors.surface, width: 4),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.map_rounded,
                     size: 30,
-                    color: selected ? Colors.white : AppColors.secondaryText,
+                    color: selected ? Colors.white : context.colors.accent,
                   ),
                 ),
               ),
@@ -235,12 +237,12 @@ class ComingSoonScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 64, color: AppColors.secondaryText),
+              Icon(icon, size: 64, color: context.colors.accent),
               const SizedBox(height: 12),
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.secondaryText,
+                style: TextStyle(
+                  color: context.colors.accent,
                   fontSize: AppText.title,
                   fontWeight: FontWeight.w800,
                 ),
@@ -249,8 +251,8 @@ class ComingSoonScreen extends StatelessWidget {
               Text(
                 text,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.inkSoft,
+                style: TextStyle(
+                  color: context.colors.inkSoft,
                   fontSize: AppText.body,
                 ),
               ),

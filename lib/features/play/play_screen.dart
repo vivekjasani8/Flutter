@@ -171,13 +171,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             PrimaryButton(
               key: const Key('expand-ad'),
               label: 'Watch an ad: free',
-              leading: const Icon(
-                Icons.smart_display_rounded,
-                color: AppColors.ink,
-              ),
+              leading: const Icon(Icons.smart_display_rounded),
               color: AppColors.gold,
               edge: AppColors.goldEdge,
-              foreground: AppColors.ink,
+              foreground: AppColors.onGold,
               onPressed: () => Navigator.pop(context, _PayWith.ad),
             ),
           TextButton(
@@ -189,7 +186,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
           '${full ? 'Place some beads on the board, or ' : ''}'
           'add ${config.expandSlots} storage slots for this level.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.ink, fontSize: AppText.body),
+          style: TextStyle(color: context.colors.ink, fontSize: AppText.body),
         ),
       ),
     );
@@ -261,7 +258,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: AppColors.popup,
+          backgroundColor: context.colors.surface,
           title: const Text('Start this picture again?'),
           content: const Text('The beads go back to a new scramble.'),
           actions: [
@@ -270,7 +267,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
               child: const Text('Keep playing'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.colors.primary,
+              ),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Start again'),
             ),
@@ -419,8 +418,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       settingsProvider.select((s) => s.colorBlind),
       (_, on) => _game.symbols = on,
     );
+    // The board follows the app's light or dark theme.
+    _game.palette = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -444,7 +445,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                 decoration: BoxDecoration(
                   color: _message == null
                       ? const Color(0x00000000)
-                      : AppColors.secondaryText,
+                      : context.colors.ribbon,
                   borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
                 child: Text(
@@ -452,7 +453,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                   key: const Key('status'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _message == null ? AppColors.ink : AppColors.panel,
+                    color: _message == null
+                        ? context.colors.inkSoft
+                        : Colors.white,
                     fontSize: AppText.label + 1,
                     fontWeight: FontWeight.w600,
                   ),
@@ -473,7 +476,25 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                   _lastScale = d.scale;
                 },
                 onScaleEnd: (_) => _game.handleScaleEnd(),
-                child: GameWidget(key: ObjectKey(_game), game: _game),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: GameWidget(key: ObjectKey(_game), game: _game),
+                    ),
+                    // Zoomed in: a button back to the whole picture.
+                    Positioned(
+                      top: 16,
+                      right: 16,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _game.zoomed,
+                        builder: (context, zoomed, _) => _ZoomOutButton(
+                          visible: zoomed,
+                          onTap: _game.zoomOut,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             // On a tablet the buttons stay together under the board.
@@ -537,16 +558,16 @@ class _TopBar extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.secondaryText,
+                  style: TextStyle(
+                    color: context.colors.accent,
                     fontSize: AppText.popupTitle,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
                   'Par $par taps',
-                  style: const TextStyle(
-                    color: AppColors.inkSoft,
+                  style: TextStyle(
+                    color: context.colors.inkSoft,
                     fontSize: AppText.label,
                   ),
                 ),
@@ -584,6 +605,7 @@ class _ActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
       child: Row(
@@ -594,10 +616,7 @@ class _ActionBar extends StatelessWidget {
             badge: undoLabel,
             dim: !canUndo,
             onTap: onUndo,
-            child: const Icon(
-              Icons.undo_rounded,
-              color: AppColors.secondaryText,
-            ),
+            child: Icon(Icons.undo_rounded, color: c.accent),
           ),
           _RoundAction(
             label: 'Hint',
@@ -606,7 +625,7 @@ class _ActionBar extends StatelessWidget {
             edge: AppColors.goldEdge,
             child: const Icon(
               Icons.lightbulb_outline_rounded,
-              color: AppColors.ink,
+              color: AppColors.onGold,
             ),
           ),
           for (final t in ToolType.values)
@@ -614,7 +633,7 @@ class _ActionBar extends StatelessWidget {
               label: t.title,
               badge: (tools[t] ?? 0) > 0 ? '${tools[t]}' : '+',
               onTap: () => onTool(t),
-              child: t.icon(size: 26),
+              child: t.icon(size: 26, color: c.accent),
             ),
         ],
       ),
@@ -629,8 +648,8 @@ class _RoundAction extends StatelessWidget {
     required this.child,
     this.badge,
     this.dim = false,
-    this.fill = AppColors.secondary,
-    this.edge = AppColors.secondaryText,
+    this.fill,
+    this.edge,
   });
 
   final String label;
@@ -638,10 +657,14 @@ class _RoundAction extends StatelessWidget {
   final Widget child;
   final String? badge;
   final bool dim;
-  final Color fill, edge;
+
+  /// Defaults: the soft purple with a darker purple edge.
+  final Color? fill, edge;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
+    final plus = badge == '+';
     return Semantics(
       button: true,
       label: badge == null ? label : '$label, $badge',
@@ -661,9 +684,14 @@ class _RoundAction extends StatelessWidget {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: fill,
+                      color: fill ?? c.accentSoft,
                       shape: BoxShape.circle,
-                      border: Border(bottom: BorderSide(color: edge, width: 3)),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: edge ?? c.accent.withValues(alpha: 0.55),
+                          width: 3,
+                        ),
+                      ),
                     ),
                     alignment: Alignment.center,
                     child: child,
@@ -678,16 +706,14 @@ class _RoundAction extends StatelessWidget {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: badge == '+'
-                              ? AppColors.gold
-                              : const Color(0xFFE0443E),
+                          color: plus ? AppColors.gold : AppColors.alert,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          border: Border.all(color: c.background, width: 1.5),
                         ),
                         child: Text(
                           badge!,
                           style: TextStyle(
-                            color: badge == '+' ? AppColors.ink : Colors.white,
+                            color: plus ? AppColors.onGold : Colors.white,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
@@ -699,13 +725,50 @@ class _RoundAction extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: c.ink,
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Over the board's top-right corner while zoomed in: back to the whole
+/// picture (pinching out works too).
+class _ZoomOutButton extends StatelessWidget {
+  const _ZoomOutButton({required this.visible, required this.onTap});
+
+  final bool visible;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AnimatedScale(
+      scale: visible ? 1 : 0.6,
+      duration: const Duration(milliseconds: 160),
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: const Duration(milliseconds: 160),
+        child: IgnorePointer(
+          ignoring: !visible,
+          child: Material(
+            color: c.surface.withValues(alpha: 0.92),
+            shape: CircleBorder(side: BorderSide(color: c.border)),
+            elevation: 3,
+            shadowColor: c.shadow,
+            child: IconButton(
+              key: const Key('zoom-out'),
+              tooltip: 'Show the whole picture',
+              onPressed: onTap,
+              icon: Icon(Icons.zoom_out_map_rounded, color: c.accent),
+            ),
           ),
         ),
       ),
@@ -718,8 +781,10 @@ enum AfterLevel { next, replay, journey }
 enum _PayWith { coins, ad }
 
 /// The Level Complete popup: stars, coins earned (the coin pill counts up
-/// to the new total), and what to do next. The screen shows confetti over
-/// it; the board has already grown the finished picture to fill the screen.
+/// to the new total), and what to do next: one big button (the next level,
+/// or back), with Replay and Share (and back, when there is a next level)
+/// as tiles below it. The screen shows confetti over it; the board has
+/// already grown the finished picture to fill the screen.
 class LevelCompleteDialog extends StatefulWidget {
   const LevelCompleteDialog({
     super.key,
@@ -777,6 +842,7 @@ class _LevelCompleteDialogState extends State<LevelCompleteDialog> {
   }
 
   Widget _frame(BuildContext context) {
+    final c = context.colors;
     final LevelCompleteDialog(
       :title,
       :levelName,
@@ -790,184 +856,267 @@ class _LevelCompleteDialogState extends State<LevelCompleteDialog> {
     final coins = widget.coins + (_doubled ? reward.coins : 0);
     final offerAd =
         widget.onDoubleCoins != null && reward.coins > 0 && !_doubled;
+    void close(AfterLevel next) => Navigator.pop(context, next);
+    final backIcon = backLabel == 'Journey'
+        ? Icons.map_rounded
+        : Icons.calendar_month_rounded;
+
     return Dialog(
-      backgroundColor: AppColors.popup,
+      backgroundColor: c.surface,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.popup),
+        side: c.isDark ? BorderSide(color: c.border) : BorderSide.none,
       ),
       // Scrolls rather than overflows on a small phone with large text.
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                color: AppColors.secondaryText,
-                fontSize: AppText.popupTitle,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(levelName, style: const TextStyle(color: AppColors.inkSoft)),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  Icon(
-                    i < outcome.stars
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    size: 48,
-                    color: i < outcome.stars
-                        ? AppColors.gold
-                        : AppColors.panelBorder,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${outcome.taps} taps · par ${outcome.par}'
-              '${outcome.toolsUsed > 0 ? ' · tools used' : ''}',
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontSize: AppText.body,
-              ),
-            ),
-            const SizedBox(height: 14),
-            // A big balance shrinks the row instead of overflowing it.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            // A ribbon with the title, the stars hanging below it.
+            Container(
+              color: c.ribbon,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+              child: Column(
                 children: [
-                  const CoinIcon(size: 26),
-                  const SizedBox(width: 8),
                   Text(
-                    paid > 0 ? '+$paid' : 'No new coins',
-                    key: const Key('reward'),
+                    title,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: AppText.popupTitle,
+                      color: Colors.white,
+                      fontSize: AppText.popupTitle + 2,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  TweenAnimationBuilder<int>(
-                    tween: IntTween(
-                      begin: widget.coins - reward.coins,
-                      end: coins,
+                  const SizedBox(height: 2),
+                  Text(
+                    levelName,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w600,
                     ),
-                    duration: const Duration(milliseconds: 900),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, shown, _) => CoinPill(coins: shown),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        Padding(
+                          // The middle star sits a little higher.
+                          padding: EdgeInsets.only(bottom: i == 1 ? 10 : 0),
+                          child: Icon(
+                            i < outcome.stars
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            size: i == 1 ? 58 : 46,
+                            color: i < outcome.stars
+                                ? AppColors.gold
+                                : Colors.white.withValues(alpha: 0.35),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
-            if (!reward.firstClear && reward.coins == 0)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Replays pay out for new stars only.',
-                  style: TextStyle(
-                    color: AppColors.inkSoft,
-                    fontSize: AppText.label,
-                  ),
-                ),
-              ),
-            if (offerAd) ...[
-              const SizedBox(height: 12),
-              FilledButton(
-                key: const Key('double-coins'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: AppColors.ink,
-                  minimumSize: const Size.fromHeight(44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                    side: const BorderSide(color: AppColors.goldEdge),
-                  ),
-                ),
-                onPressed: _watching ? null : _double,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.smart_display_rounded, size: 20),
-                    const SizedBox(width: 8),
-                    // Shrinks to fit a small phone or large text.
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'Watch an ad: +${reward.coins} more',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.surfaceAlt,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${outcome.taps} taps · par ${outcome.par}'
+                        '${outcome.toolsUsed > 0 ? ' · tools used' : ''}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: c.inkSoft,
+                          fontSize: AppText.label + 1,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  // A big balance shrinks the row instead of overflowing it.
+                  Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CoinIcon(size: 28),
+                          const SizedBox(width: 8),
+                          Text(
+                            paid > 0 ? '+$paid' : 'No new coins',
+                            key: const Key('reward'),
+                            style: TextStyle(
+                              color: c.ink,
+                              fontSize: AppText.popupTitle + 2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          TweenAnimationBuilder<int>(
+                            tween: IntTween(
+                              begin: widget.coins - reward.coins,
+                              end: coins,
+                            ),
+                            duration: const Duration(milliseconds: 900),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, shown, _) => CoinPill(coins: shown),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!reward.firstClear && reward.coins == 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Replays pay out for new stars only.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: c.inkSoft,
+                          fontSize: AppText.label,
+                        ),
+                      ),
+                    ),
+                  if (offerAd) ...[
+                    const SizedBox(height: 12),
+                    PrimaryButton.gold(
+                      key: const Key('double-coins'),
+                      label: 'Watch an ad: +${reward.coins} more',
+                      leading: const Icon(Icons.smart_display_rounded),
+                      tall: false,
+                      onPressed: _watching ? null : _double,
+                    ),
                   ],
+                  if (_note != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        _note!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: c.inkSoft,
+                          fontSize: AppText.label,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  if (hasNext)
+                    PrimaryButton(
+                      label: 'Next level',
+                      leading: const Icon(Icons.play_arrow_rounded),
+                      onPressed: () => close(AfterLevel.next),
+                    )
+                  else
+                    PrimaryButton(
+                      label: backLabel,
+                      leading: Icon(backIcon),
+                      onPressed: () => close(AfterLevel.journey),
+                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (hasNext) ...[
+                        Expanded(
+                          child: _ChoiceTile(
+                            icon: backIcon,
+                            label: backLabel,
+                            onTap: () => close(AfterLevel.journey),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: _ChoiceTile(
+                          icon: Icons.replay_rounded,
+                          label: 'Replay',
+                          onTap: () => close(AfterLevel.replay),
+                        ),
+                      ),
+                      if (onShare != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ChoiceTile(
+                            key: const Key('share'),
+                            icon: Icons.share_rounded,
+                            label: 'Share',
+                            onTap: onShare,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small choice under the main button: an icon over a one-line label.
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(AppRadius.button);
+    return Material(
+      color: c.accentSoft,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: c.accent, size: 22),
+              const SizedBox(height: 2),
+              // One line always: a long label shrinks instead of wrapping.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: c.accent,
+                    fontSize: AppText.label + 1,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
-            if (_note != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  _note!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.inkSoft,
-                    fontSize: AppText.label,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 20),
-            if (hasNext)
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                  ),
-                ),
-                onPressed: () => Navigator.pop(context, AfterLevel.next),
-                child: const Text(
-                  'Next level',
-                  style: TextStyle(
-                    fontSize: AppText.body,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context, AfterLevel.journey),
-                    child: Text(backLabel),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context, AfterLevel.replay),
-                    child: const Text('Replay'),
-                  ),
-                ),
-                if (onShare != null)
-                  Expanded(
-                    child: TextButton.icon(
-                      key: const Key('share'),
-                      onPressed: onShare,
-                      icon: const Icon(Icons.share_rounded, size: 18),
-                      label: const Text('Share'),
-                    ),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

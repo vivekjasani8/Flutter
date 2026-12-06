@@ -117,13 +117,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     if (!progress.isUnlocked(index)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('Finish level $index first.'),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: AppColors.secondaryText,
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text('Finish level $index first.')));
       return;
     }
     context.push('/play/$index');
@@ -165,7 +159,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     session.mascotAt = current;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -175,7 +169,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                 children: [
                   // On a narrow phone the title shrinks rather than being
                   // cut off.
-                  const Expanded(
+                  Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -183,7 +177,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                         'Bead Bloom',
                         maxLines: 1,
                         style: TextStyle(
-                          color: AppColors.secondaryText,
+                          color: context.colors.accent,
                           fontSize: AppText.title,
                           fontWeight: FontWeight.w800,
                         ),
@@ -224,20 +218,18 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.panel,
+                    color: context.colors.surface,
                     borderRadius: BorderRadius.circular(AppRadius.card),
-                    border: Border.all(
-                      color: AppColors.panelBorder,
-                      width: 1.5,
-                    ),
+                    border: Border.all(color: context.colors.border),
+                    boxShadow: context.colors.cardShadow,
                   ),
                   child: Row(
                     children: [
                       RedDot(
                         show: claimables.chapterGifts,
-                        child: const Icon(
+                        child: Icon(
                           Icons.menu_book_rounded,
-                          color: AppColors.secondaryText,
+                          color: context.colors.accent,
                           size: 20,
                         ),
                       ),
@@ -251,8 +243,8 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                               key: const Key('journey-chapter'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.ink,
+                              style: TextStyle(
+                                color: context.colors.ink,
                                 fontWeight: FontWeight.w700,
                                 fontSize: AppText.body,
                               ),
@@ -266,8 +258,8 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                                 ),
                                 Text(
                                   ' ${player.totalStars}/${levels.length * 3}',
-                                  style: const TextStyle(
-                                    color: AppColors.inkSoft,
+                                  style: TextStyle(
+                                    color: context.colors.inkSoft,
                                     fontSize: AppText.label,
                                   ),
                                 ),
@@ -278,8 +270,8 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                                     '/${levels.length} pictures',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AppColors.inkSoft,
+                                    style: TextStyle(
+                                      color: context.colors.inkSoft,
                                       fontSize: AppText.label,
                                     ),
                                   ),
@@ -289,9 +281,9 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: AppColors.inkSoft,
+                        color: context.colors.inkSoft,
                       ),
                     ],
                   ),
@@ -301,8 +293,8 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
             Expanded(
               child: Stack(
                 children: [
-                  const Positioned.fill(
-                    child: CustomPaint(painter: SceneryPainter()),
+                  Positioned.fill(
+                    child: CustomPaint(painter: SceneryPainter(context.colors)),
                   ),
                   ListView.builder(
                     controller: _scroll,
@@ -411,6 +403,7 @@ class _ChapterGate extends StatelessWidget {
                     box.maxHeight / 2 - box.maxHeight,
                   ),
                   done: open,
+                  colors: context.colors,
                 ),
               ),
             ),
@@ -431,7 +424,9 @@ class _ChapterGate extends StatelessWidget {
                       width: 96,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: open ? AppColors.gold : AppColors.panelInset,
+                        color: open
+                            ? AppColors.gold
+                            : context.colors.surfaceAlt,
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(48),
                           bottom: Radius.circular(8),
@@ -439,7 +434,7 @@ class _ChapterGate extends StatelessWidget {
                         border: Border.all(
                           color: open
                               ? AppColors.goldEdge
-                              : AppColors.panelBorder,
+                              : context.colors.border,
                           width: 3,
                         ),
                       ),
@@ -450,7 +445,7 @@ class _ChapterGate extends StatelessWidget {
                             : gift
                             ? Icons.card_giftcard_rounded
                             : Icons.flag_rounded,
-                        color: open ? AppColors.ink : AppColors.inkSoft,
+                        color: open ? AppColors.onGold : context.colors.inkSoft,
                         size: 30,
                       ),
                     ),
@@ -458,7 +453,7 @@ class _ChapterGate extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: context.colors.surface.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -466,8 +461,8 @@ class _ChapterGate extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.inkSoft,
+                        style: TextStyle(
+                          color: context.colors.inkSoft,
                           fontWeight: FontWeight.w700,
                           fontSize: AppText.label,
                         ),
@@ -540,6 +535,7 @@ class _LevelNode extends StatelessWidget {
                     from: Offset(x, box.maxHeight / 2),
                     to: Offset(nextX, box.maxHeight / 2 - box.maxHeight),
                     done: state == _NodeState.done,
+                    colors: context.colors,
                   ),
                 ),
               ),
@@ -565,7 +561,7 @@ class _LevelNode extends StatelessWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: context.colors.surface.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: state == _NodeState.done
@@ -580,7 +576,7 @@ class _LevelNode extends StatelessWidget {
                                   size: 18,
                                   color: s < stars
                                       ? AppColors.gold
-                                      : AppColors.panelBorder,
+                                      : context.colors.border,
                                 ),
                             ],
                           )
@@ -590,8 +586,10 @@ class _LevelNode extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: state == _NodeState.locked
-                                  ? AppColors.inkSoft.withValues(alpha: 0.6)
-                                  : AppColors.ink,
+                                  ? context.colors.inkSoft.withValues(
+                                      alpha: 0.6,
+                                    )
+                                  : context.colors.ink,
                               fontWeight: FontWeight.w600,
                               fontSize: AppText.label,
                             ),
@@ -633,9 +631,12 @@ class _NodeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fill, edge) = switch (state) {
-      _NodeState.done => (AppColors.primary, AppColors.primaryEdge),
+      _NodeState.done => (context.colors.primary, context.colors.primaryEdge),
       _NodeState.current => (AppColors.gold, AppColors.goldEdge),
-      _NodeState.locked => (const Color(0xFFD9D2E3), const Color(0xFFB3A9C2)),
+      _NodeState.locked => (
+        context.colors.locked,
+        Color.lerp(context.colors.locked, context.colors.inkSoft, 0.35)!,
+      ),
     };
     return Semantics(
       button: true,
@@ -658,9 +659,9 @@ class _NodeButton extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: switch (state) {
-            _NodeState.locked => const Icon(
+            _NodeState.locked => Icon(
               Icons.lock_rounded,
-              color: Color(0xFF8E83A0),
+              color: context.colors.inkSoft,
             ),
             _NodeState.current => Column(
               mainAxisSize: MainAxisSize.min,
@@ -668,7 +669,7 @@ class _NodeButton extends StatelessWidget {
                 Text(
                   '$number',
                   style: const TextStyle(
-                    color: AppColors.ink,
+                    color: AppColors.onGold,
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                   ),
@@ -676,7 +677,7 @@ class _NodeButton extends StatelessWidget {
                 const Text(
                   'PLAY',
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: AppColors.onGold,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1,
@@ -700,15 +701,21 @@ class _NodeButton extends StatelessWidget {
 }
 
 class _PathPainter extends CustomPainter {
-  _PathPainter({required this.from, required this.to, required this.done});
+  _PathPainter({
+    required this.from,
+    required this.to,
+    required this.done,
+    required this.colors,
+  });
 
   final Offset from, to;
   final bool done;
+  final AppPalette colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = done ? AppColors.primary : AppColors.panelBorder
+      ..color = done ? colors.primary : colors.slotLine
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 5;
     const step = 14.0;
@@ -721,5 +728,8 @@ class _PathPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PathPainter old) =>
-      old.from != from || old.to != to || old.done != done;
+      old.from != from ||
+      old.to != to ||
+      old.done != done ||
+      old.colors != colors;
 }

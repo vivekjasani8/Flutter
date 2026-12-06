@@ -155,7 +155,7 @@ Settings · Daily Check-in · Daily Tasks · Leaderboard · Player card · Tool 
 | Primary button | Green #2E9E6B, 3 px darker bottom edge, 16 px radius, 56 px tall |
 | Secondary button | Lavender #D9C8F5 with purple text #4B2A7B |
 | Accent / reward | Gold #F6C443 with dark gold edge #C98F1C |
-| Panel | Cream #FFF6E4 with tan border #E2C08A; popup background lilac #F1E6FB |
+| Panel | Light: white cards with a soft purple shadow on lilac #F4EDFB, purple ribbon #4B2A7B on popups. Dark: #221A2F cards with a border on #15101E. Both live in `AppPalette` (`context.colors`); Settings → Theme picks Auto, Light or Dark |
 | Bead palette | 12–16 bead colours, each clearly different for colour-blind players (check with a simulator); every bead gets a top highlight and a bottom shadow |
 | Spacing / radius | 4-pt grid; radius 12 for cards, 20 for popups |
 

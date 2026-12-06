@@ -4,7 +4,7 @@ import 'dart:ui';
 
 import 'package:flame/game.dart';
 import 'package:flutter/animation.dart' show Curves;
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../core/feedback.dart';
 import '../core/theme/tokens.dart';
@@ -92,6 +92,17 @@ class BeadBoardGame extends FlameGame {
   bool get symbols => art.symbols;
   set symbols(bool on) => art.symbols = on;
 
+  /// The colours of the board, the tray and the badges (light or dark).
+  /// The play screen sets it from the app's theme; it can change mid-level.
+  AppPalette palette = AppPalette.light;
+
+  /// True while the board is zoomed in (the screen shows a zoom-out button).
+  final zoomed = ValueNotifier<bool>(false);
+
+  // The zoom-out animation: from this view to the whole board.
+  (double, Offset)? _zoomFrom;
+  double _zoomT = 0;
+
   /// Slots added by Expand.
   final int expandSlots;
 
@@ -160,8 +171,9 @@ class BeadBoardGame extends FlameGame {
     return views.isEmpty ? 2 : views.first.devicePixelRatio;
   }
 
+  /// See-through: the screen behind the game shows its own background.
   @override
-  Color backgroundColor() => AppColors.background;
+  Color backgroundColor() => const Color(0x00000000);
 
   @override
   Future<void> onLoad() async {
@@ -169,6 +181,7 @@ class BeadBoardGame extends FlameGame {
     _tray = TrayComponent();
     await addAll([
       BoardLayer(),
+      BoardFrame(),
       _rings,
       _tray,
       CountBadge(),
@@ -208,6 +221,21 @@ class BeadBoardGame extends FlameGame {
       layout.showcase = Curves.easeInOutCubic.transform(t);
       _snapAll();
     }
+    final from = _zoomFrom;
+    if (from != null && hasBoardLayout) {
+      _zoomT = math.min(1.0, _zoomT + dt / 0.25);
+      final e = Curves.easeOutCubic.transform(_zoomT);
+      layout.setView(
+        from.$1 + (1 - from.$1) * e,
+        Offset.lerp(from.$2, Offset.zero, e)!,
+      );
+      _snapAll();
+      if (_zoomT >= 1) {
+        _zoomFrom = null;
+        art.resize(layout.beadSize);
+        zoomed.value = false;
+      }
+    }
     for (var i = _timers.length - 1; i >= 0; i--) {
       final (left, done) = _timers[i];
       if (left - dt <= 0) {
@@ -223,6 +251,7 @@ class BeadBoardGame extends FlameGame {
   @override
   void onRemove() {
     art.dispose();
+    zoomed.dispose();
     super.onRemove();
   }
 
@@ -566,6 +595,8 @@ class BeadBoardGame extends FlameGame {
   /// screen, while a ripple runs out from its centre across the beads.
   Future<void> _showcase() async {
     if (!hasBoardLayout) return;
+    _zoomFrom = null;
+    zoomed.value = false;
     layout.beginShowcase();
     // Draw the bead images at their final size; they shrink while growing.
     art.resize(layout.showcaseCell * 0.8);
@@ -596,14 +627,23 @@ class BeadBoardGame extends FlameGame {
     if (!hasBoardLayout || _busy || puzzle.isSolved || !layout.canZoom) {
       return;
     }
+    _zoomFrom = null;
     if (layout.zoomAndPan(factor: factor, focal: focal, delta: delta)) {
       _snapAll();
+      zoomed.value = layout.zoom > 1.01;
     }
   }
 
   /// Redraws bead images at the new size once the pinch ends.
   void handleScaleEnd() {
     if (hasBoardLayout) art.resize(layout.beadSize);
+  }
+
+  /// Zooms back out to the whole board, in a quarter of a second.
+  void zoomOut() {
+    if (!hasBoardLayout || layout.zoom <= 1) return;
+    _zoomFrom = (layout.zoom, layout.pan);
+    _zoomT = 0;
   }
 
   // ----------------------------------------------------------------- status

@@ -38,14 +38,15 @@ class TrayComponent extends Component with HasGameReference<BeadBoardGame> {
   // Kept between frames: text layout and path building are the expensive
   // parts of drawing the tray, and they only change with the layout or
   // the storage count.
-  final _label = _CachedText(color: AppColors.inkSoft, size: 12);
-  final _expandText = _CachedText(color: AppColors.inkSoft, size: 14);
+  final _label = _CachedText(size: 12);
+  final _expandText = _CachedText(size: 14);
   Object? _pathsFor;
   Path _slots = Path();
   Path _dashes = Path();
 
   void _draw(Canvas canvas) {
     final layout = game.layout, puzzle = game.puzzle;
+    final colors = game.palette;
     final inset = layout.slot * 0.08;
     final expand = layout.expandRect;
     final area = expand == null
@@ -75,15 +76,26 @@ class TrayComponent extends Component with HasGameReference<BeadBoardGame> {
       layout.trayRect,
       const Radius.circular(AppRadius.card),
     );
-    canvas
-      ..drawRRect(panel, _panelFill)
-      ..drawRRect(panel, _panelBorder);
+    // Light: a soft shadow. Dark: an outline (a shadow wouldn't show).
+    if (!colors.isDark) {
+      canvas.drawRRect(
+        panel.shift(const Offset(0, 3)),
+        _shadow
+          ..color = colors.shadow
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+    }
+    canvas.drawRRect(panel, _panelFill..color = colors.surface);
+    if (colors.isDark) {
+      canvas.drawRRect(panel, _panelBorder..color = colors.border);
+    }
     _label
         .layout(
           'Storage ${puzzle.storageBeads.length}/${puzzle.storageCapacity}',
+          colors.inkSoft,
         )
         .paint(canvas, Offset(layout.slotsRect.left, layout.trayRect.top + 6));
-    canvas.drawPath(_slots, _slotPaint);
+    canvas.drawPath(_slots, _slotPaint..color = colors.slotLine);
 
     if (area != null && puzzle.canExpand) {
       final pulse = _expandPulse > 0 ? 0.5 + 0.5 * math.sin(_time * 12) : 0.0;
@@ -91,29 +103,28 @@ class TrayComponent extends Component with HasGameReference<BeadBoardGame> {
         ..drawRRect(
           area,
           Paint()
-            ..color = AppColors.panelInset.withValues(alpha: 0.6 + 0.4 * pulse),
+            ..color = colors.surfaceAlt.withValues(alpha: 0.6 + 0.4 * pulse),
         )
         ..drawPath(
           _dashes,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5 + pulse
-            ..color = Color.lerp(AppColors.slotDash, AppColors.primary, pulse)!,
+            ..color = Color.lerp(colors.slotLine, colors.primary, pulse)!,
         );
-      final text = _expandText.layout('+ Expand storage');
+      final text = _expandText.layout('+ Expand storage', colors.accent);
       text.paint(canvas, area.center - Offset(text.width / 2, text.height / 2));
     }
   }
 
-  static final _panelFill = Paint()..color = AppColors.panel;
-  static final _panelBorder = Paint()
+  final _shadow = Paint();
+  final _panelFill = Paint();
+  final _panelBorder = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2
-    ..color = AppColors.panelBorder;
-  static final _slotPaint = Paint()
+    ..strokeWidth = 1.5;
+  final _slotPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1
-    ..color = AppColors.slotDash;
+    ..strokeWidth = 1.2;
 
   /// 6-long dashes every 10 along [rrect]'s outline, as one path.
   static Path _dashed(RRect rrect) {
@@ -134,21 +145,23 @@ class TrayComponent extends Component with HasGameReference<BeadBoardGame> {
   }
 }
 
-/// A line of text laid out once and kept until the words change.
+/// A line of text laid out once and kept until the words or the colour
+/// change.
 class _CachedText {
-  _CachedText({required this.color, required this.size, this.weight});
+  _CachedText({required this.size, this.weight});
 
-  final Color color;
   final double size;
   final FontWeight? weight;
   String? _text;
+  Color? _color;
   TextPainter? _painter;
 
-  TextPainter layout(String text) {
+  TextPainter layout(String text, Color color) {
     final painter = _painter;
-    if (painter != null && text == _text) return painter;
+    if (painter != null && text == _text && color == _color) return painter;
     painter?.dispose();
     _text = text;
+    _color = color;
     return _painter = TextPainter(
       text: TextSpan(
         text: text,
@@ -180,7 +193,7 @@ class CountBadge extends Component with HasGameReference<BeadBoardGame> {
     final lead = game.sprite(s.beadIds.first);
     final half = game.layout.beadSize * 0.55;
     final a = lead.center + Offset(half, -half - 6);
-    final tp = _text.layout('×$count');
+    final tp = _text.layout('×$count', const Color(0xFFFFFFFF));
     final w = tp.width + 14, h = tp.height + 4;
     final maxX = game.size.x - w - 2;
     final rect = Rect.fromLTWH(
@@ -191,17 +204,13 @@ class CountBadge extends Component with HasGameReference<BeadBoardGame> {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, Radius.circular(h / 2)),
-      _fill,
+      _fill..color = game.palette.badge,
     );
     tp.paint(canvas, Offset(rect.left + 7, rect.top + 2));
   }
 
-  final _text = _CachedText(
-    color: const Color(0xFFFFFFFF),
-    size: 13,
-    weight: FontWeight.w700,
-  );
-  static final _fill = Paint()..color = AppColors.badge;
+  final _text = _CachedText(size: 13, weight: FontWeight.w700);
+  final _fill = Paint();
 
   @override
   void onRemove() {

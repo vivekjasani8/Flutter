@@ -5,10 +5,12 @@ import '../../app/providers.dart';
 import '../../app/widgets/game_dialog.dart';
 import '../../core/links.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/models/settings_data.dart' show ThemeChoice;
 import 'account_section.dart';
 import 'ads_section.dart';
 
-/// Settings: music, sound, vibration, colour-blind mode, notifications,
+/// Settings: music, sound, vibration, light or dark, colour-blind mode,
+/// notifications,
 /// Remove ads and Restore purchases, the account (Google or Apple sign-in,
 /// or deleting it) and the privacy policy (both stores want it reachable
 /// from inside the app). In a level it also offers "Restart level"
@@ -31,11 +33,11 @@ class SettingsDialog extends ConsumerWidget {
       String? note,
     }) => SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      secondary: Icon(icon, color: AppColors.secondaryText),
+      secondary: Icon(icon, color: context.colors.accent),
       title: Text(
         label,
-        style: const TextStyle(
-          color: AppColors.ink,
+        style: TextStyle(
+          color: context.colors.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -43,7 +45,6 @@ class SettingsDialog extends ConsumerWidget {
           ? null
           : Text(note, style: const TextStyle(fontSize: AppText.label)),
       value: value,
-      activeThumbColor: AppColors.primary,
       onChanged: set,
     );
 
@@ -51,11 +52,10 @@ class SettingsDialog extends ConsumerWidget {
       title: 'Settings',
       actions: [
         if (onRestart != null)
-          PrimaryButton(
+          SoftButton(
             label: 'Restart level',
-            color: AppColors.secondary,
-            edge: AppColors.secondaryText,
-            foreground: AppColors.secondaryText,
+            icon: Icons.restart_alt_rounded,
+            height: 50,
             onPressed: () {
               Navigator.pop(context);
               onRestart!();
@@ -81,6 +81,10 @@ class SettingsDialog extends ConsumerWidget {
             Icons.vibration_rounded,
             s.vibration,
             (v) => n.update((s) => s.copyWith(vibration: v)),
+          ),
+          _ThemePicker(
+            value: s.theme,
+            onChanged: (t) => n.update((s) => s.copyWith(theme: t)),
           ),
           toggle(
             'Colour-blind mode',
@@ -130,13 +134,13 @@ class _PrivacyLinkState extends ConsumerState<_PrivacyLink> {
       child: ListTile(
         key: const Key('privacy-policy'),
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(
-          Icons.privacy_tip_rounded,
-          color: AppColors.secondaryText,
-        ),
-        title: const Text(
+        leading: Icon(Icons.privacy_tip_rounded, color: context.colors.accent),
+        title: Text(
           'Privacy policy',
-          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: context.colors.ink,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         subtitle: _failed
             ? Text(
@@ -145,12 +149,76 @@ class _PrivacyLinkState extends ConsumerState<_PrivacyLink> {
                 style: const TextStyle(fontSize: AppText.label),
               )
             : null,
-        trailing: const Icon(
+        trailing: Icon(
           Icons.open_in_new_rounded,
-          color: AppColors.inkSoft,
+          color: context.colors.inkSoft,
           size: 20,
         ),
         onTap: _open,
+      ),
+    );
+  }
+}
+
+/// Theme: as the phone is set (Auto), or always light or dark.
+class _ThemePicker extends StatelessWidget {
+  const _ThemePicker({required this.value, required this.onChanged});
+
+  final ThemeChoice value;
+  final void Function(ThemeChoice theme) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.palette_rounded, color: c.accent),
+              const SizedBox(width: 16),
+              Text(
+                'Theme',
+                style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeChoice>(
+              key: const Key('theme-picker'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: ThemeChoice.system,
+                  icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                  label: Text('Auto', maxLines: 1),
+                ),
+                ButtonSegment(
+                  value: ThemeChoice.light,
+                  icon: Icon(Icons.light_mode_rounded, size: 18),
+                  label: Text('Light', maxLines: 1),
+                ),
+                ButtonSegment(
+                  value: ThemeChoice.dark,
+                  icon: Icon(Icons.dark_mode_rounded, size: 18),
+                  label: Text('Dark', maxLines: 1),
+                ),
+              ],
+              selected: {value},
+              onSelectionChanged: (s) => onChanged(s.single),
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 4),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

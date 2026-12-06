@@ -5,10 +5,12 @@ import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/game/bead_game.dart';
 import 'package:bead_bloom/game/components/bead_sprite.dart';
+import 'package:flame/game.dart' show Vector2;
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../engine/helpers.dart';
+import 'frame_cost_test.dart' show fullBoard;
 
 /// Runs frames until the beads stop moving.
 Future<void> runUntilIdle(BeadBoardGame game) async {
@@ -323,6 +325,35 @@ void main() {
       expect(game.puzzle.storageCapacity, 30, reason: 'not until paid');
       expect(game.expandStorage(), isTrue);
       expect(game.puzzle.storageCapacity, 60);
+    },
+  );
+
+  testWithGame<BeadBoardGame>(
+    'zoomed in, a button can zoom back out to the whole board',
+    () => BeadBoardGame(level: fullBoard()),
+    (game) async {
+      game.onGameResize(Vector2(390, 700));
+      game.update(0);
+      expect(game.zoomed.value, isFalse);
+
+      game.handleScaleUpdate(
+        factor: 3,
+        focal: game.layout.boardArea.center,
+        delta: Offset.zero,
+      );
+      game.handleScaleEnd();
+      expect(game.zoomed.value, isTrue);
+      expect(game.layout.clipped, isTrue);
+
+      game.zoomOut();
+      for (var i = 0; i < 30; i++) {
+        game.update(1 / 60);
+      }
+      expect(game.layout.zoom, 1);
+      expect(game.zoomed.value, isFalse);
+      expect(game.layout.clipped, isFalse);
+      // The beads follow the board back.
+      expectSpritesMatchModel(game);
     },
   );
 }

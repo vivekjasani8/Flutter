@@ -62,11 +62,11 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Daily Challenge',
                   style: TextStyle(
-                    color: AppColors.secondaryText,
+                    color: context.colors.accent,
                     fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                   ),
@@ -76,9 +76,9 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'One puzzle a day, the same for everyone. 100 coins each.',
-            style: TextStyle(color: AppColors.inkSoft),
+            style: TextStyle(color: context.colors.inkSoft),
           ),
           const SizedBox(height: 12),
           _Panel(
@@ -97,8 +97,8 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
                       child: Text(
                         '${_months[_month.month - 1]} ${_month.year}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.ink,
+                        style: TextStyle(
+                          color: context.colors.ink,
                           fontWeight: FontWeight.w800,
                           fontSize: AppText.body,
                         ),
@@ -134,8 +134,8 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
               children: [
                 Text(
                   'Played $played ${played == 1 ? 'day' : 'days'} this month',
-                  style: const TextStyle(
-                    color: AppColors.ink,
+                  style: TextStyle(
+                    color: context.colors.ink,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -179,9 +179,10 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: AppColors.panel,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.panelBorder, width: 1.5),
+      border: Border.all(color: context.colors.border),
+      boxShadow: context.colors.cardShadow,
     ),
     child: child,
   );
@@ -214,8 +215,8 @@ class _Calendar extends StatelessWidget {
                 child: Center(
                   child: Text(
                     w,
-                    style: const TextStyle(
-                      color: AppColors.inkSoft,
+                    style: TextStyle(
+                      color: context.colors.inkSoft,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -283,11 +284,11 @@ class _DayCell extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: done
-                ? AppColors.primary
+                ? context.colors.primary
                 : isToday
                 ? AppColors.gold
                 : playable
-                ? AppColors.secondary
+                ? context.colors.accentSoft
                 : const Color(0x00000000),
             shape: BoxShape.circle,
             border: isToday
@@ -300,9 +301,11 @@ class _DayCell extends StatelessWidget {
               : Text(
                   '${day.day}',
                   style: TextStyle(
-                    color: state == DailyDay.future
-                        ? AppColors.inkSoft.withValues(alpha: 0.5)
-                        : AppColors.ink,
+                    color: isToday
+                        ? AppColors.onGold
+                        : state == DailyDay.future
+                        ? context.colors.inkSoft.withValues(alpha: 0.5)
+                        : context.colors.ink,
                     fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
@@ -341,32 +344,32 @@ class _Chest extends StatelessWidget {
               color: ready
                   ? AppColors.gold
                   : opened
-                  ? AppColors.primary.withValues(alpha: 0.2)
-                  : AppColors.panelInset,
+                  ? context.colors.primary.withValues(alpha: 0.2)
+                  : context.colors.surfaceAlt,
               shape: BoxShape.circle,
               border: Border.all(
-                color: ready ? AppColors.goldEdge : AppColors.panelBorder,
+                color: ready ? AppColors.goldEdge : context.colors.border,
                 width: 2,
               ),
             ),
             child: Icon(
               opened ? Icons.check_rounded : Icons.card_giftcard_rounded,
-              color: opened ? AppColors.primary : AppColors.secondaryText,
+              color: opened ? context.colors.primary : context.colors.accent,
               size: 30,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             '$days days',
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.colors.ink,
               fontWeight: FontWeight.w700,
               fontSize: 12,
             ),
           ),
           Text(
             ready ? 'Open!' : '${reward.coins} coins',
-            style: const TextStyle(color: AppColors.inkSoft, fontSize: 11),
+            style: TextStyle(color: context.colors.inkSoft, fontSize: 11),
           ),
         ],
       ),
@@ -405,8 +408,8 @@ class RewardDialog extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '+${reward.coins}',
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: context.colors.ink,
                   fontSize: AppText.title,
                   fontWeight: FontWeight.w800,
                 ),
@@ -418,7 +421,7 @@ class RewardDialog extends StatelessWidget {
             Text(
               note!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.ink),
+              style: TextStyle(color: context.colors.ink),
             ),
           ],
           const SizedBox(height: 10),
@@ -431,11 +434,11 @@ class RewardDialog extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      e.key.icon(size: 24),
+                      e.key.icon(size: 24, color: context.colors.accent),
                       Text(
                         ' ×${e.value}',
-                        style: const TextStyle(
-                          color: AppColors.ink,
+                        style: TextStyle(
+                          color: context.colors.ink,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

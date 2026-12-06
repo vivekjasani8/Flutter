@@ -29,32 +29,35 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
   @override
   void render(Canvas canvas) {
     final layout = game.layout;
-    final key = (layout, layout.cell, layout.origin, game.art.symbols);
+    final colors = game.palette;
+    final key = (layout, layout.cell, layout.origin, game.art.symbols, colors);
     if (_builtFor != key || _cells == null) {
       _build();
       _builtFor = key;
     }
+    final panel = layout.panel;
+    // A soft shadow under the panel (light mode; it wouldn't show on the
+    // dark), then the panel and its cells, cut to its rounded window.
+    if (!colors.isDark) {
+      canvas.drawRRect(
+        panel.shift(const Offset(0, 3)),
+        _shadow
+          ..color = colors.shadow
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+    }
     canvas
       ..save()
-      ..clipRect(layout.viewArea.inflate(BoardLayoutPad.panel));
-    final panel = RRect.fromRectAndRadius(
-      layout.gridRect.inflate(BoardLayoutPad.panel),
-      const Radius.circular(AppRadius.card),
-    );
-    canvas
-      ..drawRRect(panel, _panelFill)
-      ..drawRRect(panel, _panelBorder)
+      ..clipRRect(panel)
+      ..drawPaint(_fill..color = colors.surface)
       ..drawVertices(_cells!, BlendMode.dst, _plain);
     final symbols = _symbols;
     if (symbols != null) _symbolBatch.draw(canvas, symbols.image, _smooth);
     canvas.restore();
   }
 
-  static final _panelFill = Paint()..color = AppColors.panel;
-  static final _panelBorder = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2
-    ..color = AppColors.panelBorder;
+  final _shadow = Paint();
+  final _fill = Paint();
   static final _plain = Paint();
   static final _smooth = Paint()..filterQuality = FilterQuality.medium;
 
@@ -136,11 +139,11 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
         rect.top,
         rect.right,
         rect.bottom,
-        tints[t] ??= BeadColors.tint(t).toARGB32(),
+        tints[t] ??= game.palette.cellTint(BeadColors.of(t)).toARGB32(),
       );
     }
     final h = 0.5 / game.art.pixelRatio; // half a device pixel
-    const outline = AppColors.cellLine;
+    final outline = game.palette.cellLine;
     final between = outline
         .withValues(alpha: 1 - (1 - outline.a) * (1 - outline.a))
         .toARGB32();
@@ -203,8 +206,53 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
   }
 }
 
-abstract final class BoardLayoutPad {
-  static const double panel = 8;
+/// Over the resting beads: the board panel's outline and, when zoomed in,
+/// a soft shade along the edges where the picture carries on out of view.
+class BoardFrame extends Component with HasGameReference<BeadBoardGame> {
+  BoardFrame() : super(priority: 12);
+
+  final _edge = Paint();
+  final _shade = Paint();
+
+  @override
+  void render(Canvas canvas) {
+    final layout = game.layout;
+    final colors = game.palette;
+    final panel = layout.panel;
+    if (layout.clipped && layout.showcase == 0) {
+      // One blurred stroke just outside each open side, seen from inside.
+      final (left, top, right, bottom) = layout.moreBeyond;
+      final r = panel.outerRect;
+      const reach = 16.0;
+      final outside = Rect.fromLTRB(
+        left ? r.left : r.left - 3 * reach,
+        top ? r.top : r.top - 3 * reach,
+        right ? r.right : r.right + 3 * reach,
+        bottom ? r.bottom : r.bottom + 3 * reach,
+      );
+      canvas
+        ..save()
+        ..clipRRect(panel)
+        ..drawRect(
+          outside.inflate(reach / 2),
+          _shade
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = reach
+            ..color = colors.isDark
+                ? const Color(0xB3000000)
+                : colors.ribbon.withValues(alpha: 0.42)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, reach / 2),
+        )
+        ..restore();
+    }
+    canvas.drawRRect(
+      panel,
+      _edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = colors.border,
+    );
+  }
 }
 
 /// Pulsing dashed circles on the empty cells the lifted group can go to,
@@ -305,12 +353,12 @@ class TargetRings extends Component with HasGameReference<BeadBoardGame> {
         rings.source(_steps + step),
         layout.cellCenter(h.row, h.col),
         size,
-        color: AppColors.badge.withValues(alpha: alpha),
+        color: game.palette.badge.withValues(alpha: alpha),
       );
     }
     canvas
       ..save()
-      ..clipRect(layout.boardArea);
+      ..clipRRect(layout.panel);
     _batch.draw(canvas, rings.image, BoardLayer._smooth);
     canvas.restore();
   }

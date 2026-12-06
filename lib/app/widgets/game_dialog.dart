@@ -41,24 +41,22 @@ class GameDialog extends StatelessWidget {
   }
 
   Widget _frame(BuildContext context) {
+    final c = context.colors;
     return Dialog(
-      backgroundColor: AppColors.popup,
+      backgroundColor: c.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.popup),
+        side: c.isDark ? BorderSide(color: c.border) : BorderSide.none,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 14, 8, 14),
-            decoration: const BoxDecoration(
-              color: AppColors.secondaryText,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppRadius.popup),
-              ),
-            ),
+            padding: EdgeInsets.fromLTRB(20, 12, closable ? 6 : 20, 12),
+            color: c.ribbon,
             child: Row(
               children: [
                 Expanded(
@@ -75,6 +73,9 @@ class GameDialog extends StatelessWidget {
                   IconButton(
                     tooltip: 'Close',
                     onPressed: () => Navigator.pop(context),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.14),
+                    ),
                     icon: const Icon(Icons.close_rounded, color: Colors.white),
                   ),
               ],
@@ -88,7 +89,7 @@ class GameDialog extends StatelessWidget {
           ),
           if (actions.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -105,65 +106,154 @@ class GameDialog extends StatelessWidget {
   }
 }
 
-/// The big green primary button (56 px, darker bottom edge).
+/// The game's chunky button (darker bottom edge): green by default, or any
+/// [color] with its [edge]. [tall] is the 56 px main button of a popup;
+/// otherwise it is 46 px.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.color = AppColors.primary,
-    this.edge = AppColors.primaryEdge,
-    this.foreground = Colors.white,
+    this.color,
+    this.edge,
+    this.foreground,
     this.leading,
+    this.tall = true,
+  });
+
+  /// A gold button (ads, gifts, buying with coins).
+  const PrimaryButton.gold({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leading,
+    this.tall = true,
+  }) : color = AppColors.gold,
+       edge = AppColors.goldEdge,
+       foreground = AppColors.onGold;
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// Defaults: the theme's green with white text.
+  final Color? color, edge, foreground;
+  final Widget? leading;
+  final bool tall;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fill = color ?? c.primary;
+    final bottom = edge ?? c.primaryEdge;
+    final ink = foreground ?? Colors.white;
+    final enabled = onPressed != null;
+    final radius = BorderRadius.circular(AppRadius.button);
+    return Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: Material(
+        color: fill,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: bottom, width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onPressed,
+          child: Container(
+            height: tall ? 56 : 46,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border(bottom: BorderSide(color: bottom, width: 3)),
+            ),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: IconTheme.merge(
+              data: IconThemeData(color: ink, size: 22),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 8)],
+                  // Shrinks to fit narrow buttons and large text sizes.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: tall ? AppText.body + 1 : AppText.body,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A quieter button: soft purple, purple text, an optional icon. Used for
+/// the second choices in a popup (Replay, Share, Restart level).
+class SoftButton extends StatelessWidget {
+  const SoftButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 46,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final Color color, edge, foreground;
-  final Widget? leading;
+  final IconData? icon;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null;
+    final c = context.colors;
+    final radius = BorderRadius.circular(AppRadius.button);
     return Opacity(
-      opacity: enabled ? 1 : 0.45,
+      opacity: onPressed == null ? 0.45 : 1,
       child: Material(
-        color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          side: BorderSide(color: edge, width: 1.5),
-        ),
+        color: c.accentSoft,
+        shape: RoundedRectangleBorder(borderRadius: radius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.button),
+          borderRadius: radius,
           onTap: onPressed,
-          child: Container(
-            height: 56,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              border: Border(bottom: BorderSide(color: edge, width: 3)),
-            ),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: 8)],
-                // Shrinks to fit narrow buttons and large text sizes.
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: AppText.body + 1,
-                        fontWeight: FontWeight.w800,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 20, color: c.accent),
+                    const SizedBox(width: 6),
+                  ],
+                  // One line always: shrinks rather than wrapping.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: c.accent,
+                          fontSize: AppText.body,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -199,7 +289,7 @@ Future<bool> confirmDialog(
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.ink, fontSize: AppText.body),
+        style: TextStyle(color: context.colors.ink, fontSize: AppText.body),
       ),
     ),
   );

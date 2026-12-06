@@ -43,9 +43,9 @@ class CoinPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 4, 14, 4),
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.panelBorder, width: 1.5),
+        border: Border.all(color: context.colors.border, width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -59,11 +59,11 @@ class CoinPill extends StatelessWidget {
             builder: (context, value, _) => Text(
               '${value.round()}',
               key: const Key('coins'),
-              style: const TextStyle(
-                color: AppColors.ink,
+              style: TextStyle(
+                color: context.colors.ink,
                 fontSize: AppText.body,
                 fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()],
+                fontFeatures: [const FontFeature.tabularFigures()],
               ),
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/tokens.dart';
+import '../data/models/settings_data.dart' show ThemeChoice;
 import 'providers.dart';
 import 'router.dart';
 
@@ -16,6 +17,10 @@ class BeadBloomApp extends ConsumerStatefulWidget {
 
 /// Screens a notification may open.
 const notificationRoutes = {'/', '/daily', '/tasks', '/trophies', '/ranking'};
+
+// Built once: the theme changes by switching between them.
+final _light = appTheme(AppPalette.light);
+final _dark = appTheme(AppPalette.dark);
 
 class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
   late final AppLifecycleListener _lifecycle;
@@ -69,17 +74,13 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
     return MaterialApp.router(
       title: 'Bead Bloom',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
-        scaffoldBackgroundColor: AppColors.background,
-        // Popups keep a phone-like width on tablets.
-        dialogTheme: const DialogThemeData(
-          constraints: BoxConstraints(
-            minWidth: 280,
-            maxWidth: AppLayout.dialogWidth,
-          ),
-        ),
-      ),
+      theme: _light,
+      darkTheme: _dark,
+      themeMode: switch (ref.watch(settingsProvider.select((s) => s.theme))) {
+        ThemeChoice.system => ThemeMode.system,
+        ThemeChoice.light => ThemeMode.light,
+        ThemeChoice.dark => ThemeMode.dark,
+      },
       routerConfig: ref.watch(routerProvider),
     );
   }

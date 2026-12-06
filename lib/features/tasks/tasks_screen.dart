@@ -37,11 +37,11 @@ class TasksScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Daily Tasks',
                   style: TextStyle(
-                    color: AppColors.secondaryText,
+                    color: context.colors.accent,
                     fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                   ),
@@ -51,17 +51,18 @@ class TasksScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Earn points, open chests. Resets at midnight.',
-            style: TextStyle(color: AppColors.inkSoft),
+            style: TextStyle(color: context.colors.inkSoft),
           ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
             decoration: BoxDecoration(
-              color: AppColors.panel,
+              color: context.colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.card),
-              border: Border.all(color: AppColors.panelBorder, width: 1.5),
+              border: Border.all(color: context.colors.border),
+              boxShadow: context.colors.cardShadow,
             ),
             child: Column(
               children: [
@@ -70,15 +71,15 @@ class TasksScreen extends ConsumerWidget {
                     Text(
                       '$points',
                       key: const Key('task-points'),
-                      style: const TextStyle(
-                        color: AppColors.secondaryText,
+                      style: TextStyle(
+                        color: context.colors.accent,
                         fontSize: AppText.title,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const Text(
+                    Text(
                       ' points today',
-                      style: TextStyle(color: AppColors.ink),
+                      style: TextStyle(color: context.colors.ink),
                     ),
                   ],
                 ),
@@ -88,8 +89,8 @@ class TasksScreen extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     value: (points / taskChestPoints.last).clamp(0.0, 1.0),
                     minHeight: 10,
-                    backgroundColor: AppColors.panelInset,
-                    color: AppColors.primary,
+                    backgroundColor: context.colors.surfaceAlt,
+                    color: context.colors.primary,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -162,31 +163,31 @@ class _Chest extends StatelessWidget {
                 color: ready
                     ? AppColors.gold
                     : opened
-                    ? AppColors.primary.withValues(alpha: 0.2)
-                    : AppColors.panelInset,
+                    ? context.colors.primary.withValues(alpha: 0.2)
+                    : context.colors.surfaceAlt,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: ready ? AppColors.goldEdge : AppColors.panelBorder,
+                  color: ready ? AppColors.goldEdge : context.colors.border,
                   width: 2,
                 ),
               ),
               child: Icon(
                 opened ? Icons.check_rounded : Icons.card_giftcard_rounded,
-                color: opened ? AppColors.primary : AppColors.secondaryText,
+                color: opened ? context.colors.primary : context.colors.accent,
               ),
             ),
             const SizedBox(height: 3),
             Text(
               '$points pts',
-              style: const TextStyle(
-                color: AppColors.ink,
+              style: TextStyle(
+                color: context.colors.ink,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
             ),
             Text(
               ready ? 'Open!' : '$coins coins',
-              style: const TextStyle(color: AppColors.inkSoft, fontSize: 11),
+              style: TextStyle(color: context.colors.inkSoft, fontSize: 11),
             ),
           ],
         ),
@@ -217,16 +218,16 @@ class _TaskRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: done
-            ? AppColors.primary.withValues(alpha: 0.1)
-            : AppColors.panel,
+            ? context.colors.primary.withValues(alpha: 0.1)
+            : context.colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.panelBorder),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
           Icon(
             done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-            color: done ? AppColors.primary : AppColors.panelBorder,
+            color: done ? context.colors.primary : context.colors.border,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -235,16 +236,16 @@ class _TaskRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.ink,
+                  style: TextStyle(
+                    color: context.colors.ink,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (target > 1)
                   Text(
                     '$progress/$target',
-                    style: const TextStyle(
-                      color: AppColors.inkSoft,
+                    style: TextStyle(
+                      color: context.colors.inkSoft,
                       fontSize: AppText.label,
                     ),
                   ),
@@ -254,7 +255,7 @@ class _TaskRow extends StatelessWidget {
           Text(
             '+$points',
             style: TextStyle(
-              color: done ? AppColors.primary : AppColors.secondaryText,
+              color: done ? context.colors.primary : context.colors.accent,
               fontWeight: FontWeight.w800,
             ),
           ),

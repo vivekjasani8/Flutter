@@ -4,7 +4,6 @@ import 'package:flame/components.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/painting.dart';
 
-import '../../core/theme/tokens.dart';
 import '../bead_game.dart';
 
 /// The level-1 tutorial's pointing hand: glides to [BeadBoardGame.tutorialTarget]
@@ -57,7 +56,7 @@ class TutorialHand extends Component with HasGameReference<BeadBoardGame> {
           fontFamily: icon.fontFamily,
           package: icon.fontPackage,
           fontSize: 44,
-          color: AppColors.badge.withValues(alpha: _alpha),
+          color: game.palette.badge.withValues(alpha: _alpha),
           shadows: [
             Shadow(
               color: const Color(0xFFFFFFFF).withValues(alpha: _alpha),

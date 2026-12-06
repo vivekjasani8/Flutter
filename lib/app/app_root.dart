@@ -51,7 +51,7 @@ class AppRootState extends State<AppRoot> {
 
   @override
   Widget build(BuildContext context) => _stopped
-      ? const ColoredBox(color: AppColors.background)
+      ? ColoredBox(color: context.colors.background)
       : ProviderScope(
           key: _scope,
           overrides: widget.overrides,

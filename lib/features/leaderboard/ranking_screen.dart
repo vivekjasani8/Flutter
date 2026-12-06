@@ -48,11 +48,11 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
             padding: EdgeInsets.fromLTRB(side, 10, side, 8),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Ranking',
                     style: TextStyle(
-                      color: AppColors.secondaryText,
+                      color: context.colors.accent,
                       fontSize: AppText.title,
                       fontWeight: FontWeight.w800,
                     ),
@@ -79,8 +79,8 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
             _board == Board.weekly
                 ? 'Levels finished this week · top 50 win coins on Monday'
                 : 'Levels finished, ever',
-            style: const TextStyle(
-              color: AppColors.inkSoft,
+            style: TextStyle(
+              color: context.colors.inkSoft,
               fontSize: AppText.label,
             ),
           ),
@@ -149,28 +149,25 @@ class _Board extends StatelessWidget {
       ],
       child: Column(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 32,
-            backgroundColor: AppColors.secondary,
+            backgroundColor: context.colors.accentSoft,
             child: Icon(
               Icons.person_rounded,
               size: 36,
-              color: AppColors.secondaryText,
+              color: context.colors.accent,
             ),
           ),
           const SizedBox(height: 10),
           Text(
             'Rank #${e.rank} · ${e.score} ${e.score == 1 ? 'level' : 'levels'}',
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: AppText.body,
-            ),
+            style: TextStyle(color: context.colors.ink, fontSize: AppText.body),
           ),
           if (weekly && weeklyPrize(e.rank) > 0) ...[
             const SizedBox(height: 6),
             Text(
               'On track for ${weeklyPrize(e.rank)} coins this week',
-              style: const TextStyle(color: AppColors.inkSoft),
+              style: TextStyle(color: context.colors.inkSoft),
             ),
           ],
         ],
@@ -222,11 +219,11 @@ class _Board extends StatelessWidget {
           key: const Key('my-rank'),
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           child: me == null
-              ? const Padding(
-                  padding: EdgeInsets.all(12),
+              ? Padding(
+                  padding: const EdgeInsets.all(12),
                   child: Text(
                     'Finish a level to join the ranking.',
-                    style: TextStyle(color: AppColors.inkSoft),
+                    style: TextStyle(color: context.colors.inkSoft),
                   ),
                 )
               : _Row(
@@ -276,15 +273,15 @@ class _Podium extends StatelessWidget {
                       e.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.ink,
+                      style: TextStyle(
+                        color: context.colors.ink,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
                       '${e.score} levels',
-                      style: const TextStyle(
-                        color: AppColors.inkSoft,
+                      style: TextStyle(
+                        color: context.colors.inkSoft,
                         fontSize: 12,
                       ),
                     ),
@@ -299,7 +296,7 @@ class _Podium extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: e.rank == 1
                             ? AppColors.gold
-                            : AppColors.secondary,
+                            : context.colors.accentSoft,
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(AppRadius.card),
                         ),
@@ -310,8 +307,10 @@ class _Podium extends StatelessWidget {
                         children: [
                           Text(
                             '${e.rank}',
-                            style: const TextStyle(
-                              color: AppColors.ink,
+                            style: TextStyle(
+                              color: e.rank == 1
+                                  ? AppColors.onGold
+                                  : context.colors.ink,
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
                             ),
@@ -324,8 +323,10 @@ class _Podium extends StatelessWidget {
                                 const SizedBox(width: 2),
                                 Text(
                                   '${weeklyPrize(e.rank)}',
-                                  style: const TextStyle(
-                                    color: AppColors.ink,
+                                  style: TextStyle(
+                                    color: e.rank == 1
+                                        ? AppColors.onGold
+                                        : context.colors.ink,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -366,10 +367,10 @@ class _Row extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isMe ? AppColors.secondary : AppColors.panel,
+          color: isMe ? context.colors.accentSoft : context.colors.surface,
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
-            color: isMe ? AppColors.secondaryText : AppColors.panelBorder,
+            color: isMe ? context.colors.accent : context.colors.border,
             width: isMe ? 2 : 1,
           ),
         ),
@@ -379,8 +380,8 @@ class _Row extends StatelessWidget {
               width: 44,
               child: Text(
                 '${entry.rank}',
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: context.colors.ink,
                   fontWeight: FontWeight.w800,
                   fontSize: AppText.body,
                 ),
@@ -391,8 +392,8 @@ class _Row extends StatelessWidget {
                 isMe ? '${entry.name} (you)' : entry.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: context.colors.ink,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -402,14 +403,14 @@ class _Row extends StatelessWidget {
               const SizedBox(width: 3),
               Text(
                 '$prize',
-                style: const TextStyle(color: AppColors.inkSoft, fontSize: 12),
+                style: TextStyle(color: context.colors.inkSoft, fontSize: 12),
               ),
               const SizedBox(width: 12),
             ],
             Text(
               '${entry.score}',
-              style: const TextStyle(
-                color: AppColors.secondaryText,
+              style: TextStyle(
+                color: context.colors.accent,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -434,13 +435,13 @@ class _Message extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 52, color: AppColors.inkSoft),
+          Icon(icon, size: 52, color: context.colors.inkSoft),
           const SizedBox(height: 10),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.inkSoft,
+            style: TextStyle(
+              color: context.colors.inkSoft,
               fontSize: AppText.body,
             ),
           ),

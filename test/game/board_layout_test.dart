@@ -89,6 +89,30 @@ void main() {
     },
   );
 
+  test('zoomed in, the board sits in a rounded window inside the view', () {
+    final l = layoutFor(32, 32);
+    expect(l.clipped, isFalse);
+    expect(l.panelRect, l.gridRect.inflate(BoardLayout.panelPad));
+    expect(l.moreBeyond, (false, false, false, false));
+
+    l.zoomAndPan(factor: 100, focal: l.cellCenter(16, 16));
+    expect(l.clipped, isTrue);
+    final view = l.viewArea.inflate(BoardLayout.panelPad / 2);
+    expect(view.contains(l.panelRect.topLeft), isTrue);
+    expect(view.contains(l.panelRect.bottomRight - const Offset(1, 1)), isTrue);
+    expect(l.moreBeyond, (true, true, true, true), reason: 'in the middle');
+
+    // Panned to the top-left corner: the board's own edge shows there.
+    l.zoomAndPan(delta: const Offset(5000, 5000));
+    final (left, top, right, bottom) = l.moreBeyond;
+    expect((left, top), (false, false));
+    expect((right, bottom), (true, true));
+
+    // Zooming out by hand ends with the whole board, unclipped.
+    l.setView(1, Offset.zero);
+    expect(l.zoom, 1);
+    expect(l.clipped, isFalse);
+  });
   test('a relayout keeps the showcase', () {
     final a = layoutFor(12, 12)..beginShowcase();
     a.showcase = 1;

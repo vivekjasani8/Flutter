@@ -123,12 +123,15 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
   Widget build(BuildContext context) {
     final service = ref.watch(accountServiceProvider);
     final account = ref.watch(accountProvider).value;
-    const text = TextStyle(color: AppColors.ink);
-    const small = TextStyle(color: AppColors.inkSoft, fontSize: AppText.label);
+    final text = TextStyle(color: context.colors.ink);
+    final small = TextStyle(
+      color: context.colors.inkSoft,
+      fontSize: AppText.label,
+    );
 
     final List<Widget> body;
     if (service == null || account == null) {
-      body = const [
+      body = [
         Text(
           'Connect to the internet to save your progress to an account.',
           style: small,
@@ -139,7 +142,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       body = [
         Row(
           children: [
-            const Icon(Icons.verified_rounded, color: AppColors.primary),
+            Icon(Icons.verified_rounded, color: context.colors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -154,7 +157,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       ];
     } else {
       body = [
-        const Text(
+        Text(
           'Playing as a guest. Sign in to keep your progress safe and play '
           'on another phone.',
           style: text,
@@ -174,14 +177,14 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 20),
-        const Row(
+        Row(
           children: [
-            Icon(Icons.account_circle_rounded, color: AppColors.secondaryText),
-            SizedBox(width: 16),
+            Icon(Icons.account_circle_rounded, color: context.colors.accent),
+            const SizedBox(width: 16),
             Text(
               'Account',
               style: TextStyle(
-                color: AppColors.ink,
+                color: context.colors.ink,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -190,9 +193,9 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
         const SizedBox(height: 6),
         ...body,
         if (_busy)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: LinearProgressIndicator(color: AppColors.primary),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: LinearProgressIndicator(color: context.colors.primary),
           ),
         if (_note case final note?)
           Padding(
@@ -206,7 +209,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
           icon: const Icon(Icons.delete_forever_rounded),
           label: const Text('Delete account'),
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.danger,
+            foregroundColor: context.colors.dangerText,
             padding: const EdgeInsets.symmetric(horizontal: 4),
           ),
         ),
@@ -227,8 +230,8 @@ class _SignInButton extends StatelessWidget {
       key: const Key('sign-in-google'),
       label: 'Continue with Google',
       color: Colors.white,
-      edge: AppColors.panelBorder,
-      foreground: AppColors.ink,
+      edge: context.colors.border,
+      foreground: context.colors.ink,
       leading: const Text(
         'G',
         style: TextStyle(
@@ -273,7 +276,7 @@ class _LoadGameDialog extends StatelessWidget {
     child: Text(
       'This ${method.label} account already has a game. Load it on this '
       'phone? The game with more finished levels is kept.',
-      style: const TextStyle(color: AppColors.ink),
+      style: TextStyle(color: context.colors.ink),
       textAlign: TextAlign.center,
     ),
   );
@@ -287,7 +290,7 @@ class _DeleteAccountDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const text = TextStyle(color: AppColors.ink);
+    final text = TextStyle(color: context.colors.ink);
     final names = account.linked.map((m) => m.label).join(' and ');
     return GameDialog(
       title: 'Delete account?',
@@ -295,7 +298,7 @@ class _DeleteAccountDialog extends StatelessWidget {
         PrimaryButton(
           key: const Key('confirm-delete-account'),
           label: 'Delete everything',
-          color: AppColors.danger,
+          color: context.colors.danger,
           edge: AppColors.dangerEdge,
           onPressed: () => Navigator.pop(context, true),
         ),
@@ -307,7 +310,7 @@ class _DeleteAccountDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'This deletes your game for good, on this phone and online:',
             style: text,
           ),
@@ -322,27 +325,30 @@ class _DeleteAccountDialog extends StatelessWidget {
               child: Text('•  $line', style: text),
             ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'It can’t be undone. The game then starts again from the first '
             'picture.',
-            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: context.colors.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (!account.isGuest) ...[
             const SizedBox(height: 8),
             Text(
               'Your $names account itself is not affected.',
-              style: const TextStyle(
-                color: AppColors.inkSoft,
+              style: TextStyle(
+                color: context.colors.inkSoft,
                 fontSize: AppText.label,
               ),
             ),
           ],
           if (account.linked.contains(SignInMethod.apple)) ...[
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Apple asks you to sign in once more to confirm.',
               style: TextStyle(
-                color: AppColors.inkSoft,
+                color: context.colors.inkSoft,
                 fontSize: AppText.label,
               ),
             ),
@@ -368,9 +374,9 @@ class _AccountDeletedDialog extends StatelessWidget {
         onPressed: () => Navigator.pop(context),
       ),
     ],
-    child: const Text(
+    child: Text(
       'Your account and all its data are gone. The game starts fresh now.',
-      style: TextStyle(color: AppColors.ink),
+      style: TextStyle(color: context.colors.ink),
       textAlign: TextAlign.center,
     ),
   );

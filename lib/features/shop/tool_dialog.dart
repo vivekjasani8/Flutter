@@ -73,26 +73,18 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
               ? () => Navigator.pop(context, _tool)
               : null,
         ),
-        PrimaryButton(
+        PrimaryButton.gold(
           key: const Key('buy-tool'),
           label: 'Buy 1 · $price',
           leading: const CoinIcon(size: 20),
-          color: AppColors.gold,
-          edge: AppColors.goldEdge,
-          foreground: AppColors.ink,
           onPressed: _buy,
         ),
         if (offerAd)
-          PrimaryButton(
+          SoftButton(
             key: const Key('ad-tool'),
             label: 'Watch an ad: 1 free',
-            leading: const Icon(
-              Icons.smart_display_rounded,
-              color: AppColors.secondaryText,
-            ),
-            color: AppColors.secondary,
-            edge: AppColors.secondaryText,
-            foreground: AppColors.secondaryText,
+            icon: Icons.smart_display_rounded,
+            height: 52,
             onPressed: _watching ? null : _watchForTool,
           ),
       ],
@@ -118,21 +110,21 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: AppColors.secondary,
+              color: context.colors.accentSoft,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.secondaryText, width: 2),
+              border: Border.all(
+                color: context.colors.accent.withValues(alpha: 0.5),
+                width: 2,
+              ),
             ),
             alignment: Alignment.center,
-            child: _tool.icon(size: 40),
+            child: _tool.icon(size: 40, color: context.colors.accent),
           ),
           const SizedBox(height: 10),
           Text(
             _tool.description,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: AppText.body,
-            ),
+            style: TextStyle(color: context.colors.ink, fontSize: AppText.body),
           ),
           const SizedBox(height: 12),
           Row(
@@ -141,8 +133,8 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
               Text(
                 'You have $owned',
                 key: const Key('owned'),
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: context.colors.ink,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -157,8 +149,8 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
                     ? 'Using a tool means 2 stars at most for this picture.'
                     : 'Nothing for Fly Back to do: storage is empty.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.inkSoft,
+            style: TextStyle(
+              color: context.colors.inkSoft,
               fontSize: AppText.label,
             ),
           ),

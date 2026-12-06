@@ -230,6 +230,14 @@ void main() {
           );
           await wait();
           expect(find.byKey(const Key('double-coins')), findsOneWidget);
+          // Each choice keeps its label on one line (no "Sha / re").
+          for (final label in ['Journey', 'Replay', 'Share']) {
+            expect(
+              tester.getSize(find.text(label)).height,
+              lessThan(2 * (AppText.label + 1) * screen.text),
+              reason: label,
+            );
+          }
           await tester.tap(find.text('Replay'));
           await wait();
 

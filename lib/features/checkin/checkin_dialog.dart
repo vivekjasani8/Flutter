@@ -55,7 +55,7 @@ class _CheckInDialogState extends ConsumerState<CheckInDialog> {
                 : 'Come back every day. Miss a day and the track starts '
                       'again at day 1.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.ink),
+            style: TextStyle(color: context.colors.ink),
           ),
           const SizedBox(height: 14),
           Wrap(
@@ -100,13 +100,13 @@ class _DayTile extends StatelessWidget {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: claimed
-            ? AppColors.primary.withValues(alpha: 0.15)
+            ? context.colors.primary.withValues(alpha: 0.15)
             : today
             ? AppColors.gold.withValues(alpha: 0.35)
-            : AppColors.panel,
+            : context.colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: today ? AppColors.goldEdge : AppColors.panelBorder,
+          color: today ? AppColors.goldEdge : context.colors.border,
           width: today ? 2 : 1,
         ),
       ),
@@ -114,17 +114,17 @@ class _DayTile extends StatelessWidget {
         children: [
           Text(
             'Day ${day + 1}',
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.colors.ink,
               fontWeight: FontWeight.w800,
               fontSize: 12,
             ),
           ),
           const Spacer(),
           if (claimed)
-            const Icon(
+            Icon(
               Icons.check_circle_rounded,
-              color: AppColors.primary,
+              color: context.colors.primary,
               size: 30,
             )
           else
@@ -133,7 +133,8 @@ class _DayTile extends StatelessWidget {
               spacing: 2,
               children: [
                 for (final e in reward.tools.entries)
-                  if (e.value > 0) e.key.icon(size: 16),
+                  if (e.value > 0)
+                    e.key.icon(size: 16, color: context.colors.accent),
               ],
             ),
           const Spacer(),
@@ -144,8 +145,8 @@ class _DayTile extends StatelessWidget {
               const SizedBox(width: 3),
               Text(
                 '${reward.coins}',
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: context.colors.ink,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),

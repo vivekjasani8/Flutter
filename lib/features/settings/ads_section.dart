@@ -81,7 +81,10 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
     final ads = ref.watch(adServiceProvider);
     if (store == null && ads == null) return const SizedBox.shrink();
     final noAds = ref.watch(noAdsProvider);
-    const bold = TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700);
+    final bold = TextStyle(
+      color: context.colors.ink,
+      fontWeight: FontWeight.w700,
+    );
     const small = TextStyle(fontSize: AppText.label);
 
     return Column(
@@ -89,12 +92,15 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
         const Divider(height: 20),
         if (store != null) ...[
           if (noAds)
-            const ListTile(
-              key: Key('ads-removed'),
+            ListTile(
+              key: const Key('ads-removed'),
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.verified_rounded, color: AppColors.primary),
+              leading: Icon(
+                Icons.verified_rounded,
+                color: context.colors.primary,
+              ),
               title: Text('Ads removed', style: bold),
-              subtitle: Text(
+              subtitle: const Text(
                 'Thank you for supporting Bead Bloom!',
                 style: small,
               ),
@@ -105,11 +111,11 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
               builder: (context, price) => ListTile(
                 key: const Key('remove-ads'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
+                leading: Icon(
                   Icons.block_rounded,
-                  color: AppColors.secondaryText,
+                  color: context.colors.accent,
                 ),
-                title: const Text('Remove ads', style: bold),
+                title: Text('Remove ads', style: bold),
                 subtitle: Text(
                   price.connectionState == ConnectionState.done &&
                           price.data == null
@@ -123,8 +129,8 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
                     : Text(
                         price.data!,
                         key: const Key('remove-ads-price'),
-                        style: const TextStyle(
-                          color: AppColors.primary,
+                        style: TextStyle(
+                          color: context.colors.primary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -135,11 +141,8 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
           ListTile(
             key: const Key('restore-purchases'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(
-              Icons.restore_rounded,
-              color: AppColors.secondaryText,
-            ),
-            title: const Text('Restore purchases', style: bold),
+            leading: Icon(Icons.restore_rounded, color: context.colors.accent),
+            title: Text('Restore purchases', style: bold),
             enabled: !_busy,
             onTap: _restore,
           ),
@@ -151,11 +154,11 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
                 ? ListTile(
                     key: const Key('ad-privacy'),
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.tune_rounded,
-                      color: AppColors.secondaryText,
+                      color: context.colors.accent,
                     ),
-                    title: const Text('Ad privacy choices', style: bold),
+                    title: Text('Ad privacy choices', style: bold),
                     onTap: ads.showPrivacyOptions,
                   )
                 : const SizedBox.shrink(),
@@ -167,8 +170,8 @@ class _AdsSectionState extends ConsumerState<AdsSection> {
               _note!,
               key: const Key('ads-note'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.inkSoft,
+              style: TextStyle(
+                color: context.colors.inkSoft,
                 fontSize: AppText.label,
               ),
             ),

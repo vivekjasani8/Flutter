@@ -30,11 +30,11 @@ class _TrophiesScreenState extends ConsumerState<TrophiesScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Trophies',
                   style: TextStyle(
-                    color: AppColors.secondaryText,
+                    color: context.colors.accent,
                     fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                   ),
@@ -66,13 +66,13 @@ class _TrophiesScreenState extends ConsumerState<TrophiesScreen> {
                     ref.read(playerProvider.notifier).claimTrophy(t, chapters),
               )
           else
-            const Padding(
-              padding: EdgeInsets.all(32),
+            Padding(
+              padding: const EdgeInsets.all(32),
               child: Text(
                 'Monthly trophies and the Hall of Fame arrive with the '
                 'online leaderboards.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.inkSoft),
+                style: TextStyle(color: context.colors.inkSoft),
               ),
             ),
         ],
@@ -103,9 +103,10 @@ class _TrophyRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.panelBorder, width: 1.5),
+        border: Border.all(color: context.colors.border),
+        boxShadow: context.colors.cardShadow,
       ),
       child: Row(
         children: [
@@ -113,16 +114,16 @@ class _TrophyRow extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: reached ? AppColors.gold : AppColors.panelInset,
+              color: reached ? AppColors.gold : context.colors.surfaceAlt,
               shape: BoxShape.circle,
               border: Border.all(
-                color: reached ? AppColors.goldEdge : AppColors.panelBorder,
+                color: reached ? AppColors.goldEdge : context.colors.border,
                 width: 2,
               ),
             ),
             child: Icon(
               Icons.emoji_events_rounded,
-              color: reached ? AppColors.ink : AppColors.inkSoft,
+              color: reached ? AppColors.onGold : context.colors.inkSoft,
               size: 28,
             ),
           ),
@@ -133,15 +134,15 @@ class _TrophyRow extends StatelessWidget {
               children: [
                 Text(
                   trophy.title,
-                  style: const TextStyle(
-                    color: AppColors.ink,
+                  style: TextStyle(
+                    color: context.colors.ink,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
                   trophy.description,
-                  style: const TextStyle(
-                    color: AppColors.inkSoft,
+                  style: TextStyle(
+                    color: context.colors.inkSoft,
                     fontSize: AppText.label,
                   ),
                 ),
@@ -151,17 +152,14 @@ class _TrophyRow extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: (progress / target).clamp(0.0, 1.0),
                     minHeight: 7,
-                    backgroundColor: AppColors.panelInset,
-                    color: AppColors.primary,
+                    backgroundColor: context.colors.surfaceAlt,
+                    color: context.colors.primary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${progress > target ? target : progress}/$target',
-                  style: const TextStyle(
-                    color: AppColors.inkSoft,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: context.colors.inkSoft, fontSize: 11),
                 ),
               ],
             ),
@@ -170,11 +168,11 @@ class _TrophyRow extends StatelessWidget {
           SizedBox(
             width: 92,
             child: claimed
-                ? const Text(
+                ? Text(
                     'Claimed',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                       fontWeight: FontWeight.w800,
                     ),
                   )
@@ -185,7 +183,7 @@ class _TrophyRow extends StatelessWidget {
                     leading: const CoinIcon(size: 16),
                     color: AppColors.gold,
                     edge: AppColors.goldEdge,
-                    foreground: AppColors.ink,
+                    foreground: AppColors.onGold,
                     onPressed: onClaim,
                   )
                 : Row(
@@ -195,7 +193,7 @@ class _TrophyRow extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         '${trophy.coins}',
-                        style: const TextStyle(color: AppColors.inkSoft),
+                        style: TextStyle(color: context.colors.inkSoft),
                       ),
                     ],
                   ),
