@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Locked until Phase 6 writes the real rules (docs/PLAN.md → Security rules):
+// nobody can read or write anything yet.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

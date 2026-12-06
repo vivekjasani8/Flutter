@@ -38,7 +38,31 @@ Use the same Google account the Firebase CLI on this computer is signed in to
 (the one that owns `idle-miner-sim`). Otherwise, run `firebase login --reauth`
 in a terminal and sign in with the account that should own the game.
 
-## 2. Turn on the services, in each project (you, about 5 minutes)
+## 2. Turn on the services
+
+**Firestore: done Dec 6, 2026** with the Firebase CLI, in both projects:
+`(default)` database, Native mode, location **asia-south1 (Mumbai)**, chosen
+"for right now". It is locked with deny-all rules (`firestore.rules`) until
+Phase 6 writes the real ones. `firebase.json` pins the location, because
+`firebase deploy` would otherwise create a missing database in `nam5` (US).
+
+- A region can't be changed. While the databases are empty they can be
+  deleted and recreated elsewhere; once prod holds players' data, the region
+  stays. Turn on delete protection for prod before launch:
+  `firebase firestore:databases:update "(default)" --delete-protection ENABLED --project prod`.
+
+**Still to do in the console (you):**
+
+- Both projects: **Authentication → Get started → Sign-in method →
+  Anonymous → Enable**
+  ([dev](https://console.firebase.google.com/project/beadbloom-dev/authentication/providers),
+  [prod](https://console.firebase.google.com/project/beadbloom-prod/authentication/providers)).
+- Prod: link **Google Analytics** under *Project settings → Integrations*
+  ([prod](https://console.firebase.google.com/project/beadbloom-prod/settings/integrations)).
+- Remote Config needs nothing: its defaults are uploaded from the project
+  in Phase 6.
+
+Original instructions, for reference:
 
 1. **Build → Authentication → Get started → Sign-in method → Anonymous →
    Enable.** (Google and Apple sign-in come later in Phase 6.)

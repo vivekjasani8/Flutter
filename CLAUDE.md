@@ -5,7 +5,7 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 6 – Firebase online features: started** (branch `phase-6-firebase`). Done: Firebase projects `beadbloom-dev` / `beadbloom-prod`, Android `dev`/`prod` flavors, config files, Firebase start + anonymous sign-in (`lib/firebase/online_services.dart`). Setup notes: `docs/FIREBASE_SETUP.md`. Waiting on the owner: Anonymous sign-in, Firestore (region), Remote Config, and Analytics for prod, turned on in the console.
+**Phase 6 – Firebase online features: started** (branch `phase-6-firebase`). Done: Firebase projects `beadbloom-dev` / `beadbloom-prod`, Android `dev`/`prod` flavors, config files, Firebase start + anonymous sign-in (`lib/firebase/online_services.dart`). Setup notes: `docs/FIREBASE_SETUP.md`. Firestore: `(default)` in **asia-south1** in both projects, locked (deny-all `firestore.rules`); `firebase.json` pins the location. Waiting on the owner: Anonymous sign-in (both projects) and Analytics (prod) in the console.
 Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2); the 5-person playtest on real phones (Phase 3).
 
 ## App map
