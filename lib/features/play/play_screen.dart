@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/game_dialog.dart';
+import '../../core/analytics.dart';
 import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/player_data.dart';
@@ -15,6 +16,7 @@ import '../../data/sync/online_sync.dart' show PendingCompletion;
 import '../../engine/engine.dart';
 import '../../game/bead_game.dart';
 import '../settings/settings_dialog.dart';
+import '../share/share_picture.dart';
 import '../shop/tool_dialog.dart';
 import '../shop/tool_icons.dart';
 
@@ -66,6 +68,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     super.initState();
     final saved = ref.read(playerRepositoryProvider).loadGame(_level.id);
     _start(saved);
+    _log('level_start', {'resumed': saved == null ? 0 : 1});
     if (saved != null) {
       _message = 'Welcome back! Your picture is just as you left it.';
       _messageTimer = Timer(const Duration(milliseconds: 2600), () {
@@ -77,8 +80,19 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   @override
   void dispose() {
     _messageTimer?.cancel();
+    if (!_game.puzzle.isSolved) {
+      _log('level_quit', {'taps': _game.puzzle.placements});
+    }
     super.dispose();
   }
+
+  /// Read once (on level_start in initState): the screen also logs while
+  /// closing, when providers are no longer safe to read.
+  late final GameAnalytics _analytics = ref.read(analyticsProvider);
+
+  /// Logs an analytics event about this level.
+  void _log(String event, [Map<String, Object> params = const {}]) => _analytics
+      .log(event, {'level': _level.id, 'daily': _isDaily ? 1 : 0, ...params});
 
   /// Starts the level, from [saved] if given, else from a fresh scramble.
   void _start(Puzzle? saved) {
@@ -118,6 +132,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   /// Offers Expand (30 more slots, once per level) for coins.
   Future<void> _offerExpand({bool full = false}) async {
     if (!_game.puzzle.canExpand) return;
+    if (full) _log('tray_full');
     final config = ref.read(configProvider);
     final ok = await confirmDialog(
       context,
@@ -134,6 +149,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       return;
     }
     _game.expandStorage();
+    _log('expand_bought');
   }
 
   Future<void> _openTool(ToolType tool) async {
@@ -146,6 +162,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     if ((ref.read(playerProvider).tools[chosen] ?? 0) > 0 &&
         _game.useTool(chosen)) {
       ref.read(playerProvider.notifier).useTool(chosen);
+      _log('tool_used', {'tool': chosen.key});
     }
   }
 
@@ -227,6 +244,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   }
 
   Future<void> _solved(LevelOutcome outcome) async {
+    _log('level_complete', {
+      'taps': outcome.taps,
+      'stars': outcome.stars,
+      'tools_used': outcome.toolsUsed,
+      'duration_s': _playTime.inSeconds,
+    });
+    if (_isDaily) _log('daily_complete', {'date': dayKey(widget.date!)});
     final repo = ref.read(playerRepositoryProvider);
     await repo.clearGame(_level.id);
     final notifier = ref.read(playerProvider.notifier);
@@ -269,6 +293,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
         coins: ref.read(playerProvider).coins,
         hasNext: hasNext,
         backLabel: _isDaily ? 'Back to Daily' : 'Journey',
+        onShare: () async {
+          if (await sharePicture(_level)) {
+            ref.read(playerProvider.notifier).recordShare();
+            _log('share_art');
+          }
+        },
       ),
     );
     if (!mounted) return;
@@ -348,7 +378,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                   ? '${ref.watch(configProvider).undoPrice}'
                   : 'Free',
               onUndo: () => unawaited(_undo()),
-              onHint: () => _game.showHint(),
+              onHint: () {
+                if (_game.showHint() != null) _log('hint_used');
+              },
               onTool: (t) => unawaited(_openTool(t)),
             ),
           ],
@@ -584,10 +616,14 @@ class LevelCompleteDialog extends StatelessWidget {
     required this.hasNext,
     this.title = 'Picture complete!',
     this.backLabel = 'Journey',
+    this.onShare,
   });
 
   final String title;
   final String backLabel;
+
+  /// Shares the finished picture (also a Daily Task).
+  final Future<void> Function()? onShare;
   final String levelName;
   final LevelOutcome outcome;
   final LevelReward reward;
@@ -704,6 +740,15 @@ class LevelCompleteDialog extends StatelessWidget {
                     child: const Text('Replay'),
                   ),
                 ),
+                if (onShare != null)
+                  Expanded(
+                    child: TextButton.icon(
+                      key: const Key('share'),
+                      onPressed: onShare,
+                      icon: const Icon(Icons.share_rounded, size: 18),
+                      label: const Text('Share'),
+                    ),
+                  ),
               ],
             ),
           ],

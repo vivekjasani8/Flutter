@@ -263,3 +263,88 @@ final trophies = <Trophy>[
     target: (c) => c.length,
   ),
 ];
+
+// ------------------------------------------------------------ daily tasks
+
+/// A Daily Task (docs/PLAN.md → Daily tasks). Points count as soon as a
+/// task is done; chests at 30, 60 and 100 points are opened by the player.
+class DailyTask {
+  const DailyTask({
+    required this.id,
+    required this.title,
+    required this.points,
+    required this.target,
+    required this.progress,
+  });
+
+  final String id;
+  final String title;
+  final int points;
+  final int target;
+  final int Function(TaskDay t) progress;
+
+  bool done(TaskDay t) => progress(t) >= target;
+}
+
+final dailyTasks = <DailyTask>[
+  DailyTask(
+    id: 'finish1',
+    title: 'Finish 1 picture',
+    points: 10,
+    target: 1,
+    progress: (t) => t.pictures,
+  ),
+  DailyTask(
+    id: 'finish5',
+    title: 'Finish 5 pictures',
+    points: 50,
+    target: 5,
+    progress: (t) => t.pictures,
+  ),
+  DailyTask(
+    id: 'daily',
+    title: 'Play today\u2019s daily challenge',
+    points: 20,
+    target: 1,
+    progress: (t) => t.daily ? 1 : 0,
+  ),
+  DailyTask(
+    id: 'checkIn',
+    title: 'Check in',
+    points: 10,
+    target: 1,
+    progress: (t) => t.checkIn ? 1 : 0,
+  ),
+  DailyTask(
+    id: 'share',
+    title: 'Share a picture',
+    points: 10,
+    target: 1,
+    progress: (t) => t.shared ? 1 : 0,
+  ),
+  DailyTask(
+    id: 'tools',
+    title: 'Use each tool once',
+    points: 10,
+    target: 3,
+    progress: (t) => t.tools.length,
+  ),
+];
+
+int taskPoints(TaskDay t) => dailyTasks
+    .where((task) => task.done(t))
+    .fold(0, (s, task) => s + task.points);
+
+const taskChestPoints = [30, 60, 100];
+
+Reward taskChestReward(int points) => switch (points) {
+  30 => const Reward(100),
+  60 => const Reward(200, {ToolType.magnet: 1}),
+  _ => Reward.allTools(300, 1),
+};
+
+/// Chests ready to open today.
+List<int> claimableTaskChests(TaskDay t) => [
+  for (final p in taskChestPoints)
+    if (taskPoints(t) >= p && !t.chests.contains(p)) p,
+];

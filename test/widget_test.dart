@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bead_bloom/app/app.dart';
 import 'package:bead_bloom/app/providers.dart';
+import 'package:bead_bloom/core/analytics.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
@@ -16,7 +17,22 @@ import 'engine/helpers.dart';
 /// Every app test runs on this day.
 final today = DateTime(2026, 12, 5, 10);
 
-Future<void> pumpApp(WidgetTester tester, MemoryStore store) async {
+/// Remembers every analytics event.
+class FakeAnalytics implements GameAnalytics {
+  final events = <(String, Map<String, Object>)>[];
+
+  Iterable<String> get names => events.map((e) => e.$1);
+
+  @override
+  void log(String event, [Map<String, Object> params = const {}]) =>
+      events.add((event, params));
+}
+
+Future<void> pumpApp(
+  WidgetTester tester,
+  MemoryStore store, {
+  GameAnalytics analytics = const NoAnalytics(),
+}) async {
   tester.view.physicalSize = const Size(1170, 2532); // a 390x844 phone
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -27,6 +43,7 @@ Future<void> pumpApp(WidgetTester tester, MemoryStore store) async {
         levelsProvider.overrideWithValue(sampleLevels()),
         feedbackProvider.overrideWithValue(const SilentFeedback()),
         clockProvider.overrideWithValue(() => today),
+        analyticsProvider.overrideWithValue(analytics),
       ],
       child: const BeadBloomApp(),
     ),
@@ -124,7 +141,8 @@ void main() {
     final store = returningPlayer(checkedInToday: true)
       ..data['game.c01_l02'] = jsonEncode(inProgress.toJson());
 
-    await pumpApp(tester, store);
+    final analytics = FakeAnalytics();
+    await pumpApp(tester, store, analytics: analytics);
     expect(find.text('Daily Check-in'), findsNothing, reason: 'claimed today');
     expectNode(tester, 0, 'Level 1, done');
     expectNode(tester, 1, 'Level 2, play');
@@ -137,7 +155,55 @@ void main() {
       find.text('Welcome back! Your picture is just as you left it.'),
       findsOneWidget,
     );
+    final (event, params) = analytics.events.single;
+    expect(event, 'level_start');
+    expect(params, {'level': 'c01_l02', 'daily': 0, 'resumed': 1});
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('Tasks tab: points today and a chest to open', (tester) async {
+    final store = returningPlayer(coins: 100, checkedInToday: true);
+    final player = PlayerData.fromJson(savedPlayer(store)).copyWith(
+      tasks: const TaskDay(
+        day: '2026-12-05',
+        pictures: 1,
+        daily: true,
+        checkIn: true,
+      ),
+    );
+    store.data['player'] = jsonEncode(player.toJson());
+    final analytics = FakeAnalytics();
+    await pumpApp(tester, store, analytics: analytics);
+    expect(
+      tester.getSemantics(find.byKey(const Key('tab-Tasks'))).label,
+      'Tasks, something to claim',
+    );
+
+    await tester.tap(find.byKey(const Key('tab-Tasks')));
+    await settle(tester);
+    expect(find.text('Daily Tasks'), findsOneWidget);
+    expect(find.byKey(const Key('task-points')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('task-points'))).data,
+      '40',
+    );
+
+    await tester.tap(find.byKey(const Key('task-chest-60')));
+    await settle(tester);
+    expect(find.text('Great!'), findsNothing, reason: 'not enough points');
+    await tester.tap(find.byKey(const Key('task-chest-30')));
+    await settle(tester);
+    await tester.tap(find.text('Great!'));
+    await settle(tester);
+    expect(savedPlayer(store)['coins'], 200);
+    expect(
+      tester.getSemantics(find.byKey(const Key('tab-Tasks'))).label,
+      'Tasks',
+    );
+
+    await tester.tap(find.byKey(const Key('tab-Ranking')));
+    await settle(tester);
+    expect(analytics.names, contains('leaderboard_open'));
   });
 
   testWidgets('tools: buy one, use one; settings are saved', (tester) async {

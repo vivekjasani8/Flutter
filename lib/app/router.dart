@@ -8,6 +8,7 @@ import '../features/daily_challenge/daily_screen.dart';
 import '../features/journey/journey_screen.dart';
 import '../features/leaderboard/ranking_screen.dart';
 import '../features/play/play_screen.dart';
+import '../features/tasks/tasks_screen.dart';
 import '../features/trophies/trophies_screen.dart';
 import 'providers.dart';
 import 'shell.dart';
@@ -34,13 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/tasks',
-                builder: (context, state) => const ComingSoonScreen(
-                  title: 'Daily Tasks',
-                  icon: Icons.checklist_rounded,
-                  text:
-                      'Earn points for finishing pictures and using tools, '
-                      'and open chests. Coming with the online update.',
-                ),
+                builder: (context, state) => const TasksScreen(),
               ),
             ],
           ),

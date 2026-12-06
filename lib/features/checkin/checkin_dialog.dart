@@ -34,11 +34,16 @@ class _CheckInDialogState extends ConsumerState<CheckInDialog> {
               ? 'Claim day ${status.day + 1}'
               : 'Come back tomorrow',
           onPressed: status.canClaim
-              ? () => setState(
-                  () => _claimed = ref
-                      .read(playerProvider.notifier)
-                      .claimCheckIn(now),
-                )
+              ? () {
+                  setState(
+                    () => _claimed = ref
+                        .read(playerProvider.notifier)
+                        .claimCheckIn(now),
+                  );
+                  ref.read(analyticsProvider).log('checkin_claim', {
+                    'day': status.day + 1,
+                  });
+                }
               : null,
         ),
       ],

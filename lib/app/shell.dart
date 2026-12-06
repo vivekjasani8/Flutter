@@ -38,6 +38,7 @@ class NavShell extends ConsumerWidget {
               _Tab(
                 icon: Icons.checklist_rounded,
                 label: 'Tasks',
+                dot: c.tasks,
                 selected: shell.currentIndex == 0,
                 onTap: () => go(0),
               ),
@@ -64,7 +65,10 @@ class NavShell extends ConsumerWidget {
                 icon: Icons.leaderboard_rounded,
                 label: 'Ranking',
                 selected: shell.currentIndex == 4,
-                onTap: () => go(4),
+                onTap: () {
+                  ref.read(analyticsProvider).log('leaderboard_open');
+                  go(4);
+                },
               ),
             ],
           ),

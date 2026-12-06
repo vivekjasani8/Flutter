@@ -39,6 +39,7 @@ class PlayerData {
     this.badges = const {},
     this.chapterGifts = const {},
     this.updatedAt = 0,
+    this.tasks = const TaskDay(),
   });
 
   /// A new player: 500 coins and 3 of each tool (by default).
@@ -97,6 +98,9 @@ class PlayerData {
       badges: setOf<String>(json['badges']),
       chapterGifts: setOf<int>(json['chapterGifts']),
       updatedAt: json['updatedAt'] is int ? json['updatedAt']! as int : 0,
+      tasks: json['tasks'] is Map
+          ? TaskDay.fromJson(Map<String, Object?>.from(json['tasks']! as Map))
+          : const TaskDay(),
     );
   }
 
@@ -123,6 +127,9 @@ class PlayerData {
 
   /// Chapters whose completion gift has been claimed.
   final Set<int> chapterGifts;
+
+  /// Today's Daily Tasks progress (resets at local midnight).
+  final TaskDay tasks;
 
   /// When this save last changed (ms since epoch, device clock). Used to
   /// pick between a cloud save and the local one.
@@ -157,6 +164,7 @@ class PlayerData {
     Set<String>? badges,
     Set<int>? chapterGifts,
     int? updatedAt,
+    TaskDay? tasks,
   }) => PlayerData(
     coins: coins ?? this.coins,
     tools: tools ?? this.tools,
@@ -169,6 +177,7 @@ class PlayerData {
     badges: badges ?? this.badges,
     chapterGifts: chapterGifts ?? this.chapterGifts,
     updatedAt: updatedAt ?? this.updatedAt,
+    tasks: tasks ?? this.tasks,
   );
 
   Map<String, Object?> toJson() => {
@@ -183,5 +192,82 @@ class PlayerData {
     'badges': badges.toList()..sort(),
     'chapterGifts': chapterGifts.toList()..sort(),
     'updatedAt': updatedAt,
+    'tasks': tasks.toJson(),
+  };
+}
+
+/// One day of Daily Tasks progress. [day] is the date it belongs to
+/// (yyyy-MM-dd); on a new day everything starts again from zero.
+class TaskDay {
+  const TaskDay({
+    this.day,
+    this.pictures = 0,
+    this.daily = false,
+    this.checkIn = false,
+    this.shared = false,
+    this.tools = const {},
+    this.chests = const [],
+  });
+
+  factory TaskDay.fromJson(Map<String, Object?> j) => TaskDay(
+    day: j['day'] as String?,
+    pictures: j['pictures'] is int ? j['pictures']! as int : 0,
+    daily: j['daily'] == true,
+    checkIn: j['checkIn'] == true,
+    shared: j['shared'] == true,
+    tools: {
+      if (j['tools'] is List)
+        for (final t in j['tools']! as List)
+          if (t is String) t,
+    },
+    chests: [
+      if (j['chests'] is List)
+        for (final c in j['chests']! as List)
+          if (c is int) c,
+    ],
+  );
+
+  final String? day;
+
+  /// Pictures finished today (Journey levels, replays and daily puzzles).
+  final int pictures;
+  final bool daily;
+  final bool checkIn;
+  final bool shared;
+
+  /// Tool keys used today.
+  final Set<String> tools;
+
+  /// Point chests opened today (30, 60, 100).
+  final List<int> chests;
+
+  /// This progress if it is for [today], otherwise a fresh day.
+  TaskDay on(String today) => day == today ? this : TaskDay(day: today);
+
+  TaskDay copyWith({
+    int? pictures,
+    bool? daily,
+    bool? checkIn,
+    bool? shared,
+    Set<String>? tools,
+    List<int>? chests,
+  }) => TaskDay(
+    day: day,
+    pictures: pictures ?? this.pictures,
+    daily: daily ?? this.daily,
+    checkIn: checkIn ?? this.checkIn,
+    shared: shared ?? this.shared,
+    tools: tools ?? this.tools,
+    chests: chests ?? this.chests,
+  );
+
+  Map<String, Object?> toJson() => {
+    'day': day,
+    'pictures': pictures,
+    'daily': daily,
+    'checkIn': checkIn,
+    'shared': shared,
+    'tools': tools.toList()..sort(),
+    'chests': chests,
   };
 }

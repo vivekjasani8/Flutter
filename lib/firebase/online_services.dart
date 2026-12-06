@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 
@@ -36,11 +37,24 @@ abstract final class OnlineServices {
         options: firebaseOptions,
       ).timeout(const Duration(seconds: 5));
       _started = true;
+      await _startCrashReports();
       unawaited(_signInAnonymously());
     } on Object catch (e) {
       debugPrint('Firebase not started, playing offline: $e');
     }
     return _started;
+  }
+
+  /// Sends crashes to Crashlytics: Flutter errors and uncaught async ones.
+  /// Off in debug builds, so development doesn't fill the crash list.
+  static Future<void> _startCrashReports() async {
+    final crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+    FlutterError.onError = crashlytics.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      unawaited(crashlytics.recordError(error, stack, fatal: true));
+      return true;
+    };
   }
 
   static Future<void> _signInAnonymously() async {

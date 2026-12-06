@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'core/analytics.dart';
 import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
 import 'data/remote/firebase_online_api.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
           cloudSaveStoreProvider.overrideWithValue(
             FirestoreCloudSaveStore(FirebaseFirestore.instance),
           ),
+          analyticsProvider.overrideWithValue(FirebaseGameAnalytics()),
           onlineApiProvider.overrideWithValue(FirebaseOnlineApi()),
           leaderboardRepoProvider.overrideWithValue(
             FirestoreLeaderboardRepository(FirebaseFirestore.instance),

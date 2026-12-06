@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/analytics.dart';
 import '../core/economy.dart';
 import '../core/feedback.dart';
 import '../core/meta/meta_rules.dart';
@@ -89,6 +90,7 @@ class PlayerNotifier extends Notifier<PlayerData> {
       state.copyWith(
         coins: state.coins + coins,
         stars: {...state.stars, levelId: stars > best ? stars : best},
+        tasks: _tasksToday.copyWith(pictures: _tasksToday.pictures + 1),
       ),
     );
     return LevelReward(
@@ -97,6 +99,29 @@ class PlayerNotifier extends Notifier<PlayerData> {
       firstClear: best == 0,
       newBest: stars > best,
     );
+  }
+
+  /// Today's Daily Tasks (a new day starts from zero).
+  TaskDay get _tasksToday => state.tasks.on(dayKey(ref.read(clockProvider)()));
+
+  /// The player shared a picture (a Daily Task).
+  void recordShare() {
+    if (!_tasksToday.shared) {
+      _set(state.copyWith(tasks: _tasksToday.copyWith(shared: true)));
+    }
+  }
+
+  /// Opens today's Daily Tasks chest for [points]. Null if not ready.
+  Reward? claimTaskChest(int points) {
+    final today = _tasksToday;
+    if (!claimableTaskChests(today).contains(points)) return null;
+    final reward = taskChestReward(points);
+    _set(
+      state
+          .withReward(reward)
+          .copyWith(tasks: today.copyWith(chests: [...today.chests, points])),
+    );
+    return reward;
   }
 
   void markTutorialDone() {
@@ -135,7 +160,11 @@ class PlayerNotifier extends Notifier<PlayerData> {
     _set(
       state
           .withReward(status.reward)
-          .copyWith(checkInDay: status.day + 1, checkInLast: dayKey(now)),
+          .copyWith(
+            checkInDay: status.day + 1,
+            checkInLast: dayKey(now),
+            tasks: _tasksToday.copyWith(checkIn: true),
+          ),
     );
     return status.reward;
   }
@@ -145,7 +174,15 @@ class PlayerNotifier extends Notifier<PlayerData> {
   int completeDaily(DateTime day) {
     final month = monthKey(day);
     final done = state.dailyDone[month] ?? const <int>[];
-    if (done.contains(day.day)) return 0;
+    final isToday = dayKey(day) == dayKey(ref.read(clockProvider)());
+    final tasks = _tasksToday.copyWith(
+      pictures: _tasksToday.pictures + 1,
+      daily: _tasksToday.daily || isToday,
+    );
+    if (done.contains(day.day)) {
+      _set(state.copyWith(tasks: tasks)); // a replay still counts as a picture
+      return 0;
+    }
     _set(
       state
           .withReward(const Reward(dailyReward))
@@ -154,6 +191,7 @@ class PlayerNotifier extends Notifier<PlayerData> {
               ...state.dailyDone,
               month: [...done, day.day]..sort(),
             },
+            tasks: tasks,
           ),
     );
     return dailyReward;
@@ -204,7 +242,12 @@ class PlayerNotifier extends Notifier<PlayerData> {
   bool useTool(ToolType tool) {
     final owned = state.tools[tool] ?? 0;
     if (owned <= 0) return false;
-    _set(state.copyWith(tools: {...state.tools, tool: owned - 1}));
+    _set(
+      state.copyWith(
+        tools: {...state.tools, tool: owned - 1},
+        tasks: _tasksToday.copyWith(tools: {..._tasksToday.tools, tool.key}),
+      ),
+    );
     return true;
   }
 }
@@ -298,9 +341,13 @@ class Claimables {
     required this.daily,
     required this.trophies,
     required this.chapterGifts,
+    this.tasks = false,
   });
 
   final bool checkIn;
+
+  /// A Daily Tasks chest is ready to open.
+  final bool tasks;
 
   /// Today's daily challenge not played yet, or a month chest ready.
   final bool daily;
@@ -319,6 +366,7 @@ final claimablesProvider = Provider<Claimables>((ref) {
         claimableDailyChests(p, now.year, now.month).isNotEmpty,
     trophies: trophies.any((t) => t.claimable(p, chapters)),
     chapterGifts: chapters.any((c) => c.giftClaimable(p)),
+    tasks: claimableTaskChests(p.tasks.on(dayKey(now))).isNotEmpty,
   );
 });
 
@@ -396,3 +444,6 @@ final onlineSyncProvider = Provider<OnlineSync?>((ref) {
 
 /// The leaderboards. Null when Firebase isn't running; main() overrides.
 final leaderboardRepoProvider = Provider<LeaderboardRepository?>((ref) => null);
+
+/// Analytics events. Logs nothing until main() provides Firebase Analytics.
+final analyticsProvider = Provider<GameAnalytics>((ref) => const NoAnalytics());

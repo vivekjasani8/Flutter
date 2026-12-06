@@ -29,6 +29,7 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
 
   void _buy() {
     final ok = ref.read(playerProvider.notifier).buyTool(_tool);
+    if (ok) ref.read(analyticsProvider).log('tool_bought', {'tool': _tool.key});
     setState(
       () => _note = ok ? 'Bought 1 ${_tool.title}.' : 'Not enough coins.',
     );
