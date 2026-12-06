@@ -66,7 +66,7 @@ The interaction has two steps: **lift** a group, then **place** it on a target t
 5. **The player always chooses.** Nothing places itself, even when only one region or one cell is valid.
 6. **Storage as a target.** Tapping storage while beads are lifted sends as many lifted beads as fit there, in source order. The rest stay lifted. If storage is full, show “Storage full” and pulse the Expand button.
 7. **Switch or cancel.** Tapping the lifted group again puts it back down. Tapping a different unlocked bead puts the current group down and lifts the new one. Tapping a locked bead does nothing.
-8. **Storage drops in automatically (settle).** After each placement lands, check every empty cell. If storage holds a bead of that cell's target colour, the bead flies in. Repeat until nothing changes. The player never taps stored beads. Settle never touches the colour of the lifted group, because the cells that free up are where misplaced beads were sitting, and those cells have other target colours.
+8. **Storage drops in automatically (settle).** After each placement lands, check every empty cell. If storage holds a bead of that cell's target colour, the bead flies in. Repeat until nothing changes. The player never taps stored beads. *Option (Dec 6, 2026):* Settings → Auto-fill from storage (on by default) can turn this off. Then stored beads wait: tapping a colour in storage lifts all its stored beads, tapping a circled cell places them (rules 3 and 4), and tapping storage again puts them back. Those placements are not taps, so stars and leaderboards stay the same either way. Settle never touches the colour of the lifted group, because the cells that free up are where misplaced beads were sitting, and those cells have other target colours.
 9. **Storage is sorted by colour.** Stored beads sit in colour blocks, and a new bead joins its colour's block. Blocks appear in the order their colour first arrived. Each block can show a small count.
 10. **Win check** after every settle: all cells locked.
 
@@ -74,7 +74,7 @@ Bead flights: about 250 ms each on a Bézier arc, 25 ms apart, in source order.
 
 **Why the player never gets stuck:** if storage holds N beads, then N cells are empty. Settle (rule 8) guarantees that no stored bead matches an empty cell. So each empty cell of colour X has a misplaced X bead somewhere on the board. Lifting that bead's group and tapping the empty cell always moves at least one bead home. So we don't need a fail state; a tight storage only costs extra taps. This fits the cozy tone. If you want pressure later, add a move limit or a timer as a separate mode.
 
-**Why storage drops in automatically:** a stored bead can only go to a cell of its own colour, and that is always a correct, final move. So there is no decision to make by hand. Automatic drop keeps storage free, keeps the never-stuck guarantee simple, and makes the satisfying chain reactions. A manual-storage “hard mode” could be added later behind a Remote Config flag.
+**Why storage drops in automatically:** a stored bead can only go to a cell of its own colour, and that is always a correct, final move. So there is no decision to make by hand. Automatic drop keeps storage free, keeps the never-stuck guarantee simple, and makes the satisfying chain reactions. Players who prefer to move stored beads by hand can turn auto-drop off (rule 8's option), while the Remote Config flag `feature_manual_storage` offers that setting. The never-stuck argument still holds: a stored bead with an empty cell waiting can always be lifted and placed.
 
 **Engine API (pure Dart)**
 
@@ -166,6 +166,7 @@ Settings · Daily Check-in · Daily Tasks · Leaderboard · Player card · Tool 
 - Bead flight: a quadratic Bézier arc, 250 ms, ease-out, a small squash on landing, 25 ms stagger within a group.
 - Lift: the group rises 6 px and scales to 1.1 before flying.
 - Settle: tray beads drop in with a “plink” whose pitch rises with each bead in a chain.
+- Colour done: when the last bead of a colour lands home, its beads bump and light up in a wave out from that bead (about 0.4 s), a two-bell chime plays, and a pill over the board says “Red done! · 4 colours left” for under 2 seconds. Play never pauses for it. The last colour gets the win instead.
 - Win: confetti, a zoom-out of the finished art, coins counting up into the coin pill.
 - Popups: scale from 0.9 to 1 with a back-ease, 200 ms; a 60% scrim behind.
 - Haptics: light impact on tap, selection click on landing, medium impact on win (if vibration is on).

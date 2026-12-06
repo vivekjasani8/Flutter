@@ -201,9 +201,12 @@ void main() {
       final rec = PictureRecorder();
       game.render(Canvas(rec));
       rec.endRecording().dispose();
-      final hint = game.showHint();
-      expect(hint, isNotNull);
-      expect(hint!.anchor, isNull, reason: 'the board starts full');
+      expect(game.showHint(), isTrue);
+      expect(
+        game.puzzle.hint()!.anchor,
+        isNull,
+        reason: 'the board starts full',
+      );
     },
   );
 

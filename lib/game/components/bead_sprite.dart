@@ -38,7 +38,8 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
   double _squash = 0; // landing squash, decays to 0
   double _shake = 0; // "storage full" wiggle, decays to 0
   double _pulse = 0; // hint pulse, counts down
-  double? _popAt; // win ripple: seconds since its bump started (< 0: waiting)
+  double? _popAt; // a bump: seconds since it started (< 0: waiting)
+  bool _shine = false; // the bump lights the bead up (colour-done wave)
   _Flight? _flight;
 
   Offset get center => _center;
@@ -54,8 +55,15 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
   void shake() => _shake = 1;
   void pulse() => _pulse = Motion.hintSeconds;
 
-  /// The win ripple: one quick bump after [delay] seconds.
-  void pop({double delay = 0}) => _popAt = -delay;
+  /// One quick bump after [delay] seconds: the win ripple, or with
+  /// [shine] the colour-done wave (the bead lights up while it bumps).
+  void pop({double delay = 0, bool shine = false}) {
+    _popAt = -delay;
+    _shine = shine;
+  }
+
+  /// True while the colour-done wave lights this bead up.
+  bool get shining => _shine && (_popAt ?? 0) > 0;
 
   /// Snaps to a resting place (no animation), e.g. after a zoom.
   void snapTo(Offset center, double size) {
@@ -125,6 +133,7 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
     final popAt = _popAt;
     if (popAt != null) {
       _popAt = popAt + dt >= Motion.popSeconds ? null : popAt + dt;
+      if (_popAt == null) _shine = false;
     }
 
     final f = _flight;
@@ -172,7 +181,7 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
 
   /// Adds this (still) bead to [batch].
   void addTo(AtlasBatch batch) => batch.add(
-    game.art.source(color, raised: _raised),
+    game.art.source(color, raised: _raised, shine: shining),
     _center + Offset(_shakeX, 0),
     _drawnSize,
   );
@@ -202,7 +211,7 @@ class BeadSprite extends Component with HasGameReference<BeadBoardGame> {
     }
     canvas.drawImageRect(
       art.atlas,
-      art.source(color, raised: _raised),
+      art.source(color, raised: _raised, shine: shining),
       rect,
       BeadArt.paint,
     );

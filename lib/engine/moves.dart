@@ -90,8 +90,12 @@ class Selection {
   final int color;
   final List<int> beadIds;
 
-  /// Where the player tapped to lift the group.
-  final CellPos tapped;
+  /// Where the player tapped to lift the group. Null for beads lifted from
+  /// storage ([Puzzle.liftFromStorage], with auto-fill off).
+  final CellPos? tapped;
+
+  /// True when the beads were lifted from storage, not from the board.
+  bool get fromStorage => tapped == null;
 
   int get size => beadIds.length;
 }

@@ -87,6 +87,26 @@ void main() {
     ..normalize(0.5)
     ..save('$_dir/tool.wav');
 
+  // Colour done: two bright bells a fifth apart, with a soft glint on top.
+  // Shorter and lighter than the win, so it rewards without stopping play.
+  Track(_rate, 0.6)
+    ..add(bell(_rate, hz(midi('E6')), 0.45, decay: 8, bright: 0.6), 0)
+    ..add(bell(_rate, hz(midi('B6')), 0.5, decay: 7, bright: 0.6), 0.07)
+    ..add(
+      bell(_rate, hz(midi('E7')), 0.3, decay: 12, bright: 0.4),
+      0.14,
+      gain: 0.35,
+    )
+    ..add(
+      noise(_rate, 0.3, freq: 6000, q: 4, decay: 12, seed: 15),
+      0.07,
+      gain: 0.12,
+    )
+    ..reverb(mix: 0.25, room: 0.65)
+    ..fadeOut(0.12)
+    ..normalize(0.45)
+    ..save('$_dir/done.wav');
+
   // Win: a rising arpeggio that blooms into a chord, with glints on top.
   final win = Track(_rate, 1.1);
   for (final (i, name) in ['C5', 'E5', 'G5'].indexed) {

@@ -43,6 +43,7 @@ class GameEvents {
     this.onTutorialDone,
     this.onExpandRequested,
     this.onStorageFull,
+    this.onColorDone,
   });
 
   /// The one-line instruction under the top bar.
@@ -67,6 +68,10 @@ class GameEvents {
   /// Storage was tapped while full (and Expand is still possible): the
   /// screen can offer Expand.
   final void Function()? onStorageFull;
+
+  /// Every cell of [color] is now home (not called for the last colour:
+  /// the win celebration covers that). [colorsLeft] are still to finish.
+  final void Function(int color, int colorsLeft)? onColorDone;
 }
 
 /// The board for one level, drawn with Flame. Taps arrive from the Flutter
@@ -82,10 +87,51 @@ class BeadBoardGame extends FlameGame {
     this.feedback = const SilentFeedback(),
     this.expandSlots = 30,
     bool symbols = false,
+    bool autoFill = true,
   }) : puzzle = puzzle ?? Puzzle.fromLevel(level),
        _tutorial = tutorial {
     art.symbols = symbols;
+    // A game saved with auto-fill off may have stored beads waiting.
+    this.puzzle.autoSettle = autoFill;
+    if (autoFill) this.puzzle.settleNow();
+    _syncDone();
   }
+
+  /// Auto-fill from storage (rule 8): stored beads drop into their empty
+  /// cells by themselves. Off, the player taps a colour in storage to lift
+  /// it. Can change mid-level (Settings); turned on, waiting beads drop in.
+  bool get autoFill => puzzle.autoSettle;
+  set autoFill(bool on) {
+    if (on == puzzle.autoSettle) return;
+    puzzle.autoSettle = on;
+    if (!on) return _emitStatus();
+    void settle() {
+      final s = controller.selection;
+      if (s != null && s.fromStorage) {
+        controller.putDown();
+        _setLifted(s, false);
+      }
+      final result = puzzle.settleNow();
+      if (result.isEmpty) return _emitStatus();
+      _undo = null; // the board before had beads waiting in storage
+      events.onBoardChanged?.call(puzzle);
+      unawaited(_play(result));
+    }
+
+    if (_busy) {
+      _queued.add(settle);
+    } else {
+      settle();
+    }
+  }
+
+  /// Colours whose every cell is home. A colour joining them gets the
+  /// colour-done wave.
+  final _doneColors = <int>{};
+
+  void _syncDone() => _doneColors
+    ..clear()
+    ..addAll(puzzle.colors.where(puzzle.isColorDone));
 
   /// Colour-blind mode: a symbol on each bead and, faintly, on each empty
   /// cell (its colour's shape). Can change mid-level (Settings).
@@ -313,26 +359,46 @@ class BeadBoardGame extends FlameGame {
       return;
     }
     if (layout.trayRect.contains(p)) {
-      _tapAt(null);
+      _tapAt(null, storedColor: _storedColorAt(p));
     } else {
       final cell = layout.cellAt(p);
       if (cell != null) _tapAt(cell);
     }
   }
 
-  /// A tap on board [cell], or on storage when it is null.
-  void _tapAt((int, int)? cell) {
+  /// The colour of the stored bead under [p] (a tap on the tray), or null.
+  int? _storedColorAt(Offset p) {
+    final stored = puzzle.storageBeads;
+    var best = -1;
+    var bestD = double.infinity;
+    for (var i = 0; i < stored.length; i++) {
+      final d = (layout.slotCenter(i) - p).distanceSquared;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    final reach = layout.slot * 0.9;
+    if (best < 0 || bestD > reach * reach) return null;
+    return puzzle.colorOfBead(stored[best]);
+  }
+
+  /// A tap on board [cell], or on storage when it is null ([storedColor]:
+  /// the stored colour under the finger).
+  void _tapAt((int, int)? cell, {int? storedColor}) {
     // Only a lifted group can move beads. While beads fly, its taps wait
     // their turn; with nothing lifted, a tap can only lift, so it is
     // answered at once.
     if (_busy && (controller.selection != null || _queued.isNotEmpty)) {
-      if (_queued.length < _maxQueued) _queued.add(() => _tapAt(cell));
+      if (_queued.length < _maxQueued) {
+        _queued.add(() => _tapAt(cell, storedColor: storedColor));
+      }
       return;
     }
     // Keep the board for undo first.
     final before = controller.selection == null ? null : puzzle.copy();
     final outcome = cell == null
-        ? controller.tapStorage()
+        ? controller.tapStorage(color: storedColor)
         : controller.tapCell(cell.$1, cell.$2);
     if (outcome is Moved) _undo = before;
     _apply(outcome);
@@ -401,7 +467,15 @@ class BeadBoardGame extends FlameGame {
       if (!stillLifted.contains(id)) sprite(id).lifted = false;
     }
     var touched = false;
-    for (final batch in result.batches) {
+    // A colour is done once its last bead lands: after the last batch
+    // that brings one of its beads to the board.
+    final lastBatch = <int, int>{};
+    for (final (i, batch) in result.batches.indexed) {
+      for (final m in batch.moves) {
+        if (m.to != null) lastBatch[m.color] = i;
+      }
+    }
+    for (final (i, batch) in result.batches.indexed) {
       if (batch.kind == MoveKind.settle) await _wait(Motion.settlePause);
       if (batch.kind == MoveKind.tool) feedback.play(Sfx.tool);
       await _animateBatch(
@@ -419,6 +493,10 @@ class BeadBoardGame extends FlameGame {
           }
         },
       );
+      _colorsDone(batch, [
+        for (final e in lastBatch.entries)
+          if (e.value == i) e.key,
+      ]);
       await _compactStorage(batch.storageAfter);
     }
     _busy = false;
@@ -476,6 +554,51 @@ class BeadBoardGame extends FlameGame {
           : before.then((_) => fly());
     }
     return Future.wait(chains.values);
+  }
+
+  /// Starts the colour-done wave for each of [colors] that [batch] just
+  /// finished. The last colour gets the win celebration instead.
+  void _colorsDone(MoveBatch batch, List<int> colors) {
+    if (puzzle.isSolved) return _syncDone();
+    int? last;
+    for (final color in colors) {
+      if (_doneColors.contains(color) || !puzzle.isColorDone(color)) continue;
+      _doneColors.add(color);
+      final from = batch.moves
+          .lastWhere((m) => m.color == color && m.to != null)
+          .to!;
+      _colorWave(color, from);
+      last = color;
+    }
+    if (last == null) return;
+    feedback.play(Sfx.done);
+    feedback.haptic(Haptic.light);
+    events.onColorDone?.call(last, puzzle.colorsLeft);
+  }
+
+  /// Every bead of [color] bumps and lights up, in a wave that runs out
+  /// from [from] (where its last bead landed). Still beads stay in the one
+  /// batched draw, so this costs no extra draw calls.
+  void _colorWave(int color, CellPos from) {
+    final beads = [
+      for (final s in _sprites.values)
+        if (s.color == color) (s, puzzle.cellOfBead(s.beadId)),
+    ];
+    double far = 0;
+    double dist(CellPos? c) => c == null
+        ? 0
+        : math.sqrt(
+            math.pow(c.row - from.row, 2) + math.pow(c.col - from.col, 2),
+          );
+    for (final (_, cell) in beads) {
+      far = math.max(far, dist(cell));
+    }
+    final step = far == 0
+        ? 0.0
+        : math.min(Motion.waveStep, Motion.waveSeconds / far);
+    for (final (s, cell) in beads) {
+      s.pop(delay: dist(cell) * step, shine: true);
+    }
   }
 
   /// Slides stored beads into their (sorted) slots.
@@ -550,6 +673,7 @@ class BeadBoardGame extends FlameGame {
     if (lifted != null) _setLifted(lifted, false);
     puzzle.restoreFrom(snapshot);
     _undo = null;
+    _syncDone();
     events.onBoardChanged?.call(puzzle);
     unawaited(_flyHome());
     return true;
@@ -570,10 +694,24 @@ class BeadBoardGame extends FlameGame {
   }
 
   /// Pulses the best next group and its target (or storage) for 2 seconds.
-  Hint? showHint() {
-    if (_busy || puzzle.isSolved) return null;
+  /// With auto-fill off, stored beads that have cells waiting come first.
+  /// Returns false when there was nothing to show.
+  bool showHint() {
+    if (_busy || puzzle.isSolved) return false;
+    final waiting = autoFill ? null : puzzle.storageHint();
+    if (waiting != null) {
+      final (color, anchor) = waiting;
+      for (final id in puzzle.storageBeads) {
+        if (puzzle.colorOfBead(id) == color) sprite(id).pulse();
+      }
+      _rings.showHint(anchor);
+      events.onMessage?.call(
+        'Tap the pulsing beads in storage, then the circled cell.',
+      );
+      return true;
+    }
     final hint = puzzle.hint();
-    if (hint == null) return null;
+    if (hint == null) return false;
     final group = puzzle.lift(hint.tap.row, hint.tap.col);
     for (final id in group?.beadIds ?? const <int>[]) {
       sprite(id).pulse();
@@ -588,7 +726,7 @@ class BeadBoardGame extends FlameGame {
       _tray.pulseExpand();
       events.onMessage?.call('Lift the pulsing beads, then tap storage.');
     }
-    return hint;
+    return true;
   }
 
   /// The win: the tray fades out and the finished picture grows to fill the
@@ -652,6 +790,7 @@ class BeadBoardGame extends FlameGame {
   /// colour and storage full. The way on is to lift a different group.
   bool get _liftedAreStuck =>
       controller.selection != null &&
+      !controller.selection!.fromStorage &&
       controller.targets.isEmpty &&
       puzzle.storageFree == 0;
 
@@ -674,7 +813,11 @@ class BeadBoardGame extends FlameGame {
     }
     final targets = controller.targets;
     if (targets.isEmpty) return layout.slotsRect.center;
-    final lead = puzzle.cellOfBead(s.beadIds.first)!;
+    final lead = puzzle.cellOfBead(s.beadIds.first);
+    if (lead == null) {
+      // Lifted from storage: the first circled cell.
+      return layout.cellCenter(targets.first.row, targets.first.col);
+    }
     int d(CellPos p) =>
         (p.row - lead.row) * (p.row - lead.row) +
         (p.col - lead.col) * (p.col - lead.col);
@@ -689,8 +832,10 @@ class BeadBoardGame extends FlameGame {
       if (s == null) {
         return puzzle.placements == 0
             ? 'Tap a bead to pick up its whole group.'
-            : 'Stored beads fly home by themselves once their cells are '
-                  'free. Tap a bead to keep going.';
+            : autoFill
+            ? 'Stored beads fly home by themselves once their cells are '
+                  'free. Tap a bead to keep going.'
+            : 'Tap a bead to keep going.';
       }
       if (_liftedAreStuck) {
         return 'Storage is full. Tap a different bead to pick up another '
@@ -703,12 +848,23 @@ class BeadBoardGame extends FlameGame {
                 'around it.';
     }
     if (s == null) {
+      if (!autoFill && puzzle.storageHint() != null) {
+        return 'Some stored beads have empty cells waiting. Tap them in '
+            'storage to pick them up.';
+      }
       return puzzle.placements == 0
           ? 'Tap a bead to pick up its group.'
           : 'Tap a bead that isn’t home yet.';
     }
     final name = BeadPalette.colors[s.color].name;
     final what = '${s.size} $name ${s.size == 1 ? 'bead' : 'beads'}';
+    if (s.fromStorage) {
+      return controller.targets.isEmpty
+          ? '$what picked up from storage. No empty $name cells yet: tap '
+                'storage to put them back.'
+          : '$what picked up from storage. Tap a circled cell, or tap '
+                'storage to put them back.';
+    }
     if (_liftedAreStuck) {
       return puzzle.canExpand
           ? '$what picked up. Storage is full: tap a different bead, or '

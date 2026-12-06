@@ -85,9 +85,30 @@ class PlayController {
     return Moved(result, current);
   }
 
-  TapOutcome tapStorage() {
+  /// Storage tapped. [color] is the stored colour under the finger, if any.
+  /// Lifted board beads go to storage (rule 6). With auto-fill off, a tap
+  /// on a stored colour lifts those beads instead, and tapping storage
+  /// again puts them back down (or switches to the colour tapped).
+  TapOutcome tapStorage({int? color}) {
     final current = _selection;
-    if (current == null) return const Ignored(IgnoreReason.nothingLifted);
+    if (current != null && current.fromStorage) {
+      _selection = null;
+      final other = color == null || color == current.color
+          ? null
+          : puzzle.liftFromStorage(color);
+      if (other == null) return PutDown(current);
+      _selection = other;
+      return Lifted(other, putDown: current);
+    }
+    if (current == null) {
+      if (color == null || puzzle.autoSettle) {
+        return const Ignored(IgnoreReason.nothingLifted);
+      }
+      final lifted = puzzle.liftFromStorage(color);
+      if (lifted == null) return const Ignored(IgnoreReason.nothingThere);
+      _selection = lifted;
+      return Lifted(lifted);
+    }
     final result = puzzle.placeInStorage(current);
     if (result.isEmpty) return StorageFull(current);
     _selection = result.remaining;

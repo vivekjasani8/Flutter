@@ -6,7 +6,8 @@ import 'package:flutter/services.dart';
 import '../data/models/settings_data.dart';
 
 /// Sound effects (files in assets/audio/, made by tool/gen_sounds.dart).
-enum Sfx { lift, land, plink, tool, win, full, button }
+/// [done]: a colour has just been finished (the colour-done wave).
+enum Sfx { lift, land, plink, tool, win, full, button, done }
 
 enum Haptic { light, selection, medium }
 

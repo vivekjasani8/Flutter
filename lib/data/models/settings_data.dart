@@ -19,6 +19,7 @@ class SettingsData {
     this.notifications = true,
     this.colorBlind = false,
     this.theme = ThemeChoice.system,
+    this.autoFill = true,
   });
 
   factory SettingsData.fromJson(Map<String, Object?> json) => SettingsData(
@@ -28,6 +29,7 @@ class SettingsData {
     notifications: json['notifications'] != false,
     colorBlind: json['colorBlind'] == true,
     theme: ThemeChoice.parse(json['theme']),
+    autoFill: json['autoFill'] != false,
   );
 
   final bool music;
@@ -43,6 +45,10 @@ class SettingsData {
   /// Light or dark (follows the phone by default).
   final ThemeChoice theme;
 
+  /// Stored beads drop into their empty cells by themselves (rule 8; on by
+  /// default). Off, the player taps a colour in storage to place it.
+  final bool autoFill;
+
   SettingsData copyWith({
     bool? music,
     bool? sound,
@@ -50,6 +56,7 @@ class SettingsData {
     bool? notifications,
     bool? colorBlind,
     ThemeChoice? theme,
+    bool? autoFill,
   }) => SettingsData(
     music: music ?? this.music,
     sound: sound ?? this.sound,
@@ -57,6 +64,7 @@ class SettingsData {
     notifications: notifications ?? this.notifications,
     colorBlind: colorBlind ?? this.colorBlind,
     theme: theme ?? this.theme,
+    autoFill: autoFill ?? this.autoFill,
   );
 
   Map<String, Object?> toJson() => {
@@ -66,5 +74,6 @@ class SettingsData {
     'notifications': notifications,
     'colorBlind': colorBlind,
     'theme': theme.name,
+    'autoFill': autoFill,
   };
 }

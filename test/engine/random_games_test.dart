@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// storage sizes) with a random player, and checks after every action that:
 ///
 /// - no bead is created or destroyed and storage equals empty cells;
-/// - storage stays settled and sorted in colour blocks;
+/// - storage stays settled (with auto-fill on) and sorted in colour blocks;
 /// - the player is never stuck (some action always makes progress);
 /// - every game ends solved.
 void main() {
@@ -20,6 +20,18 @@ void main() {
     }
     // Make sure the games were real games, not trivial ones.
     expect(totalActions, greaterThan(games * 5));
+  });
+
+  // Auto-fill off: stored beads wait until the player lifts them from
+  // storage, and now and then auto-fill is switched on and off again.
+  test('3000 random games with auto-fill off keep every rule', () {
+    final rng = Xorshift32(20261206);
+    var fromStorage = 0;
+    for (var g = 0; g < 3000; g++) {
+      final p = _randomPuzzle(rng, seed: g + 1)..autoSettle = false;
+      _playRandomly(p, rng, game: g, onStoragePlace: () => fromStorage++);
+    }
+    expect(fromStorage, greaterThan(3000));
   });
 }
 
@@ -51,7 +63,13 @@ Puzzle _randomPuzzle(Xorshift32 rng, {required int seed}) {
   );
 }
 
-int _playRandomly(Puzzle p, Xorshift32 rng, {required int game}) {
+int _playRandomly(
+  Puzzle p,
+  Xorshift32 rng, {
+  required int game,
+  void Function()? onStoragePlace,
+}) {
+  final manual = !p.autoSettle;
   final limit = p.cellCount * 20 + 50;
   var actions = 0;
   void check(String after) {
@@ -76,11 +94,42 @@ int _playRandomly(Puzzle p, Xorshift32 rng, {required int game}) {
         }
       }
     }
-    // Never stuck: either a placement is possible or storage has room.
-    if (withTarget.isEmpty && p.storageFree == 0) {
+    // Never stuck: a placement is possible, storage has room, or (with
+    // auto-fill off) stored beads have a cell waiting.
+    final waiting = manual ? p.storageHint() : null;
+    if (withTarget.isEmpty && p.storageFree == 0 && waiting == null) {
       fail('Game $game is stuck: no targets and storage full');
     }
-    expect(p.hint(), isNotNull);
+    expect(p.hint() ?? waiting, isNotNull);
+
+    if (manual && rng.nextInt(100) < 2) {
+      // Auto-fill on for a moment: waiting beads drop in.
+      p
+        ..autoSettle = true
+        ..settleNow();
+      check('auto-fill on');
+      p.autoSettle = false;
+      continue;
+    }
+
+    if (waiting != null &&
+        (withTarget.isEmpty || p.storageFree == 0 || rng.nextBool())) {
+      // Lift a stored colour and place it (free: not a tap).
+      final taps = p.placements;
+      Selection? s = p.liftFromStorage(waiting.$1)!;
+      while (s != null && p.targetsFor(s.color).isNotEmpty) {
+        final targets = p.targetsFor(s.color);
+        final t = targets[rng.nextInt(targets.length)];
+        final r = p.placeAt(s, t.row, t.col);
+        expect(r.movedCount, greaterThan(0));
+        check('placing from storage');
+        onStoragePlace?.call();
+        s = r.remaining;
+        if (rng.nextBool()) break;
+      }
+      expect(p.placements, taps);
+      continue;
+    }
 
     // Now and then, use a tool.
     if (rng.nextInt(100) < 3) {

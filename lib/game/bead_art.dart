@@ -20,7 +20,8 @@ abstract final class BeadColors {
 }
 
 /// Pre-drawn beads (docs/PLAN.md → Rendering notes): every colour the
-/// level uses, raised and flat, side by side in one image ([atlas]). Beads
+/// level uses, flat, raised and shining (the colour-done wave), side by
+/// side in one image ([atlas]). Beads
 /// at rest are drawn from it all at once ([BeadBatch]); moving beads draw
 /// their own tile. Redrawn only when the bead size or colour-blind mode
 /// changes.
@@ -37,7 +38,7 @@ class BeadArt {
 
   final List<int> _colors;
 
-  /// Colour → its tile pair (flat, then raised) in the atlas.
+  /// Colour → its tiles (flat, raised, shining) in the atlas.
   late final Map<int, int> _tile = {for (final (i, c) in _colors.indexed) c: i};
   double _size = 0;
   bool _symbols = false;
@@ -64,14 +65,15 @@ class BeadArt {
   }
 
   TileAtlas get _tiles => _atlas ??= TileAtlas.draw(
-    count: _tile.length * 2,
+    count: _tile.length * 3,
     size: _size,
     pixelRatio: pixelRatio,
     paint: (canvas, i, rect) => paintBead(
       canvas,
       rect,
-      _colors[i ~/ 2],
-      raised: i.isOdd,
+      _colors[i ~/ 3],
+      raised: i % 3 == 1,
+      shine: i % 3 == 2,
       symbol: _symbols,
     ),
   );
@@ -80,9 +82,10 @@ class BeadArt {
   ui.Image get atlas => _tiles.image;
 
   /// Where the bead of [color] sits in [atlas]. [raised]: misplaced or
-  /// moving (darker bottom edge). Otherwise flat (home).
-  Rect source(int color, {required bool raised}) =>
-      _tiles.source(_tile[color]! * 2 + (raised ? 1 : 0));
+  /// moving (darker bottom edge). Otherwise flat (home). [shine]: a home
+  /// bead lit up by the colour-done wave.
+  Rect source(int color, {required bool raised, bool shine = false}) =>
+      _tiles.source(_tile[color]! * 3 + (shine ? 2 : (raised ? 1 : 0)));
 
   /// One bead of [color] by itself, at the drawn size (for tests).
   ui.Image image(int color, {required bool raised}) {
@@ -101,13 +104,15 @@ class BeadArt {
   }
 
   /// Draws one bead into [rect]: a rounded square with a white top
-  /// highlight; raised beads get a darker 3 px-style bottom edge. With
-  /// [symbol], the colour's colour-blind symbol sits in the middle.
+  /// highlight; raised beads get a darker 3 px-style bottom edge. A
+  /// [shine] bead is lit up (a flat bead washed with white). With [symbol],
+  /// the colour's colour-blind symbol sits in the middle.
   static void paintBead(
     Canvas canvas,
     Rect rect,
     int color, {
     required bool raised,
+    bool shine = false,
     bool symbol = false,
   }) {
     final s = rect.width;
@@ -123,7 +128,13 @@ class BeadArt {
       Rect.fromLTWH(rect.left, rect.top, s, s - edge),
       radius,
     );
-    canvas.drawRRect(body, Paint()..color = BeadColors.of(color));
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..color = shine
+            ? Color.lerp(BeadColors.of(color), const Color(0xFFFFFFFF), 0.45)!
+            : BeadColors.of(color),
+    );
     canvas.drawOval(
       Rect.fromLTWH(
         rect.left + s * 0.16,
@@ -131,7 +142,7 @@ class BeadArt {
         s * 0.36,
         s * 0.2,
       ),
-      Paint()..color = const Color(0x73FFFFFF),
+      Paint()..color = Color(shine ? 0xE6FFFFFF : 0x73FFFFFF),
     );
     // Hairline so pale beads (white, peach) still read on pale cells.
     canvas.drawRRect(

@@ -15,7 +15,7 @@ import '../../data/ads/ads.dart' show AdReward;
 import '../../data/models/player_data.dart';
 import '../../data/sync/online_sync.dart' show PendingCompletion;
 import '../../engine/engine.dart';
-import '../../game/bead_art.dart' show BeadColors;
+import '../../game/bead_art.dart' show BeadArt, BeadColors;
 import '../../game/bead_game.dart';
 import '../settings/settings_dialog.dart';
 import '../share/share_picture.dart';
@@ -54,6 +54,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   String? _message;
   Timer? _messageTimer;
 
+  /// The colour-done pill over the board: the colour just finished and how
+  /// many are left ([serial] restarts the pop-in for each new colour).
+  ({int color, int left, int serial})? _colorDone;
+  Timer? _colorDoneTimer;
+  int _colorDoneSerial = 0;
+
   /// The win, recorded the moment the picture is complete, before the win
   /// zoom: leaving or the app closing mid-celebration keeps it.
   Future<LevelReward>? _won;
@@ -87,6 +93,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   @override
   void dispose() {
     _messageTimer?.cancel();
+    _colorDoneTimer?.cancel();
     if (!_game.puzzle.isSolved) {
       _log('level_quit', {'taps': _game.puzzle.placements});
     }
@@ -107,6 +114,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     final repo = ref.read(playerRepositoryProvider);
     _freeUndoUsed = false;
     _won = null;
+    _colorDone = null;
     _timeBefore = saved == null ? Duration.zero : repo.loadElapsed(_level.id);
     _clock
       ..reset()
@@ -117,6 +125,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       feedback: ref.read(feedbackProvider),
       expandSlots: ref.read(configProvider).expandSlots,
       symbols: ref.read(settingsProvider).colorBlind,
+      autoFill: _autoFill(ref.read(settingsProvider).autoFill),
       // The hand follows the board, so it can pick up a resumed game too.
       tutorial: widget.index == 0 && !player.tutorialDone,
       events: GameEvents(
@@ -143,9 +152,26 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             ref.read(playerProvider.notifier).markTutorialDone(),
         onExpandRequested: () => unawaited(_offerExpand()),
         onStorageFull: () => unawaited(_offerExpand(full: true)),
+        onColorDone: _showColorDone,
       ),
     );
     _status = _game.statusText();
+  }
+
+  /// Auto-fill is always on unless the game offers the setting.
+  bool _autoFill(bool setting) =>
+      setting || !ref.read(configProvider).featureManualStorage;
+
+  /// Shows the colour-done pill for a moment.
+  void _showColorDone(int color, int left) {
+    if (!mounted) return;
+    _colorDoneTimer?.cancel();
+    setState(
+      () => _colorDone = (color: color, left: left, serial: ++_colorDoneSerial),
+    );
+    _colorDoneTimer = Timer(const Duration(milliseconds: 1700), () {
+      if (mounted) setState(() => _colorDone = null);
+    });
   }
 
   /// Offers Expand (30 more slots, once per level) for coins, or free for
@@ -418,6 +444,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       settingsProvider.select((s) => s.colorBlind),
       (_, on) => _game.symbols = on,
     );
+    // So can auto-fill: turned on, beads waiting in storage drop in.
+    ref.listen(
+      settingsProvider.select((s) => s.autoFill),
+      (_, on) => _game.autoFill = _autoFill(on),
+    );
     // The board follows the app's light or dark theme.
     _game.palette = context.colors;
     return Scaffold(
@@ -493,6 +524,42 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                         ),
                       ),
                     ),
+                    // A colour was just finished: which, and how many are
+                    // left.
+                    Positioned(
+                      top: 14,
+                      left: 64,
+                      right: 64,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 240),
+                            reverseDuration: const Duration(milliseconds: 300),
+                            transitionBuilder: (child, a) => FadeTransition(
+                              opacity: a,
+                              child: ScaleTransition(
+                                scale: Tween(begin: 0.8, end: 1.0).animate(
+                                  CurvedAnimation(
+                                    parent: a,
+                                    curve: Curves.easeOutBack,
+                                  ),
+                                ),
+                                child: child,
+                              ),
+                            ),
+                            child: switch (_colorDone) {
+                              null => const SizedBox.shrink(),
+                              final d => _ColorDonePill(
+                                key: ValueKey(d.serial),
+                                color: d.color,
+                                left: d.left,
+                                symbols: ref.watch(settingsProvider).colorBlind,
+                              ),
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -510,7 +577,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                     : 'Free',
                 onUndo: () => unawaited(_undo()),
                 onHint: () {
-                  if (_game.showHint() != null) _log('hint_used');
+                  if (_game.showHint()) _log('hint_used');
                 },
                 onTool: (t) => unawaited(_openTool(t)),
               ),
@@ -741,6 +808,87 @@ class _RoundAction extends StatelessWidget {
 
 /// Over the board's top-right corner while zoomed in: back to the whole
 /// picture (pinching out works too).
+/// "Red done! · 4 colours left", over the board for a moment.
+class _ColorDonePill extends StatelessWidget {
+  const _ColorDonePill({
+    super.key,
+    required this.color,
+    required this.left,
+    required this.symbols,
+  });
+
+  final int color;
+  final int left;
+  final bool symbols;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final name = BeadPalette.colors[color].name;
+    return FittedBox(
+      key: const Key('color-done'),
+      fit: BoxFit.scaleDown,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(7, 6, 14, 6),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: BeadColors.of(color), width: 2),
+          boxShadow: c.cardShadow,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 22,
+              child: CustomPaint(painter: _BeadIcon(color, symbols: symbols)),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${name[0].toUpperCase()}${name.substring(1)} done!',
+              style: TextStyle(
+                color: c.ink,
+                fontSize: AppText.body,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              left == 1 ? '1 colour left' : '$left colours left',
+              style: TextStyle(
+                color: c.inkSoft,
+                fontSize: AppText.label,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One bead, drawn like the beads on the board.
+class _BeadIcon extends CustomPainter {
+  const _BeadIcon(this.color, {required this.symbols});
+
+  final int color;
+  final bool symbols;
+
+  @override
+  void paint(Canvas canvas, Size size) => BeadArt.paintBead(
+    canvas,
+    Offset.zero & size,
+    color,
+    raised: false,
+    symbol: symbols,
+  );
+
+  @override
+  bool shouldRepaint(_BeadIcon old) =>
+      old.color != color || old.symbols != symbols;
+}
+
 class _ZoomOutButton extends StatelessWidget {
   const _ZoomOutButton({required this.visible, required this.onTap});
 

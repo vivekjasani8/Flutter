@@ -10,7 +10,7 @@ import 'account_section.dart';
 import 'ads_section.dart';
 
 /// Settings: music, sound, vibration, light or dark, colour-blind mode,
-/// notifications,
+/// auto-fill from storage, notifications,
 /// Remove ads and Restore purchases, the account (Google or Apple sign-in,
 /// or deleting it) and the privacy policy (both stores want it reachable
 /// from inside the app). In a level it also offers "Restart level"
@@ -93,6 +93,16 @@ class SettingsDialog extends ConsumerWidget {
             (v) => n.update((s) => s.copyWith(colorBlind: v)),
             note: 'A symbol on each bead colour.',
           ),
+          if (ref.watch(configProvider).featureManualStorage)
+            toggle(
+              'Auto-fill from storage',
+              Icons.move_down_rounded,
+              s.autoFill,
+              (v) => n.update((s) => s.copyWith(autoFill: v)),
+              note: s.autoFill
+                  ? 'Stored beads fly into their empty cells by themselves.'
+                  : 'Tap a colour in storage, then a circled cell.',
+            ),
           toggle(
             'Notifications',
             Icons.notifications_rounded,

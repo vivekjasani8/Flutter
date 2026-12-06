@@ -391,6 +391,12 @@ abstract final class Motion {
   /// the picture from the centre to the far corners.
   static const double popSeconds = 0.36;
   static const double rippleSeconds = 0.6;
+
+  /// A finished colour: its beads bump and light up in a wave from where
+  /// the last one landed, [waveStep] seconds per cell, crossing the board
+  /// in at most [waveSeconds].
+  static const double waveStep = 0.035;
+  static const double waveSeconds = 0.4;
 }
 
 /// Widths for small phones and tablets (docs/PLAN.md → Phase 7).

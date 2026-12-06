@@ -336,6 +336,25 @@ void main() {
     await settle(tester);
     expect(board.palette, AppPalette.light, reason: 'the test phone is light');
 
+    // Auto-fill from storage: on by default; off is saved and reaches the
+    // open level, and back on again.
+    expect(board.autoFill, isTrue);
+    await tester.ensureVisible(find.text('Auto-fill from storage'));
+    await tester.tap(find.text('Auto-fill from storage'));
+    await settle(tester);
+    expect(
+      (jsonDecode(store.data['settings']!) as Map<String, Object?>)['autoFill'],
+      isFalse,
+    );
+    expect(board.autoFill, isFalse);
+    expect(
+      find.text('Tap a colour in storage, then a circled cell.'),
+      findsOne,
+    );
+    await tester.tap(find.text('Auto-fill from storage'));
+    await settle(tester);
+    expect(board.autoFill, isTrue);
+
     // Music off: it stops at once and stays off.
     await tester.ensureVisible(find.text('Music'));
     await tester.tap(find.text('Music'));
@@ -347,6 +366,16 @@ void main() {
     );
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
+
+    // A finished colour shows a pill over the board for a moment.
+    board.events.onColorDone!(BeadPalette.indexOf('R'), 3);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('color-done')), findsOneWidget);
+    expect(find.text('Red done!'), findsOneWidget);
+    expect(find.text('3 colours left'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('color-done')), findsNothing);
   });
 
   testWidgets('Daily tab: calendar, chests, and today\'s puzzle', (

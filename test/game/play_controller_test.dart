@@ -1,3 +1,4 @@
+import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/game/play_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,5 +57,42 @@ void main() {
     c.tapCell(1, 0);
     expect(c.tapStorage(), isA<StorageFull>());
     expect(c.selection!.size, 9);
+  });
+
+  group('auto-fill off', () {
+    test('a stored colour lifts; tapped again it goes back down', () {
+      final p = board(['RRB', 'RRB'], ['BR_', 'RR_'], storage: 'RB')
+        ..autoSettle = false;
+      final c = PlayController(p);
+      expect(c.tapStorage(), isA<Ignored>(), reason: 'no colour under it');
+
+      expect(c.tapStorage(color: k('B')), isA<Lifted>());
+      expect(c.selection!.fromStorage, isTrue);
+      expect(c.targets, const [CellPos(0, 2), CellPos(1, 2)]);
+
+      // Another stored colour: switch to it.
+      final switched = c.tapStorage(color: k('R')) as Lifted;
+      expect(switched.putDown!.color, k('B'));
+      expect(c.selection!.color, k('R'));
+
+      // The same colour again: back down.
+      expect(c.tapStorage(color: k('R')), isA<PutDown>());
+      expect(c.selection, isNull);
+
+      // A bead on the board while stored beads are lifted: switch to it.
+      c.tapStorage(color: k('B'));
+      final onBoard = c.tapCell(0, 0) as Lifted;
+      expect(onBoard.putDown!.fromStorage, isTrue);
+      expect(c.selection!.fromStorage, isFalse);
+
+      // Board beads lifted: a tap on storage stores them (rule 6).
+      expect(c.tapStorage(color: k('B')), isA<Moved>());
+    });
+
+    test('auto-fill on: tapping a stored colour does nothing', () {
+      final c = PlayController(example());
+      expect(c.tapStorage(color: k('Y')), isA<Ignored>());
+      expect(c.selection, isNull);
+    });
   });
 }

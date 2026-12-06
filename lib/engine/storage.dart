@@ -47,6 +47,12 @@ class Storage {
     return i < 0 ? null : _beads.removeAt(i);
   }
 
+  /// Removes [beadId] (a bead lifted from storage and placed). Its colour
+  /// block closes up, so storage stays sorted.
+  void remove(int beadId) {
+    if (!_beads.remove(beadId)) throw StateError('Bead $beadId not stored');
+  }
+
   /// Adds [extra] slots (the Expand purchase).
   void grow(int extra) {
     if (extra < 1) throw ArgumentError.value(extra, 'extra');

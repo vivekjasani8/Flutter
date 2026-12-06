@@ -177,6 +177,12 @@ class Puzzle {
   int _placements;
   int _toolsUsed;
 
+  /// Rule 8 on (the default) or off. Off (Settings → Auto-fill from
+  /// storage), stored beads wait until the player lifts them
+  /// ([liftFromStorage]) and places them. Not saved: the game sets it from
+  /// the player's setting; [settleNow] catches up when it is turned on.
+  bool autoSettle = true;
+
   void _indexAndValidate() {
     final n = rows * cols;
     if (rows < 1 || cols < 1) throw const FormatException('Empty board');
@@ -289,6 +295,23 @@ class Puzzle {
 
   bool get isSolved => lockedCount == cellCount;
 
+  /// The picture's colours, in palette order.
+  late final List<int> colors = [
+    for (final t in {..._target}..remove(-1)) t,
+  ]..sort();
+
+  /// True when every cell of [color] holds its own bead: the colour is
+  /// done and its beads never move again.
+  bool isColorDone(int color) {
+    for (var i = 0; i < _target.length; i++) {
+      if (_target[i] == color && !_lockedAt(i)) return false;
+    }
+    return true;
+  }
+
+  /// Colours still to finish.
+  int get colorsLeft => colors.where((c) => !isColorDone(c)).length;
+
   List<int> get storageBeads => _storage.beads;
   int get storageCapacity => _storage.capacity;
   int get storageFree => _storage.free;
@@ -317,6 +340,20 @@ class Puzzle {
     );
   }
 
+  /// Auto-fill off: lifts every stored bead of [color], in storage order.
+  /// Null when storage has none. Placing them works like any lifted group
+  /// (rules 3 and 4), but doesn't count as a tap: with auto-fill on they
+  /// would have dropped in for free.
+  Selection? liftFromStorage(int color) {
+    final ids = [
+      for (final id in _storage.beads)
+        if (_beadColor[id] == color) id,
+    ];
+    return ids.isEmpty
+        ? null
+        : Selection(color: color, beadIds: ids, tapped: null);
+  }
+
   /// Cells of the 8-connected group of unlocked [color] beads around [start].
   List<int> _floodBeads(int start, int color) {
     final seen = <int>{start};
@@ -336,14 +373,18 @@ class Puzzle {
     return queue;
   }
 
-  /// True while every bead in [s] is still on the board, unlocked, unmoved
-  /// in colour. A selection goes stale after a tool runs; drop it then.
+  /// True while every bead in [s] is still where it was lifted from (on the
+  /// board and unlocked, or in storage) and of its colour. A selection goes
+  /// stale after a tool runs; drop it then.
   bool isSelectionValid(Selection s) =>
       s.beadIds.isNotEmpty &&
       s.beadIds.every((id) {
         if (id < 0 || id >= _beadColor.length) return false;
+        if (_beadColor[id] != s.color) return false;
         final cell = _beadCell[id];
-        return cell >= 0 && _beadColor[id] == s.color && !_lockedAt(cell);
+        return s.fromStorage
+            ? cell == _inStorage
+            : cell >= 0 && !_lockedAt(cell);
       });
 
   /// Empty cells that want [color]: the circled targets.
@@ -405,14 +446,25 @@ class Puzzle {
       final id = s.beadIds[k];
       final from = _beadCell[id];
       final to = region[k];
-      _cellBead[from] = -1;
+      if (from == _inStorage) {
+        _storage.remove(id);
+      } else {
+        _cellBead[from] = -1;
+      }
       _cellBead[to] = id;
       _beadCell[id] = to;
       moves.add(
-        Move(beadId: id, color: s.color, from: _pos(from), to: _pos(to)),
+        Move(
+          beadId: id,
+          color: s.color,
+          from: from == _inStorage ? null : _pos(from),
+          to: _pos(to),
+        ),
       );
     }
-    _placements++;
+    // Stored beads would have dropped in for free with auto-fill on, so
+    // placing them by hand is not a tap.
+    if (!s.fromStorage) _placements++;
     return _finish(MoveKind.place, moves, _rest(s, n));
   }
 
@@ -422,6 +474,7 @@ class Puzzle {
     if (!isSelectionValid(s)) {
       throw StateError('Selection is stale; lift the group again');
     }
+    if (s.fromStorage) throw ArgumentError('These beads are already stored');
     final n = _storage.free < s.size ? _storage.free : s.size;
     if (n <= 0) return MoveResult(remaining: s);
     final moves = <Move>[];
@@ -443,7 +496,7 @@ class Puzzle {
     return Selection(
       color: s.color,
       beadIds: rest,
-      tapped: cellOfBead(rest.first)!,
+      tapped: s.fromStorage ? null : cellOfBead(rest.first)!,
     );
   }
 
@@ -451,11 +504,42 @@ class Puzzle {
     final batches = <MoveBatch>[
       if (moves.isNotEmpty) MoveBatch(kind, moves, _storage.beads),
     ];
-    final settled = _settle();
+    final settled = autoSettle ? _settle() : const <Move>[];
     if (settled.isNotEmpty) {
       batches.add(MoveBatch(MoveKind.settle, settled, _storage.beads));
     }
     return MoveResult(batches: batches, remaining: remaining);
+  }
+
+  /// Auto-fill turned on mid-game: every stored bead with an empty cell
+  /// waiting drops in now (rule 8). Empty when nothing fits.
+  MoveResult settleNow() {
+    final settled = _settle();
+    return MoveResult(
+      batches: [
+        if (settled.isNotEmpty)
+          MoveBatch(MoveKind.settle, settled, _storage.beads),
+      ],
+    );
+  }
+
+  /// Auto-fill off: a stored colour that has empty cells waiting, and the
+  /// cell to tap (the start of its largest empty region). Placing those
+  /// beads is always right. Null when no stored bead fits anywhere yet.
+  (int color, CellPos anchor)? storageHint() {
+    for (final id in _storage.beads) {
+      final color = _beadColor[id];
+      List<int>? best;
+      final seen = <int>{};
+      for (var i = 0; i < _target.length; i++) {
+        if (!_openTarget(i, color) || seen.contains(i)) continue;
+        final region = _region(i, color);
+        seen.addAll(region);
+        if (best == null || region.length > best.length) best = region;
+      }
+      if (best != null) return (color, _pos(best.first));
+    }
+    return null;
   }
 
   /// Rule 8: every empty cell takes a stored bead of its colour, if any.
@@ -717,7 +801,7 @@ class Puzzle {
   };
 
   /// An independent copy (for undo and for trying moves out).
-  Puzzle copy() => Puzzle.fromJson(toJson());
+  Puzzle copy() => Puzzle.fromJson(toJson())..autoSettle = autoSettle;
 
   /// Undo: puts the beads back where they were in [snapshot], an earlier
   /// [copy] of this same game. Bead ids, and so the view's sprites, stay
@@ -774,7 +858,8 @@ class Puzzle {
     }
     for (var i = 0; i < _target.length; i++) {
       if (_target[i] < 0 && _cellBead[i] >= 0) problems.add('bead off board');
-      if (_target[i] >= 0 &&
+      if (autoSettle &&
+          _target[i] >= 0 &&
           _cellBead[i] < 0 &&
           _storage.containsColor(_target[i])) {
         problems.add('stored bead fits empty cell ${_pos(i)} (not settled)');

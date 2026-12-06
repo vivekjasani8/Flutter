@@ -13,7 +13,7 @@ class GameConfig {
     this.startingToolCount = 3,
     this.traySizeDefault = 30,
     this.expandSlots = 30,
-    this.featureManualStorage = false,
+    this.featureManualStorage = true,
     this.featureAds = true,
     this.interstitialFromLevel = 10,
     this.interstitialEveryLevels = 3,
@@ -55,6 +55,9 @@ class GameConfig {
   final int startingToolCount;
   final int traySizeDefault;
   final int expandSlots;
+
+  /// Offers Settings → Auto-fill from storage, so a player can move stored
+  /// beads by hand. Off, auto-fill is always on.
   final bool featureManualStorage;
 
   /// Ads on or off (docs/ADS_SETUP.md). Off, the game offers no rewarded
