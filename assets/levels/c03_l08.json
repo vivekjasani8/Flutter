@@ -1,0 +1,39 @@
+{
+  "id": "c03_l08",
+  "name": "Beach Umbrella",
+  "chapter": 3,
+  "w": 16,
+  "h": 14,
+  "palette": [
+    "C",
+    "Y",
+    "R",
+    "W",
+    "T",
+    "B",
+    "S"
+  ],
+  "rows": [
+    "CYYCCCCCCCCCCCCC",
+    "YYYYCCCCCCCCCCCC",
+    "CYYCRRWWWWWRRCCC",
+    "CCCRRRRWWWRRRRCC",
+    "CCRRRRRRWRRRRRRC",
+    "CCRRRRRRWRRRRRRC",
+    "CCCCCCCCTCCCCCCC",
+    "BBBBBBBBTBBBBBBB",
+    "BBBBBBBBTBBBBBBB",
+    "BBBBBBBBTBBBBBBB",
+    "SSSSSSSSTSSSSSSS",
+    "SSSSSSSSTSSSSSSS",
+    "SSSSSSSSTSSSSSSS",
+    "SSSSSSSSSSSSSSSS"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 107
+  },
+  "seed": 3708
+}

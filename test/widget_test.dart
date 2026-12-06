@@ -5,6 +5,7 @@ import 'package:bead_bloom/app/app.dart';
 import 'package:bead_bloom/app/providers.dart';
 import 'package:bead_bloom/core/analytics.dart';
 import 'package:bead_bloom/core/feedback.dart';
+import 'package:bead_bloom/core/meta/meta_rules.dart' show chapterName;
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/data/sync/reminder_sync.dart';
@@ -319,8 +320,10 @@ void main() {
     final store = returningPlayer(coins: 100, stars: all, checkedInToday: true);
     await pumpApp(tester, store);
 
-    // Every picture done: First Puzzle and Bead Fan can be claimed.
-    expect(find.text('Chapter 2 · Fruit Garden'), findsOneWidget);
+    // Every picture done: the Journey shows the last chapter, and First
+    // Puzzle and Bead Fan can be claimed.
+    final last = all.length ~/ 10;
+    expect(find.text('Chapter $last · ${chapterName(last)}'), findsOneWidget);
     await tester.tap(find.byKey(const Key('tab-Trophies')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('claim-firstPuzzle')));

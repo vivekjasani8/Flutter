@@ -1,0 +1,37 @@
+{
+  "id": "c03_l06",
+  "name": "Whale",
+  "chapter": 3,
+  "w": 18,
+  "h": 14,
+  "palette": [
+    "C",
+    "Y",
+    "W",
+    "N",
+    "B"
+  ],
+  "rows": [
+    "CCCCCCCCCCCCCCYYYC",
+    "CCCCCWWWCCCCCCYYYC",
+    "CCCCWCWCWCCCCCYYYC",
+    "CCCCCCWCCCCCCCCCCC",
+    "CCCCCCWCCCCCCCCCCC",
+    "CCCCCNNNNNNCCCCNNC",
+    "CCCNNNNNNNNNNCNNNC",
+    "BBNNWNNNNNNNNNNNBB",
+    "BNNNNNNNNNNNNNNBBB",
+    "WWNNNNNNNNNNNNBBWW",
+    "BBBWWWWWWWWWWBBBBB",
+    "BBBBBNWWWWNBBBBBBB",
+    "BBWBBBWBBBWBBBWBBB",
+    "BBBBBBBBBBBBBBBBBB"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 97
+  },
+  "seed": 3913
+}

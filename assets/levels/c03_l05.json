@@ -1,0 +1,38 @@
+{
+  "id": "c03_l05",
+  "name": "Crab",
+  "chapter": 3,
+  "w": 16,
+  "h": 14,
+  "palette": [
+    "B",
+    "W",
+    "R",
+    "S",
+    "K",
+    "O"
+  ],
+  "rows": [
+    "BBBBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBBBB",
+    "WWWWWWWWWWWWWWWW",
+    "WRSRSSKWWKSWRRSS",
+    "SRSRSSWSSWSSRRSS",
+    "SRRRSSRSSRSSRRRS",
+    "SSRRRRRRRRRRRRSS",
+    "SSSRRRORRRORRSSS",
+    "SSSRRRKRRKRRRSSS",
+    "SSSRRRRKKRRRRSSS",
+    "SRRRRRRRORRRRRRS",
+    "SRRRRSSSSSSRRRRS",
+    "SRRSSSSSSSSSSRRS"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 94
+  },
+  "seed": 3511
+}

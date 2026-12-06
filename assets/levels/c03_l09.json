@@ -1,0 +1,37 @@
+{
+  "id": "c03_l09",
+  "name": "Little Fish",
+  "chapter": 3,
+  "w": 16,
+  "h": 12,
+  "palette": [
+    "B",
+    "W",
+    "Y",
+    "O",
+    "N",
+    "G",
+    "S"
+  ],
+  "rows": [
+    "BBBWBBBBBBBBBWBB",
+    "BWBBBBYYBBBBBBBB",
+    "BBBBBYYYYBBBBBBB",
+    "BBWOWOOOOWOBBOBB",
+    "BBOOWOOOOWOOOOBB",
+    "BBONWOOOOWOOOOGB",
+    "NGOOWOOOOWOOOOGN",
+    "NGNOWOOOOWONNOGN",
+    "NGNNWOOOOWNNNGNN",
+    "NGNNNNNNNNNNNGGN",
+    "SGSSSSSSSSSSSSGS",
+    "SGSSSSSSSSSSSSGS"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 11,
+    "traySize": 30,
+    "parTaps": 112
+  },
+  "seed": 3404
+}

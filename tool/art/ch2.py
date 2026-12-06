@@ -1,24 +1,15 @@
 """Chapter 2 – Fruit Garden (levels 11-20).
 
-    python tool/art/ch2.py                 # print the pictures
-    python tool/art/ch2.py assets/levels   # write c02_l01..c02_l10.json
+    python tool/art/ch2.py                      # print the pictures
+    python tool/art/ch2.py assets/levels        # write c02_l01..c02_l10.json
+    python tool/art/ch2.py --sheet preview.png  # a picture of all ten
 
 After writing, run `dart run tool/validate_levels.dart --write-par`.
 """
-import sys
+from art import Canvas, Chapter
 
-from art import Canvas, save
-
-OUT = sys.argv[1] if len(sys.argv) > 1 else None
-levels = []
-
-
-def level(n, name, seed, chunk=(4, 12)):
-    def wrap(fn):
-        levels.append((n, name, seed, chunk, fn()))
-        return fn
-
-    return wrap
+chapter = Chapter(2)
+level = chapter.level
 
 
 @level(7, "Strawberry", 2101)
@@ -169,7 +160,4 @@ def _():
     return c
 
 
-for n, name, seed, chunk, canvas in sorted(levels):
-    canvas.show(f"L{10 + n} {name}")
-    if OUT:
-        save(canvas, f"c02_l{n:02d}", name, 2, seed, chunk, OUT)
+chapter.run()

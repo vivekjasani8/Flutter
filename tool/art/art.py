@@ -6,9 +6,18 @@ cell's centre (x + 0.5, y + 0.5). '.' is no cell.
 import json
 import math
 import os
+import struct
 import sys
+import zlib
 
-PALETTE = set("KWERoOYSTGDCBNPM") - {"o"}
+# The bead palette (lib/engine/palette.dart), for preview sheets.
+RGB = {
+    "K": 0x2B2B2E, "W": 0xF4F1EA, "E": 0x9AA0A6, "R": 0xE0443E,
+    "O": 0xF28C28, "Y": 0xF6C443, "S": 0xF5C79F, "T": 0x8D5524,
+    "G": 0x5DBB4C, "D": 0x2E7D32, "C": 0x5EC8F2, "B": 0x2F6FDB,
+    "N": 0x1F2A6B, "P": 0x8E4FC2, "M": 0xEC6FAE,
+}
+PALETTE = set(RGB)
 
 
 class Canvas:
@@ -132,3 +141,72 @@ def save(canvas, level_id, name, chapter, seed, chunk, out_dir):
     path = os.path.join(out_dir, f"{level_id}.json")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(data, indent=2) + "\n")
+
+
+def write_sheet(canvases, path, scale=10, per_row=5, gap=8):
+    """A PNG of the pictures side by side, one square per cell."""
+    side = max(max(c.w, c.h) for c in canvases) * scale
+    rows = (len(canvases) + per_row - 1) // per_row
+    width = per_row * (side + gap) + gap
+    height = rows * (side + gap) + gap
+    img = [bytearray([255] * (width * 3)) for _ in range(height)]
+    for k, c in enumerate(canvases):
+        ox = gap + (k % per_row) * (side + gap)
+        oy = gap + (k // per_row) * (side + gap)
+        for y in range(c.h):
+            for x in range(c.w):
+                if c.px[y][x] == ".":
+                    continue
+                rgb = RGB[c.px[y][x]].to_bytes(3, "big")
+                for yy in range(scale - 1):
+                    row = img[oy + y * scale + yy]
+                    start = (ox + x * scale) * 3
+                    row[start:start + (scale - 1) * 3] = rgb * (scale - 1)
+    raw = b"".join(bytes([0]) + bytes(r) for r in img)  # filter 0 per row
+
+    def chunk(tag, data):
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    with open(path, "wb") as f:
+        f.write(bytes([137, 80, 78, 71, 13, 10, 26, 10]))  # PNG signature
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
+        f.write(chunk(b"IDAT", zlib.compress(raw, 9)))
+        f.write(chunk(b"IEND", b""))
+
+
+class Chapter:
+    """A chapter's pictures, added with the @chapter.level decorator.
+
+    run() prints them; with an output folder it writes the level files
+    (cNN_lMM.json), and with --sheet file.png a preview of all of them.
+    """
+
+    def __init__(self, number):
+        self.number = number
+        self.levels = []
+
+    def level(self, n, name, seed, chunk=(4, 12)):
+        def wrap(draw):
+            self.levels.append((n, name, seed, chunk, draw()))
+            return draw
+
+        return wrap
+
+    def run(self, argv=None):
+        args = list(sys.argv[1:] if argv is None else argv)
+        sheet = None
+        if "--sheet" in args:
+            i = args.index("--sheet")
+            sheet = args[i + 1]
+            del args[i:i + 2]
+        out = args[0] if args else None
+        levels = sorted(self.levels, key=lambda t: t[0])
+        first = (self.number - 1) * 10
+        for n, name, seed, chunk, canvas in levels:
+            canvas.show(f"L{first + n} {name}")
+            if out:
+                save(canvas, f"c{self.number:02d}_l{n:02d}", name, self.number,
+                     seed, chunk, out)
+        if sheet:
+            write_sheet([t[4] for t in levels], sheet)

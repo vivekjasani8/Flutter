@@ -132,6 +132,9 @@ void main() {
     expect(chapters.map((c) => c.first).take(2), [0, 10]);
     expect(chapters.first.name, 'First Blooms');
     expect(chapters[1].name, 'Fruit Garden');
+    for (final ch in chapters) {
+      expect(ch.levels.map((l) => l.chapter), everyElement(ch.number));
+    }
     final first = chapters.first;
     final n = c.read(playerProvider.notifier);
     expect(n.claimChapterGift(first), isNull);

@@ -1,0 +1,38 @@
+{
+  "id": "c03_l02",
+  "name": "Seashell",
+  "chapter": 3,
+  "w": 14,
+  "h": 14,
+  "palette": [
+    "B",
+    "W",
+    "S",
+    "O",
+    "Y",
+    "M"
+  ],
+  "rows": [
+    "BBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBB",
+    "WWWWWWWWWWWWWW",
+    "WWWWSSSWWWWSSS",
+    "SSSSSSSSSSSSSS",
+    "SSSSSOOYYSSSSS",
+    "SSSYOOOYYYOSSS",
+    "SYYYOOOYYYOOOS",
+    "SYYYYOOYYOOOOS",
+    "SOYYYOOYYOOOYS",
+    "SMMOYYOYOOYSSS",
+    "SMWMSOOOOOSSMS",
+    "SMMSSOOOOOSMMS",
+    "SSSSSSSSSSSSSS"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 88
+  },
+  "seed": 3606
+}

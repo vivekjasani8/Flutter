@@ -1,0 +1,44 @@
+{
+  "id": "c03_l10",
+  "name": "Sandcastle",
+  "chapter": 3,
+  "w": 18,
+  "h": 18,
+  "palette": [
+    "C",
+    "T",
+    "R",
+    "W",
+    "Y",
+    "B",
+    "S",
+    "M"
+  ],
+  "rows": [
+    "CCCCCCCCCCTRRRCCCC",
+    "CCWWWCCCCCTRRRCCCC",
+    "CWWWWWCCCCTCCCCCCC",
+    "CCCCCCCYCYCCCCCCCC",
+    "CCYCYCCYYYYCYCYCCC",
+    "CCYYYYCYYYYCYYYYCC",
+    "CCYYYYCYTYYCYYYYCC",
+    "BBYYYYBYYYYBYYYYBB",
+    "BBYTTYBYYYYBYTTYBB",
+    "BBYYYYYYYYYYYYYYBB",
+    "WWYYYYYYYYYYYYYYWW",
+    "WWYYYYYYYYYYYYYYWW",
+    "SSYYYYYYTTYYYYYYSS",
+    "SSYYYYYYTTYYYYRRRR",
+    "SSYYYYYYTTYYYYRRRR",
+    "SSYYYYYYTTYYYYYRRS",
+    "SMSSSSSSSSSSSSSRRS",
+    "SSMSSSMSSSSSMSSSSS"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 11,
+    "traySize": 30,
+    "parTaps": 118
+  },
+  "seed": 4010
+}
