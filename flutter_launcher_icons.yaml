@@ -1,0 +1,19 @@
+# App icons for Android and iOS, from the sources tool/gen_icon.dart draws:
+#   flutter test tool/gen_icon.dart
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  image_path: "assets/icon/icon.png"
+  min_sdk_android: 26
+  # Adaptive icon (Android 8+): the launcher masks it (circle, squircle...).
+  adaptive_icon_background: "assets/icon/background.png"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  # The foreground already keeps to the safe zone (tool/gen_icon.dart).
+  adaptive_icon_foreground_inset: 0
+  # Themed icons (Android 13+): the system tints this one-colour layer.
+  adaptive_icon_monochrome: "assets/icon/monochrome.png"
+  ios: true
+  remove_alpha_ios: true
+# The tool also rewrites ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS
+# in ios/Runner.xcodeproj/project.pbxproj to "AppIcon" (a bug); undo that with
+#   git checkout ios/Runner.xcodeproj/project.pbxproj

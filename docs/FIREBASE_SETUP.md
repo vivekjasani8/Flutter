@@ -206,13 +206,69 @@ phone erases its own save and starts over as a new guest.
   deployed (Blaze). Like the others, it can be checked locally:
   `firebase emulators:exec --only auth,functions,firestore --project demo-beadbloom "<script>"`.
 - **Google Play (you):** the data safety form also asks for a **web link**
-  where people can request deletion without the app. A short section on the
-  privacy policy page is enough: what is deleted, and an email address to
-  write to with the player ID (Settings could show it later if needed).
+  where people can request deletion without the app: `site/delete-account.html`
+  (section 8).
 - **Apple (on a Mac):** for players who linked Sign in with Apple, deleting
   asks them to sign in with Apple once more, then revokes the app's Apple
   token (an App Store rule). Try it on an iPhone once Apple sign-in is set
   up.
+
+## 8. The website: privacy policy and account deletion
+
+Drafted Dec 6, 2026 in `site/`, served by Firebase Hosting (free, no Blaze
+needed): `/privacy`, `/delete-account` and a small home page. Both stores
+need the privacy policy's address; Google Play's data safety form also
+needs the deletion page's.
+
+**Before publishing (you):**
+
+1. Fill in the yellow placeholders in `site/*.html`: `DEVELOPER_NAME` (as
+   on the store listing), `SUPPORT_EMAIL`, `EFFECTIVE_DATE`, and
+   `ANALYTICS_MONTHS` (set Analytics → Admin → Data collection and
+   modification → Data retention first, to 2 or 14 months). Check nothing is
+   left: `Select-String -Path site\*.html -Pattern 'DEVELOPER_NAME|SUPPORT_EMAIL|EFFECTIVE_DATE|ANALYTICS_MONTHS'`.
+2. Decide the two `CHECK` notes in `privacy.html`: the target age (it must
+   match Play Console and App Store Connect; under-13s bring Google Play's
+   Families policy), and, if the game is offered in the EU or UK, whether
+   Analytics needs a consent prompt there. The text is a plain-language
+   draft, not legal advice: have it checked if you can.
+3. Preview: `firebase emulators:start --only hosting --project demo-beadbloom`,
+   then http://localhost:5000/privacy.
+4. Publish: `firebase deploy --only hosting --project prod`. The pages are
+   then at https://beadbloom-prod.web.app/privacy and
+   https://beadbloom-prod.web.app/delete-account. Enter them in Play Console
+   (App content → Privacy policy; Data safety → Data deletion) and App
+   Store Connect (App Privacy → Privacy Policy URL).
+
+**Keep it true.** The policy describes what the app does now. Ads, purchases,
+a new SDK, or a name players choose themselves mean updating the policy and
+the store forms before that release.
+
+**Advertising ID:** the game shows AdMob ads (docs/ADS_SETUP.md), so the
+Android app has the `AD_ID` permission and AdMob uses the ID. Analytics'
+own ad ID collection stays off (`AndroidManifest.xml`). In Play Console →
+App content → Advertising ID, answer **Yes**, for advertising and fraud
+prevention.
+
+**Data safety form:** the data the policy lists: email address (only if
+Google or Apple is connected; optional; account management), app
+interactions (analytics, level completions for the rankings), crash logs and
+diagnostics, and device or other IDs (player ID, Firebase installation ID,
+Analytics app instance ID). Encrypted in transit: yes. Deletion: yes, in the
+app and by request. Firebase processes data for us; AdMob's data is shared
+for advertising, and purchases add purchase history (docs/ADS_SETUP.md → 5). Check each Firebase SDK against Google's
+[Play data disclosure](https://firebase.google.com/docs/android/play-data-disclosure)
+page while filling it in.
+
+**In the app:** Settings → **Privacy policy** opens
+https://beadbloom-prod.web.app/privacy in a browser tab inside the app
+(`AppLinks.privacy` in `lib/core/links.dart`; Apple requires a link in the
+app). It shows "Site Not Found" until the pages are published, so publish
+before the first store build.
+
+**Still missing:** a way to act on emailed deletion requests (find the user
+under Authentication by email, then delete their data the way the
+`deleteAccount` Function does).
 
 ## Later, for the security-rules tests
 

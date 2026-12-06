@@ -6,12 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/analytics.dart';
 import '../core/economy.dart';
 import '../core/feedback.dart';
+import '../core/links.dart';
 import '../core/meta/meta_rules.dart';
 import '../core/music.dart';
 import '../data/account/account_service.dart';
+import '../data/ads/ad_service.dart';
+import '../data/ads/ads.dart';
 import '../data/local/key_value_store.dart';
 import '../data/models/player_data.dart';
 import '../data/models/settings_data.dart';
+import '../data/purchases/purchase_service.dart';
 import '../data/remote/leaderboard_repository.dart';
 import '../data/repositories/player_repository.dart';
 import '../data/sync/online_sync.dart';
@@ -241,6 +245,9 @@ class PlayerNotifier extends Notifier<PlayerData> {
     return trophy.coins;
   }
 
+  /// Gives one free [tool] (a rewarded ad).
+  void giveTool(ToolType tool) => _set(state.withReward(Reward(0, {tool: 1})));
+
   /// Uses up one [tool]. False if the player has none.
   bool useTool(ToolType tool) {
     final owned = state.tools[tool] ?? 0;
@@ -458,6 +465,9 @@ final leaderboardRepoProvider = Provider<LeaderboardRepository?>((ref) => null);
 /// Analytics events. Logs nothing until main() provides Firebase Analytics.
 final analyticsProvider = Provider<GameAnalytics>((ref) => const NoAnalytics());
 
+/// Opens web pages (the privacy policy). Tests record them instead.
+final linkOpenerProvider = Provider<LinkOpener>((ref) => openInBrowser);
+
 /// Push notifications. Null when Firebase isn't running; main() overrides.
 final pushServiceProvider = Provider<PushService?>((ref) => null);
 
@@ -491,6 +501,92 @@ final reminderSyncProvider = Provider<ReminderSync?>((ref) {
   }, fireImmediately: true);
   ref.onDispose(sync.dispose);
   return sync;
+});
+
+/// The phone's ad network (AdMob). Null in tests, on the web preview and
+/// on desktops; main() overrides.
+final adServiceProvider = Provider<AdService?>((ref) => null);
+
+/// Google Play or the App Store. Null in tests, on the web preview and on
+/// desktops; main() overrides.
+final purchaseServiceProvider = Provider<PurchaseService?>((ref) => null);
+
+/// Products this player owns (Remove Ads). Saved on the phone, so it holds
+/// offline; the store's answer is added when it comes.
+final ownedProductsProvider = NotifierProvider<OwnedProducts, Set<String>>(
+  OwnedProducts.new,
+);
+
+class OwnedProducts extends Notifier<Set<String>> {
+  static const storeKey = 'purchases';
+
+  @override
+  Set<String> build() {
+    final raw = ref.read(storeProvider).read(storeKey);
+    final saved = <String>{};
+    try {
+      if (raw != null) saved.addAll((jsonDecode(raw) as List).cast<String>());
+    } on Object {
+      // An unreadable list: the store tells us again.
+    }
+    final service = ref.watch(purchaseServiceProvider);
+    if (service != null) {
+      final sub = service.ownedChanges.listen(_add);
+      ref.onDispose(() => unawaited(sub.cancel()));
+    }
+    return saved;
+  }
+
+  void _add(Set<String> ids) {
+    if (state.containsAll(ids)) return;
+    state = {...state, ...ids};
+    unawaited(
+      ref
+          .read(storeProvider)
+          .write(storeKey, jsonEncode(state.toList()..sort())),
+    );
+  }
+}
+
+/// The player bought Remove Ads.
+final noAdsProvider = Provider<bool>(
+  (ref) => ref.watch(ownedProductsProvider).contains(Products.removeAds),
+);
+
+/// Whether a rewarded ad can be offered right now.
+final rewardedReadyProvider = NotifierProvider<RewardedReady, bool>(
+  RewardedReady.new,
+);
+
+class RewardedReady extends Notifier<bool> {
+  @override
+  bool build() {
+    final service = ref.watch(adServiceProvider);
+    if (service == null || !ref.watch(configProvider).featureAds) return false;
+    final sub = service.rewardedReadyChanges.listen((ready) => state = ready);
+    ref.onDispose(() => unawaited(sub.cancel()));
+    return service.rewardedReady;
+  }
+}
+
+/// Between-levels ad pacing for this session.
+final adPacerProvider = Provider<AdPacer>((ref) => AdPacer());
+
+final adsProvider = Provider<Ads>((ref) {
+  final service = ref.watch(adServiceProvider);
+  final config = ref.watch(configProvider);
+  final noAds = ref.watch(noAdsProvider);
+  // Remove Ads: stop keeping a between-levels ad loaded.
+  service?.interstitialsWanted = config.featureAds && !noAds;
+  return Ads(
+    service: service,
+    config: config,
+    noAds: noAds,
+    store: ref.watch(storeProvider),
+    now: ref.watch(clockProvider),
+    analytics: ref.watch(analyticsProvider),
+    pacer: ref.watch(adPacerProvider),
+  );
 });
 
 /// Google and Apple sign-in. Null when Firebase isn't running; main()

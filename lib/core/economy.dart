@@ -14,7 +14,11 @@ class GameConfig {
     this.traySizeDefault = 30,
     this.expandSlots = 30,
     this.featureManualStorage = false,
-    this.featureAds = false,
+    this.featureAds = true,
+    this.interstitialFromLevel = 10,
+    this.interstitialEveryLevels = 3,
+    this.interstitialGapSeconds = 180,
+    this.freeToolAdsPerDay = 5,
     this.minSupportedBuild = 1,
   });
 
@@ -33,6 +37,10 @@ class GameConfig {
     'expand_slots': expandSlots,
     'feature_manual_storage': featureManualStorage,
     'feature_ads': featureAds,
+    'interstitial_from_level': interstitialFromLevel,
+    'interstitial_every_levels': interstitialEveryLevels,
+    'interstitial_gap_seconds': interstitialGapSeconds,
+    'free_tool_ads_per_day': freeToolAdsPerDay,
     'min_supported_build': minSupportedBuild,
   };
 
@@ -48,7 +56,20 @@ class GameConfig {
   final int traySizeDefault;
   final int expandSlots;
   final bool featureManualStorage;
+
+  /// Ads on or off (docs/ADS_SETUP.md). Off, the game offers no rewarded
+  /// ads and shows none between levels.
   final bool featureAds;
+
+  /// Between-levels ads: none before this Journey level index (0-based;
+  /// 10 is the second chapter), then at most one every
+  /// [interstitialEveryLevels] levels and [interstitialGapSeconds] seconds.
+  final int interstitialFromLevel;
+  final int interstitialEveryLevels;
+  final int interstitialGapSeconds;
+
+  /// Free tools a player can get from rewarded ads in one day.
+  final int freeToolAdsPerDay;
   final int minSupportedBuild;
 
   /// Coins for finishing a level. The first clear pays the base plus 10 per

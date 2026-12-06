@@ -5,12 +5,14 @@ import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/game_dialog.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/ads/ads.dart' show AdReward;
 import '../../data/models/player_data.dart';
 import 'tool_icons.dart';
 
 /// The tool popup: tabs for Magic Box, Fly Back and Magnet. Shows what the
-/// tool does, how many you own and your coins. Buy 1, or use 1 (the popup
-/// closes and returns the tool to use).
+/// tool does, how many you own and your coins. Buy 1, get 1 free for
+/// watching an ad (a few a day), or use 1 (the popup closes and returns the
+/// tool to use).
 class ToolDialog extends ConsumerStatefulWidget {
   const ToolDialog({super.key, required this.initial, required this.canUse});
 
@@ -26,6 +28,21 @@ class ToolDialog extends ConsumerStatefulWidget {
 class _ToolDialogState extends ConsumerState<ToolDialog> {
   late ToolType _tool = widget.initial;
   String? _note;
+  bool _watching = false;
+
+  Future<void> _watchForTool() async {
+    final tool = _tool;
+    setState(() => _watching = true);
+    final earned = await ref.read(adsProvider).watch(AdReward.freeTool);
+    if (!mounted) return;
+    if (earned) ref.read(playerProvider.notifier).giveTool(tool);
+    setState(() {
+      _watching = false;
+      _note = earned
+          ? 'Got 1 free ${tool.title}.'
+          : 'The ad didn’t finish, so no free tool.';
+    });
+  }
 
   void _buy() {
     final ok = ref.read(playerProvider.notifier).buyTool(_tool);
@@ -41,6 +58,10 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
     final price = ref.watch(configProvider).toolPrice;
     final owned = player.tools[_tool] ?? 0;
     final usable = widget.canUse(_tool);
+    final ads = ref.watch(adsProvider);
+    final adReady = ref.watch(rewardedReadyProvider);
+    final offerAd =
+        ads.enabled && ads.freeToolsLeft > 0 && (adReady || _watching);
 
     return GameDialog(
       title: 'Tools',
@@ -61,6 +82,19 @@ class _ToolDialogState extends ConsumerState<ToolDialog> {
           foreground: AppColors.ink,
           onPressed: _buy,
         ),
+        if (offerAd)
+          PrimaryButton(
+            key: const Key('ad-tool'),
+            label: 'Watch an ad: 1 free',
+            leading: const Icon(
+              Icons.smart_display_rounded,
+              color: AppColors.secondaryText,
+            ),
+            color: AppColors.secondary,
+            edge: AppColors.secondaryText,
+            foreground: AppColors.secondaryText,
+            onPressed: _watching ? null : _watchForTool,
+          ),
       ],
       child: Column(
         children: [

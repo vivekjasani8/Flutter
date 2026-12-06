@@ -1,0 +1,154 @@
+/* Bead Bloom's web pages (privacy policy, account deletion). Colours from
+   lib/core/theme/tokens.dart. */
+:root {
+  color-scheme: light;
+  --background: #f1e6fb; /* lilac */
+  --panel: #fff6e4; /* cream */
+  --panel-border: #e2c08a; /* tan */
+  --ink: #4a3520;
+  --ink-soft: #7a5a2a;
+  --heading: #4b2a7b;
+  --link: #217552;
+  --danger: #b83a2e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+header {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 8px;
+}
+
+header a {
+  color: var(--heading);
+  font-weight: 800;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+main {
+  max-width: 760px;
+  margin: 12px auto 40px;
+  padding: 8px 28px 28px;
+  background: var(--panel);
+  border: 1.5px solid var(--panel-border);
+  border-radius: 20px;
+}
+
+h1 {
+  color: var(--heading);
+  font-size: 1.9rem;
+  line-height: 1.25;
+  margin: 24px 0 4px;
+}
+
+h2 {
+  color: var(--heading);
+  font-size: 1.3rem;
+  margin: 32px 0 8px;
+}
+
+h3 {
+  font-size: 1.05rem;
+  margin: 20px 0 4px;
+}
+
+p,
+li {
+  margin: 8px 0;
+}
+
+ul,
+ol {
+  padding-left: 1.4em;
+}
+
+a {
+  color: var(--link);
+}
+
+.updated {
+  color: var(--ink-soft);
+  margin-top: 0;
+}
+
+.summary {
+  background: #fff;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 4px 20px;
+}
+
+.steps li {
+  margin: 10px 0;
+}
+
+.warning {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+th {
+  color: var(--heading);
+}
+
+/* A value still to be filled in before the page is published. */
+mark {
+  background: #ffe58a;
+  color: var(--ink);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+footer {
+  max-width: 760px;
+  margin: 0 auto 40px;
+  padding: 0 20px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  body {
+    font-size: 16px;
+  }
+
+  main {
+    margin: 8px 10px 32px;
+    padding: 4px 18px 20px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  th,
+  td {
+    padding: 6px 4px;
+  }
+}

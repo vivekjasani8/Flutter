@@ -64,5 +64,18 @@
 	</array>
 	<key>UIRequiresFullScreen</key>
 	<true/>
+	<!-- AdMob (docs/ADS_SETUP.md). Google's test app ID until the real one
+	     from the AdMob console goes here. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This lets the ads in Bead Bloom suit you better. The game works the same either way.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -11,6 +11,7 @@ import '../../app/widgets/game_dialog.dart';
 import '../../core/analytics.dart';
 import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/ads/ads.dart' show AdReward;
 import '../../data/models/player_data.dart';
 import '../../data/sync/online_sync.dart' show PendingCompletion;
 import '../../engine/engine.dart';
@@ -147,21 +148,60 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     _status = _game.statusText();
   }
 
-  /// Offers Expand (30 more slots, once per level) for coins.
+  /// Offers Expand (30 more slots, once per level) for coins, or free for
+  /// watching a rewarded ad.
   Future<void> _offerExpand({bool full = false}) async {
     if (!_game.puzzle.canExpand) return;
     if (full) _log('tray_full');
     final config = ref.read(configProvider);
-    final ok = await confirmDialog(
-      context,
-      title: full ? 'Storage is full' : 'Expand storage',
-      message:
+    final ads = ref.read(adsProvider);
+    final adReady = ads.enabled && ref.read(rewardedReadyProvider);
+    final choice = await showDialog<_PayWith>(
+      context: context,
+      builder: (context) => GameDialog(
+        title: full ? 'Storage is full' : 'Expand storage',
+        actions: [
+          PrimaryButton(
+            key: const Key('expand-coins'),
+            label: 'Expand · ${config.expandPrice}',
+            leading: const CoinIcon(size: 20),
+            onPressed: () => Navigator.pop(context, _PayWith.coins),
+          ),
+          if (adReady)
+            PrimaryButton(
+              key: const Key('expand-ad'),
+              label: 'Watch an ad: free',
+              leading: const Icon(
+                Icons.smart_display_rounded,
+                color: AppColors.ink,
+              ),
+              color: AppColors.gold,
+              edge: AppColors.goldEdge,
+              foreground: AppColors.ink,
+              onPressed: () => Navigator.pop(context, _PayWith.ad),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Not now'),
+          ),
+        ],
+        child: Text(
           '${full ? 'Place some beads on the board, or ' : ''}'
           'add ${config.expandSlots} storage slots for this level.',
-      confirm: 'Expand · ${config.expandPrice}',
-      leading: const CoinIcon(size: 20),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.ink, fontSize: AppText.body),
+        ),
+      ),
     );
-    if (!ok || !mounted) return;
+    if (choice == null || !mounted) return;
+    if (choice == _PayWith.ad) {
+      if (!await ads.watch(AdReward.freeExpand)) {
+        _showMessage('The ad didn’t finish, so storage stays as it is.');
+        return;
+      }
+      if (mounted && _game.expandStorage()) _log('expand_ad');
+      return;
+    }
     if (ref.read(playerProvider).coins < config.expandPrice) {
       _showMessage('Not enough coins to expand storage.');
       return;
@@ -321,6 +361,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       })
         BeadColors.of(c),
     ];
+    final ads = ref.read(adsProvider);
+    final adReady = ref.read(rewardedReadyProvider);
     final choice = await showDialog<AfterLevel>(
       context: context,
       barrierDismissible: false,
@@ -341,6 +383,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                 _log('share_art');
               }
             },
+            onDoubleCoins: adReady && ads.enabled
+                ? () async {
+                    if (!await ads.watch(AdReward.doubleCoins)) return false;
+                    ref.read(playerProvider.notifier).addCoins(reward.coins);
+                    return true;
+                  }
+                : null,
           ),
           if (!MediaQuery.of(context).disableAnimations)
             ConfettiBurst(colors: colors, seed: _level.seed),
@@ -348,6 +397,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       ),
     );
     if (!mounted) return;
+    // Moving on from a Journey level: now and then an ad (never mid-level).
+    if (index != null) {
+      await ads.afterLevel(index);
+      if (!mounted) return;
+    }
     switch (choice) {
       case AfterLevel.next:
         context.pushReplacement('/play/${index! + 1}');
@@ -661,10 +715,12 @@ class _RoundAction extends StatelessWidget {
 
 enum AfterLevel { next, replay, journey }
 
+enum _PayWith { coins, ad }
+
 /// The Level Complete popup: stars, coins earned (the coin pill counts up
 /// to the new total), and what to do next. The screen shows confetti over
 /// it; the board has already grown the finished picture to fill the screen.
-class LevelCompleteDialog extends StatelessWidget {
+class LevelCompleteDialog extends StatefulWidget {
   const LevelCompleteDialog({
     super.key,
     required this.levelName,
@@ -675,6 +731,7 @@ class LevelCompleteDialog extends StatelessWidget {
     this.title = 'Picture complete!',
     this.backLabel = 'Journey',
     this.onShare,
+    this.onDoubleCoins,
   });
 
   final String title;
@@ -682,6 +739,10 @@ class LevelCompleteDialog extends StatelessWidget {
 
   /// Shares the finished picture (also a Daily Task).
   final Future<void> Function()? onShare;
+
+  /// Plays a rewarded ad and, if it was watched through, pays the coins
+  /// once more. Null: no ad to offer.
+  final Future<bool> Function()? onDoubleCoins;
   final String levelName;
   final LevelOutcome outcome;
   final LevelReward reward;
@@ -689,17 +750,53 @@ class LevelCompleteDialog extends StatelessWidget {
   final bool hasNext;
 
   @override
+  State<LevelCompleteDialog> createState() => _LevelCompleteDialogState();
+}
+
+class _LevelCompleteDialogState extends State<LevelCompleteDialog> {
+  bool _doubled = false;
+  bool _watching = false;
+  String? _note;
+
+  Future<void> _double() async {
+    final watch = widget.onDoubleCoins;
+    if (watch == null || _watching || _doubled) return;
+    setState(() => _watching = true);
+    final earned = await watch();
+    if (!mounted) return;
+    setState(() {
+      _watching = false;
+      _doubled = earned;
+      _note = earned ? null : 'The ad didn’t finish, so no extra coins.';
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return PopIn(child: _frame(context));
   }
 
   Widget _frame(BuildContext context) {
+    final LevelCompleteDialog(
+      :title,
+      :levelName,
+      :outcome,
+      :reward,
+      :hasNext,
+      :backLabel,
+      :onShare,
+    ) = widget;
+    final paid = reward.coins * (_doubled ? 2 : 1);
+    final coins = widget.coins + (_doubled ? reward.coins : 0);
+    final offerAd =
+        widget.onDoubleCoins != null && reward.coins > 0 && !_doubled;
     return Dialog(
       backgroundColor: AppColors.popup,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.popup),
       ),
-      child: Padding(
+      // Scrolls rather than overflows on a small phone with large text.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -740,28 +837,35 @@ class LevelCompleteDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CoinIcon(size: 26),
-                const SizedBox(width: 8),
-                Text(
-                  reward.coins > 0 ? '+${reward.coins}' : 'No new coins',
-                  key: const Key('reward'),
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: AppText.popupTitle,
-                    fontWeight: FontWeight.w800,
+            // A big balance shrinks the row instead of overflowing it.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CoinIcon(size: 26),
+                  const SizedBox(width: 8),
+                  Text(
+                    paid > 0 ? '+$paid' : 'No new coins',
+                    key: const Key('reward'),
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: AppText.popupTitle,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                TweenAnimationBuilder<int>(
-                  tween: IntTween(begin: coins - reward.coins, end: coins),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, shown, _) => CoinPill(coins: shown),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  TweenAnimationBuilder<int>(
+                    tween: IntTween(
+                      begin: widget.coins - reward.coins,
+                      end: coins,
+                    ),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, shown, _) => CoinPill(coins: shown),
+                  ),
+                ],
+              ),
             ),
             if (!reward.firstClear && reward.coins == 0)
               const Padding(
@@ -769,6 +873,51 @@ class LevelCompleteDialog extends StatelessWidget {
                 child: Text(
                   'Replays pay out for new stars only.',
                   style: TextStyle(
+                    color: AppColors.inkSoft,
+                    fontSize: AppText.label,
+                  ),
+                ),
+              ),
+            if (offerAd) ...[
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('double-coins'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: AppColors.ink,
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                    side: const BorderSide(color: AppColors.goldEdge),
+                  ),
+                ),
+                onPressed: _watching ? null : _double,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.smart_display_rounded, size: 20),
+                    const SizedBox(width: 8),
+                    // Shrinks to fit a small phone or large text.
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Watch an ad: +${reward.coins} more',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (_note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _note!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
                     color: AppColors.inkSoft,
                     fontSize: AppText.label,
                   ),

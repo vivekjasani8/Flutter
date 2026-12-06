@@ -4,12 +4,15 @@ import 'dart:convert';
 import 'package:bead_bloom/app/app_root.dart';
 import 'package:bead_bloom/app/providers.dart';
 import 'package:bead_bloom/core/analytics.dart';
+import 'package:bead_bloom/core/economy.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/meta/meta_rules.dart' show chapterName;
 import 'package:bead_bloom/core/music.dart';
 import 'package:bead_bloom/data/account/account_service.dart';
+import 'package:bead_bloom/data/ads/ad_service.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
+import 'package:bead_bloom/data/purchases/purchase_service.dart';
 import 'package:bead_bloom/data/sync/reminder_sync.dart';
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/features/journey/mascot.dart';
@@ -71,6 +74,9 @@ Future<void> pumpApp(
   PushService? push,
   MusicPlayer music = const SilentMusic(),
   AccountService? accounts,
+  AdService? ads,
+  PurchaseService? purchases,
+  GameConfig? config,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532); // a 390x844 phone
   tester.view.devicePixelRatio = 3;
@@ -87,6 +93,9 @@ Future<void> pumpApp(
         musicProvider.overrideWithValue(music),
         if (accounts != null)
           accountServiceProvider.overrideWithValue(accounts),
+        adServiceProvider.overrideWithValue(ads),
+        purchaseServiceProvider.overrideWithValue(purchases),
+        if (config != null) configProvider.overrideWithValue(config),
       ],
     ),
   );

@@ -94,8 +94,11 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
         analytics
           ..log('account_delete')
           ..reset();
-        Future<void> erase() =>
-            eraseAll(store, keep: const {SettingsNotifier.storeKey});
+        Future<void> erase() => eraseAll(
+          store,
+          // Purchases belong to the store account, not the game.
+          keep: const {SettingsNotifier.storeKey, OwnedProducts.storeKey},
+        );
         await erase();
         if (mounted) {
           await showDialog<void>(

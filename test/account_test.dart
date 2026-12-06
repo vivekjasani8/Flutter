@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bead_bloom/app/providers.dart';
+import 'package:bead_bloom/core/links.dart';
 import 'package:bead_bloom/data/account/account_service.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
@@ -72,6 +73,7 @@ Future<void> pumpSettings(
   AccountService? accounts,
   FakeAnalytics? analytics,
   MemoryStore? store,
+  LinkOpener? links,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -83,6 +85,7 @@ Future<void> pumpSettings(
         levelsProvider.overrideWithValue(sampleLevels()),
         accountServiceProvider.overrideWithValue(accounts),
         if (analytics != null) analyticsProvider.overrideWithValue(analytics),
+        if (links != null) linkOpenerProvider.overrideWithValue(links),
       ],
       child: const MaterialApp(home: Scaffold(body: SettingsDialog())),
     ),
@@ -298,6 +301,40 @@ void main() {
       });
       expect(store.data.keys.toSet(), {'settings', 'player'});
       expect(accounts.guestStarts, 1);
+    });
+  });
+
+  group('privacy policy', () {
+    testWidgets('opens in a browser tab, from Settings', (tester) async {
+      final opened = <Uri>[];
+      await pumpSettings(
+        tester,
+        links: (page) async {
+          opened.add(page);
+          return true;
+        },
+      );
+      await tapKey(tester, 'privacy-policy');
+      expect(opened, [Uri.parse('https://beadbloom-prod.web.app/privacy')]);
+      expect(find.byKey(const Key('privacy-note')), findsNothing);
+      expect(
+        tester.getSemantics(find.byKey(const Key('privacy-policy'))),
+        isSemantics(
+          label: 'Privacy policy',
+          isLink: true,
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+    });
+
+    testWidgets('if no browser opens, says where the page is', (tester) async {
+      await pumpSettings(tester, links: (_) async => false);
+      await tapKey(tester, 'privacy-policy');
+      expect(
+        tester.widget<Text>(find.byKey(const Key('privacy-note'))).data,
+        'Couldn’t open it. It’s at beadbloom-prod.web.app/privacy',
+      );
     });
   });
 }

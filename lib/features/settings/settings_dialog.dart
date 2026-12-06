@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/widgets/game_dialog.dart';
+import '../../core/links.dart';
 import '../../core/theme/tokens.dart';
 import 'account_section.dart';
+import 'ads_section.dart';
 
-/// Settings: music, sound, vibration, colour-blind mode, notifications and
-/// the account (Google or Apple sign-in, or deleting it). In a level it also offers
-/// "Restart level" ([onRestart]). Restoring purchases is added in Phase 8.
+/// Settings: music, sound, vibration, colour-blind mode, notifications,
+/// Remove ads and Restore purchases, the account (Google or Apple sign-in,
+/// or deleting it) and the privacy policy (both stores want it reachable
+/// from inside the app). In a level it also offers "Restart level"
+/// ([onRestart]).
 class SettingsDialog extends ConsumerWidget {
   const SettingsDialog({super.key, this.onRestart});
 
@@ -92,8 +96,61 @@ class SettingsDialog extends ConsumerWidget {
             (v) => n.update((s) => s.copyWith(notifications: v)),
             note: 'Daily puzzle reminders.',
           ),
+          const AdsSection(),
           const AccountSection(),
+          const Divider(height: 20),
+          const _PrivacyLink(),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the privacy policy (site/privacy.html) in a browser tab.
+class _PrivacyLink extends ConsumerStatefulWidget {
+  const _PrivacyLink();
+
+  @override
+  ConsumerState<_PrivacyLink> createState() => _PrivacyLinkState();
+}
+
+class _PrivacyLinkState extends ConsumerState<_PrivacyLink> {
+  bool _failed = false;
+
+  Future<void> _open() async {
+    final opened = await ref.read(linkOpenerProvider)(AppLinks.privacy);
+    if (mounted) setState(() => _failed = !opened);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final page = AppLinks.privacy;
+    return Semantics(
+      link: true,
+      child: ListTile(
+        key: const Key('privacy-policy'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(
+          Icons.privacy_tip_rounded,
+          color: AppColors.secondaryText,
+        ),
+        title: const Text(
+          'Privacy policy',
+          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
+        ),
+        subtitle: _failed
+            ? Text(
+                'Couldn’t open it. It’s at ${page.host}${page.path}',
+                key: const Key('privacy-note'),
+                style: const TextStyle(fontSize: AppText.label),
+              )
+            : null,
+        trailing: const Icon(
+          Icons.open_in_new_rounded,
+          color: AppColors.inkSoft,
+          size: 20,
+        ),
+        onTap: _open,
       ),
     );
   }

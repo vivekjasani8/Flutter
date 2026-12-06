@@ -32,16 +32,22 @@ android {
     //   flutter run --flavor dev    → beadbloom-dev, installs as ".dev"
     //   flutter run --flavor prod   → beadbloom-prod (the store build)
     // Each flavor has its own google-services.json in src/<flavor>/.
+    // AdMob app IDs (docs/ADS_SETUP.md). Dev always uses Google's test app;
+    // prod uses it too until the real ID from the AdMob console is here.
+    val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
     flavorDimensions += "env"
     productFlavors {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
             resValue("string", "app_name", "Bead Bloom Dev")
+            manifestPlaceholders["admobAppId"] = admobTestAppId
         }
         create("prod") {
             dimension = "env"
             resValue("string", "app_name", "Bead Bloom")
+            // TODO(owner): the real AdMob app ID (ca-app-pub-…~…).
+            manifestPlaceholders["admobAppId"] = admobTestAppId
         }
     }
 

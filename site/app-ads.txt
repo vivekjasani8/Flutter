@@ -1,0 +1,4 @@
+# Bead Bloom's authorised ad sellers (https://iabtechlab.com/ads-txt/).
+# Replace PUBLISHER_ID with the AdMob publisher ID (AdMob → Settings →
+# Account information, "pub-…"), then publish: docs/ADS_SETUP.md → 4.
+google.com, pub-PUBLISHER_ID, DIRECT, f08c47fec0942fa0

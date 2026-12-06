@@ -30,6 +30,9 @@ class AppMusic implements MusicPlayer {
   /// alongside other apps' audio instead of taking it over.
   static Future<void> initialize() async {
     try {
+      // Nothing shows the music's position: don't ask the phone for it on
+      // every frame while it plays.
+      FlameAudio.bgm.audioPlayer.positionUpdater = null;
       await FlameAudio.bgm.initialize();
     } on Object {
       // No audio on this device: the game plays silently.

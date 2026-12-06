@@ -40,16 +40,19 @@ abstract final class AppText {
 
 /// Game feel numbers (docs/PLAN.md → Animation and feel).
 abstract final class Motion {
-  static const double flightSeconds = 0.26;
-  static const double staggerSeconds = 0.025;
+  static const double flightSeconds = 0.22;
+  static const double staggerSeconds = 0.02;
 
   /// A whole group never takes longer than this to leave (stagger shrinks).
-  static const double maxGroupSpread = 0.45;
+  static const double maxGroupSpread = 0.3;
   static const double liftSeconds = 0.12;
   static const double liftRise = 6;
   static const double liftScale = 1.1;
   static const double squashSeconds = 0.14;
-  static const double compactSeconds = 0.16;
+  static const double compactSeconds = 0.12;
+
+  /// After a move lands, before stored beads start dropping home.
+  static const double settlePause = 0.04;
   static const double hintSeconds = 2;
 
   /// Win: the finished picture grows to fill the screen (tray fades out).

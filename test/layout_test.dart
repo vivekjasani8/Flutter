@@ -1,6 +1,7 @@
 // Every screen on a small phone, with large text, and on tablets: nothing
 // may overflow, and on a tablet the content stays in a centred column
 // instead of stretching edge to edge (docs/PLAN.md → Phase 7).
+import 'dart:async';
 import 'dart:io';
 
 import 'package:bead_bloom/app/app.dart';
@@ -9,6 +10,8 @@ import 'package:bead_bloom/app/router.dart';
 import 'package:bead_bloom/app/widgets/game_dialog.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/theme/tokens.dart';
+import 'package:bead_bloom/features/play/play_screen.dart';
+import 'package:bead_bloom/game/bead_game.dart' show LevelOutcome;
 import 'package:bead_bloom/data/account/account_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'account_test.dart' show FakeAccounts;
+import 'ads_test.dart' show FakeAds, FakePurchases;
 import 'engine/helpers.dart';
 import 'widget_test.dart' show returningPlayer, today;
 
@@ -100,6 +104,11 @@ void main() {
               feedbackProvider.overrideWithValue(const SilentFeedback()),
               clockProvider.overrideWithValue(() => today),
               // Linked to both, so the delete popup has every line.
+              // Every ad offer and the Remove ads section show.
+              adServiceProvider.overrideWithValue(
+                FakeAds()..privacyRequired = true,
+              ),
+              purchaseServiceProvider.overrideWithValue(FakePurchases()),
               accountServiceProvider.overrideWithValue(
                 FakeAccounts(
                     methods: const [SignInMethod.google, SignInMethod.apple],
@@ -188,6 +197,40 @@ void main() {
             lessThanOrEqualTo(AppLayout.dialogWidth),
           );
           await tester.tap(find.byTooltip('Close'));
+          await wait();
+
+          // The tool popup, with its free-tool ad.
+          where = 'tools';
+          await tester.tap(find.text('Magnet'));
+          await wait();
+          expect(find.byKey(const Key('ad-tool')), findsOneWidget);
+          await tester.tap(find.byTooltip('Close'));
+          await wait();
+
+          // Level complete, with the double-coins ad and a long name.
+          where = 'level complete';
+          unawaited(
+            showDialog<void>(
+              context: tester.element(find.byType(Scaffold).first),
+              builder: (_) => LevelCompleteDialog(
+                levelName: 'Lighthouse at Dusk',
+                outcome: const LevelOutcome(taps: 214, par: 207, toolsUsed: 1),
+                reward: const LevelReward(
+                  coins: 70,
+                  stars: 2,
+                  firstClear: true,
+                  newBest: true,
+                ),
+                coins: 123456,
+                hasNext: true,
+                onShare: () async {},
+                onDoubleCoins: () async => false,
+              ),
+            ),
+          );
+          await wait();
+          expect(find.byKey(const Key('double-coins')), findsOneWidget);
+          await tester.tap(find.text('Replay'));
           await wait();
 
           // Deleting the account: are you sure, then done.

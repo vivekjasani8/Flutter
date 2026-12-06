@@ -79,14 +79,15 @@ void main() {
     // Place on the right-hand column: 3 fly, 6 stay lifted, yellows settle.
     game.handleTap(l.cellCenter(2, 5));
     expect(game.busy, isTrue);
-    game.handleTap(l.cellCenter(0, 3)); // ignored while beads fly
+    // The second target, tapped while beads fly: it waits for them to land
+    // instead of being lost.
+    game.handleTap(l.cellCenter(0, 3));
+    expect(game.controller.selection!.size, 6, reason: 'not yet');
     await runUntilIdle(game);
-    expect(game.controller.selection!.size, 6);
+    expect(game.controller.selection!.size, 3);
     expectSpritesMatchModel(game);
 
-    // Second target, then storage for the last 3.
-    game.handleTap(l.cellCenter(0, 3));
-    await runUntilIdle(game);
+    // Storage for the last 3.
     game.handleTap(l.slotsRect.center);
     await runUntilIdle(game);
     expect(game.controller.selection, isNull);
@@ -123,6 +124,44 @@ void main() {
     game.render(Canvas(rec));
     rec.endRecording().dispose();
   });
+
+  testWithGame<BeadBoardGame>(
+    'while beads fly, a bead lifts at once and its target waits its turn',
+    create,
+    (game) async {
+      game.update(0);
+      final l = game.layout;
+      game.handleTap(l.cellCenter(1, 0)); // the blue block
+      game.handleTap(l.cellCenter(2, 5));
+      await runUntilIdle(game);
+      game.handleTap(l.cellCenter(0, 3));
+      await runUntilIdle(game);
+      game.handleTap(l.slotsRect.center); // the last 3 blues to storage
+      expect(game.busy, isTrue);
+      expect(game.controller.selection, isNull);
+
+      // Nothing lifted, so this tap can only lift: answered at once.
+      game.handleTap(l.cellCenter(3, 0));
+      final yellows = game.controller.selection!;
+      expect(game.sprite(yellows.beadIds.first).isLifted, isTrue);
+      expect(game.waitingTaps, 0);
+
+      // Its target waits for the blues to land; extra taps beyond three
+      // are dropped, as before.
+      game.handleTap(l.cellCenter(0, 2));
+      expect(game.waitingTaps, 1);
+      for (var i = 0; i < 4; i++) {
+        game.handleTap(l.cellCenter(3, 0));
+      }
+      expect(game.waitingTaps, 3);
+      expect(game.puzzle.isSolved, isFalse);
+      await runUntilIdle(game);
+      expect(game.waitingTaps, 0);
+      expect(game.puzzle.isSolved, isTrue, reason: 'the yellows went home');
+      expect(game.puzzle.checkInvariants(), isEmpty);
+      expectSpritesMatchModel(game);
+    },
+  );
 
   testWithGame<BeadBoardGame>(
     'storage full shakes the group and offers Expand',

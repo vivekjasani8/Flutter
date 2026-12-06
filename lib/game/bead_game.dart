@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flame/game.dart';
 import 'package:flutter/animation.dart' show Curves;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/feedback.dart';
 import '../core/theme/tokens.dart';
@@ -126,6 +127,12 @@ class BeadBoardGame extends FlameGame {
   BoardLayout? _layout;
   bool _layoutDirty = true;
   bool _busy = false;
+
+  /// Taps that may move beads, made while others were still flying. They
+  /// run in order as soon as those beads land, so a quick player never
+  /// loses a tap and two moves never fly at once.
+  final _queued = <void Function()>[];
+  static const _maxQueued = 3;
   double? _showT; // win showcase progress (0 to 1), null when not running
   final _sprites = <int, BeadSprite>{};
   final _timers = <(double, Completer<void>)>[];
@@ -135,8 +142,13 @@ class BeadBoardGame extends FlameGame {
   BoardLayout get layout => _layout!;
   bool get hasBoardLayout => _layout != null;
 
-  /// True while beads are moving; taps are ignored meanwhile.
+  /// True while beads are moving. A bead can still be lifted meanwhile;
+  /// a tap that may move beads waits until they land.
   bool get busy => _busy;
+
+  /// Taps waiting for flying beads to land.
+  @visibleForTesting
+  int get waitingTaps => _queued.length;
 
   BeadSprite sprite(int beadId) => _sprites[beadId]!;
 
@@ -258,9 +270,10 @@ class BeadBoardGame extends FlameGame {
 
   /// A tap at [p] (game coordinates).
   void handleTap(Offset p) {
-    if (!hasBoardLayout || _busy || puzzle.isSolved) return;
+    if (!hasBoardLayout || puzzle.isSolved) return;
     final expand = layout.expandRect;
     if (expand != null && puzzle.canExpand && expand.contains(p)) {
+      if (_busy) return;
       feedback.play(Sfx.button);
       final ask = events.onExpandRequested;
       if (ask == null) {
@@ -270,18 +283,41 @@ class BeadBoardGame extends FlameGame {
       }
       return;
     }
-    // Only a lifted group can move beads: keep the board for undo first.
-    final before = controller.selection == null ? null : puzzle.copy();
-    final TapOutcome outcome;
     if (layout.trayRect.contains(p)) {
-      outcome = controller.tapStorage();
+      _tapAt(null);
     } else {
       final cell = layout.cellAt(p);
-      if (cell == null) return;
-      outcome = controller.tapCell(cell.$1, cell.$2);
+      if (cell != null) _tapAt(cell);
     }
+  }
+
+  /// A tap on board [cell], or on storage when it is null.
+  void _tapAt((int, int)? cell) {
+    // Only a lifted group can move beads. While beads fly, its taps wait
+    // their turn; with nothing lifted, a tap can only lift, so it is
+    // answered at once.
+    if (_busy && (controller.selection != null || _queued.isNotEmpty)) {
+      if (_queued.length < _maxQueued) _queued.add(() => _tapAt(cell));
+      return;
+    }
+    // Keep the board for undo first.
+    final before = controller.selection == null ? null : puzzle.copy();
+    final outcome = cell == null
+        ? controller.tapStorage()
+        : controller.tapCell(cell.$1, cell.$2);
     if (outcome is Moved) _undo = before;
     _apply(outcome);
+  }
+
+  /// Runs the waiting taps until one of them sets beads flying.
+  void _runQueued() {
+    while (!_busy && _queued.isNotEmpty) {
+      if (puzzle.isSolved) {
+        _queued.clear();
+        return;
+      }
+      _queued.removeAt(0)();
+    }
   }
 
   void _apply(TapOutcome outcome) {
@@ -337,7 +373,7 @@ class BeadBoardGame extends FlameGame {
     }
     var touched = false;
     for (final batch in result.batches) {
-      if (batch.kind == MoveKind.settle) await _wait(0.06);
+      if (batch.kind == MoveKind.settle) await _wait(Motion.settlePause);
       if (batch.kind == MoveKind.tool) feedback.play(Sfx.tool);
       await _animateBatch(
         batch,
@@ -363,7 +399,10 @@ class BeadBoardGame extends FlameGame {
       events.onTutorialDone?.call();
     }
     _emitStatus();
-    if (puzzle.isSolved) {
+    if (!puzzle.isSolved) {
+      _runQueued();
+    } else {
+      _queued.clear();
       _undo = null;
       await _wait(0.35);
       feedback.play(Sfx.win);
@@ -498,6 +537,7 @@ class BeadBoardGame extends FlameGame {
     ]);
     _busy = false;
     _emitStatus();
+    _runQueued();
   }
 
   /// Pulses the best next group and its target (or storage) for 2 seconds.

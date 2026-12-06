@@ -58,3 +58,6 @@ pubsub-debug.log
 # Private build settings (the App Check debug token); see dart_defines/README.md
 /dart_defines/*.json
 !/dart_defines/*.example.json
+
+# Firebase Hosting deploy cache
+.firebase/

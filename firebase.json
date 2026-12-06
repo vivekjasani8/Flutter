@@ -56,6 +56,11 @@
                                         ]
                       }
                   ],
+    "hosting":  {
+                    "public":  "site",
+                    "cleanUrls":  true,
+                    "trailingSlash":  false
+                },
     "emulators":  {
                       "auth":  {
                                    "port":  9099
