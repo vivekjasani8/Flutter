@@ -53,7 +53,7 @@ Phase 6 writes the real ones. `firebase.json` pins the location, because
 
 **Rules:** the player-save rules in `firestore.rules` are deployed to **dev** (Dec 6, 2026) and were checked live: own save read and write work; leaderboard fields, other players' documents, leaderboards, negative coins and deletes are refused. Since then the rules also cover leaderboards (read when signed in) and prize inboxes (owner read), and have emulator tests (`cd functions; npm run test:emulator`); they and the leaderboard index (`firestore.indexes.json`) are deployed to dev. **Prod still runs deny-all**: deploy to it with `firebase deploy --only firestore --project prod` when ready. Deploy rules to one project at a time: `firebase deploy --only firestore:rules --project dev`.
 
-**Daily reminder rules (Dec 6, 2026):** `reminders/{uid}` (installation ID, time zone, last day played; owner only, checked by the emulator tests) is in `firestore.rules` but **not deployed yet**. Until it is, the app's reminder writes on dev are refused (the game is unaffected). Deploy with `firebase deploy --only firestore:rules --project dev`.
+**Daily reminder rules:** `reminders/{uid}` (installation ID, time zone, last day played; owner only) is deployed to **dev** (Dec 6, 2026) and was checked live: own write, read and delete work; an out-of-range time zone, extra fields, and other players' documents are refused.
 
 **Still to do in the console (you):**
 
