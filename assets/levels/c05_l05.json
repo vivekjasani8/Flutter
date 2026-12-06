@@ -1,0 +1,39 @@
+{
+  "id": "c05_l05",
+  "name": "Croissant",
+  "chapter": 5,
+  "w": 22,
+  "h": 15,
+  "palette": [
+    "S",
+    "T",
+    "Y",
+    "O",
+    "W",
+    "C"
+  ],
+  "rows": [
+    "......................",
+    "......................",
+    "......SSSSSSSTSS......",
+    "....SSSSSTYYYTSSSS....",
+    "...STSOOOTYYYTOOSST...",
+    "..SSYTOOOTYYYOOOOTSS..",
+    ".SSYYYTOOOYYTOOOTYYSS.",
+    "TSYYYYYOOOYYTOOTYYYYSS",
+    "TTTYYYYTOOYYOOOYYYYYTT",
+    "TTTTTYYYTOYYOOYYYYTTTT",
+    "TTTTTTTY......YYTTTTTT",
+    ".TTTTTTWWWWWWWWTTTTTT.",
+    "WTTTTTWWWWWWWWWWTTTTTW",
+    ".CCCCCCCCCCCCCCCCCCCC.",
+    "....CCCCCCCCCCCCCC...."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 113
+  },
+  "seed": 5110
+}

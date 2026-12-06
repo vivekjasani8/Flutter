@@ -1,0 +1,43 @@
+{
+  "id": "c05_l02",
+  "name": "Teapot",
+  "chapter": 5,
+  "w": 24,
+  "h": 18,
+  "palette": [
+    "Y",
+    "N",
+    "B",
+    "W",
+    "C",
+    "M",
+    "G"
+  ],
+  "rows": [
+    "........................",
+    "..........YY............",
+    "..........YY............",
+    "..........YY............",
+    ".......NNNNNNNN......NNN",
+    "......NNNNNNNNNN....NNN.",
+    "......BBBWBBBBBW...NNN..",
+    "...NNBWBBBBBWBBBB.NNNN..",
+    ".NNNNBBBBBBBBBBBBNNNN...",
+    "NN.BNCCCCCCCCCCCCNNNN...",
+    "NN.BNCMGCCCCCCMGCCNN....",
+    "NN.NNGCCCCMGCCCCCMC.....",
+    ".NNNNCCCMGCCMGCCCCC.....",
+    "...NNBBBBBBBBBBBBB......",
+    ".....WBBWBBBBBBWB.......",
+    "......BBBBBBWBBB........",
+    "......NNNNNNNNNNN.......",
+    "......NNNNNNNNNNN......."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 90
+  },
+  "seed": 5808
+}

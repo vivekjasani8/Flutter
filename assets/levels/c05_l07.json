@@ -1,0 +1,46 @@
+{
+  "id": "c05_l07",
+  "name": "Cake Slice",
+  "chapter": 5,
+  "w": 22,
+  "h": 19,
+  "palette": [
+    "G",
+    "D",
+    "R",
+    "Y",
+    "M",
+    "S",
+    "W",
+    "T",
+    "C"
+  ],
+  "rows": [
+    "..............GDDG....",
+    "..............RDGR....",
+    ".............RRYRRR...",
+    "..............RRRY....",
+    "..............RRYR....",
+    "....MMMMMMMMMMMMMMMMM.",
+    "....MMMYMMMYMMMYMMMYM.",
+    "....YMYYSMYYYMYYYMYYY.",
+    "....YYYYYYYYYYYYYSYYY.",
+    "...RRRRRRRRRRRRRRRRRR.",
+    "...WWWWWWWWWWWWWWWWWW.",
+    "...YYYYYYYYYYYYYYYYYY.",
+    "..YYYYSYYYYYYSYYYYYYY.",
+    "..YYYYYYYYYYYYYYYYYYY.",
+    "..TTTTTTTTTTTTTTTTTTT.",
+    "..TTTTTTTTTTTTTTTTTTT.",
+    "CCCCCCCCCCCCCCCCCCCCCC",
+    "CCCCCCCCCCCCCCCCCCCCCC",
+    "....CCCCCCCCCCCCCC...."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 129
+  },
+  "seed": 5413
+}

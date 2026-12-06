@@ -1,0 +1,50 @@
+{
+  "id": "c05_l10",
+  "name": "Birthday Cake",
+  "chapter": 5,
+  "w": 22,
+  "h": 24,
+  "palette": [
+    "O",
+    "Y",
+    "B",
+    "W",
+    "R",
+    "M",
+    "C",
+    "E"
+  ],
+  "rows": [
+    "......................",
+    ".......O..O..O........",
+    ".......Y..Y..Y........",
+    ".......B..B..B........",
+    ".......W..W..W........",
+    ".......B..B..B........",
+    ".......W..W..W........",
+    ".......B..B..B........",
+    ".....WRWWWWWWWWRW.....",
+    ".....WWWWWWWWWWWW.....",
+    ".....YYWYYWYYWYYW.....",
+    ".....YYRYYYYYYRYY.....",
+    ".....YYYYYYYRYYYY.....",
+    ".....YYYYYYYYYYYY.....",
+    "..WRWWWWWWWWWWWWWWRW..",
+    "..WWWWWWWWWWWWWWWWWW..",
+    "..MWMMWMMWMMWMMWMMWM..",
+    "..MMMMYMMMMMYMMMMMYM..",
+    "..MMYMMMMMMMMMMMMMMM..",
+    "..MMMMMMYMMMMMMMYMMM..",
+    "..MMMMMMMMMMMMMMMMMM..",
+    "CCMMMMMMMMMMMMMMMMMMCC",
+    ".CCCCCCCCEEEECCCCCCCC.",
+    "........CEEEEC........"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 142
+  },
+  "seed": 6011
+}

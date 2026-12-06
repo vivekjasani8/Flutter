@@ -1,0 +1,47 @@
+{
+  "id": "c05_l01",
+  "name": "Gingerbread",
+  "chapter": 5,
+  "w": 20,
+  "h": 22,
+  "palette": [
+    "T",
+    "O",
+    "K",
+    "W",
+    "M",
+    "R",
+    "G"
+  ],
+  "rows": [
+    ".........TT.........",
+    ".......TTTTTT.......",
+    "......TTOOOOTT......",
+    "......TOKOOKOT......",
+    "......TOKOOKOT......",
+    "......TOOOOOOT......",
+    "......TTWOOWTT......",
+    ".......TTWWTT.......",
+    "..TTT.TTMOOMTT.TTT..",
+    "TTWOOTTOMMMMOTTOOOWT",
+    "TWOOOOOOMOOMOOOOOWOT",
+    ".TTTTTOOOOOOOOTTTTT.",
+    ".....TOOORROOOT.....",
+    ".....TOOORROOOT.....",
+    "......TOOOOOOT......",
+    ".....TTTOGGOTTT.....",
+    ".....TOOTGGTOOT.....",
+    "....TOOOT..TOOOT....",
+    "....TOOOT..TOOOT....",
+    "....TWOWT..TWOWT....",
+    ".....TWOT..TOWT.....",
+    "......TT....TT......"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 83
+  },
+  "seed": 5711
+}

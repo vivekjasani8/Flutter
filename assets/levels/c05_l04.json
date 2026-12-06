@@ -1,0 +1,50 @@
+{
+  "id": "c05_l04",
+  "name": "Ice Cream",
+  "chapter": 5,
+  "w": 16,
+  "h": 24,
+  "palette": [
+    "R",
+    "W",
+    "T",
+    "M",
+    "Y",
+    "G",
+    "D",
+    "O"
+  ],
+  "rows": [
+    ".......RR.......",
+    ".....WWRRWW.....",
+    "...WWWWWWTWWW...",
+    "...WWWTWWWWWW...",
+    "...WWWWWWWTWW...",
+    "..MMMWWWWWWMMM..",
+    ".MMMMMMYMMMMYMM.",
+    ".MMMYMMMMMMMMMM.",
+    "..MMMMYMMMYMMM..",
+    ".GGGMMMMMMMMGGG.",
+    "GGGGGGGGGGGDGGGG",
+    "GGGGDGGGGGGGGGGG",
+    ".GGGGGGGDGGGGGG.",
+    "..OGGGGGGGGGGT..",
+    "...OOOTOOOTOO...",
+    "...TOTOTOTOTO...",
+    "....TOOOTOOO....",
+    "....OTOTOTOT....",
+    ".....OTOOOT.....",
+    "......OTOT......",
+    "......OOTO......",
+    ".......TO.......",
+    ".......OO.......",
+    "................"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 105
+  },
+  "seed": 5613
+}

@@ -1,0 +1,46 @@
+{
+  "id": "c05_l08",
+  "name": "Macarons",
+  "chapter": 5,
+  "w": 18,
+  "h": 22,
+  "palette": [
+    "M",
+    "W",
+    "G",
+    "D",
+    "Y",
+    "P"
+  ],
+  "rows": [
+    ".....MWMMMMMM.....",
+    "..MMMWMMMMMMMMMM..",
+    ".MMMMMMMMMMMMMMMM.",
+    ".WWWWWWWWWWWWWWWW.",
+    ".MMMMMMMMMMMMMMMM.",
+    "..MMMMMMMMMMMMMM..",
+    "....MMMMMMMMMM....",
+    "......WGGGGG......",
+    "..GGGWGGGGGGDGGG..",
+    ".GGGDGGGGGGGGDGGG.",
+    ".YYYYYYYYYYYYYYYY.",
+    ".GGGGGGGGGGGGGGGG.",
+    "..GGGGGGGGGGGGGG..",
+    "...GGGGGGGGGGGG...",
+    ".......PPPP.......",
+    "...PPPWPPPPPPPP...",
+    ".PPPPWPPPPPPPPPPP.",
+    ".WWWWWWWWWWWWWWWW.",
+    ".WWWWWWWWWWWWWWWW.",
+    ".PPPPPPPPPPPPPPPP.",
+    "...PPPPPPPPPPPP...",
+    ".......PPPP......."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 132
+  },
+  "seed": 5505
+}

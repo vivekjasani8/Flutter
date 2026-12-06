@@ -1,0 +1,48 @@
+{
+  "id": "c05_l06",
+  "name": "Cupcake",
+  "chapter": 5,
+  "w": 18,
+  "h": 22,
+  "palette": [
+    "R",
+    "T",
+    "W",
+    "G",
+    "M",
+    "Y",
+    "C",
+    "B"
+  ],
+  "rows": [
+    ".........RTTT.....",
+    ".........RR.......",
+    ".......WWRR.......",
+    "......WWGWWW......",
+    "......WWWWWW......",
+    "....MMMYWWWYMM....",
+    "....MMMMMMMMMM....",
+    "....MMMMMMMMGM....",
+    "..WWWWMMMYMMWWWW..",
+    "..WWWWGWWWWWWWWW..",
+    "...WWWWWWWWWWWY...",
+    ".MMMMYWWWWGWWMMMM.",
+    "MMMGMMMMMMMMYMMMMM",
+    ".MMMMMMMMMMMMMMMM.",
+    ".CCBBMMMMMMMMCCBB.",
+    ".CCBBCCBBCCBBCCBB.",
+    "..CBBCCBBCCBBCCB..",
+    "..CCBCCBBCCBBCBB..",
+    "..CCBBCBBCCBCCBB..",
+    "..CCBBCBBCCBCCBB..",
+    "...CBBCBBCCBCCB...",
+    "...CBBCBBCCBCCB..."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 121
+  },
+  "seed": 5309
+}

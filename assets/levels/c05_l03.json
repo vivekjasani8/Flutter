@@ -1,0 +1,45 @@
+{
+  "id": "c05_l03",
+  "name": "Donut",
+  "chapter": 5,
+  "w": 20,
+  "h": 20,
+  "palette": [
+    "S",
+    "M",
+    "B",
+    "Y",
+    "T",
+    "W",
+    "O"
+  ],
+  "rows": [
+    ".........SS.........",
+    "......SSSSSSSS......",
+    "....SSSSMMMMSSSS....",
+    "...SSSSSMBMMSSSSS...",
+    "..SSMMYMMMMMMMMMSS..",
+    "..SMMMMMTTTTMMMMMS..",
+    ".SSMMMMTSSSSTMMYMSS.",
+    ".SSMMMTS....STMMMSS.",
+    ".SSMMTS......STMWSS.",
+    "SSSMYTS......STMMSSS",
+    "SSMMMMS......SMMMMSS",
+    ".OMBMMS......SMMYMO.",
+    ".OMMMMMS....SMMMMMO.",
+    ".OOSMYMMSSSSMMMMSOO.",
+    "..OOSMMMMMMMMMMSOO..",
+    "..OOOMMMBMMMMYMOOO..",
+    "...OOMWMMYMWMMMOO...",
+    "....OOMMOOOOMMOO....",
+    "......OOOOOOOO......",
+    ".........OO........."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 99
+  },
+  "seed": 5210
+}

@@ -1,0 +1,41 @@
+{
+  "id": "c05_l09",
+  "name": "Cherry Pie",
+  "chapter": 5,
+  "w": 22,
+  "h": 17,
+  "palette": [
+    "W",
+    "O",
+    "S",
+    "R",
+    "E",
+    "T"
+  ],
+  "rows": [
+    "..........W..W........",
+    ".....OOOOWOOWOOOO.....",
+    "...OOOOSSSRRSSSOOOO...",
+    "..OOORRSSSRRSSSRROOO..",
+    ".OORSSSSRSSSSRSSSSROO.",
+    ".ORRRSSRRRSSRRRSSRRRO.",
+    "OOSRSSSSRSSSSRSSSSRSOO",
+    "OOSSSRRSSSRRSSSRRSSSOO",
+    "EOSSSRRSSSRRSSSRRSSSOE",
+    "EOORSSSSRSSSSRSSSSROOE",
+    "EEOOOSSRRRSSRRRSSOOOEE",
+    ".EEOOOOSRSSSSRSOOOOEE.",
+    ".EEEEOOOOOOOOOOOOEEEE.",
+    "..EEEEEEEEEEEEEEEEEE..",
+    "....TTTTTTTTTTTTTT....",
+    ".......TTTTTTTT.......",
+    "......................"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 138
+  },
+  "seed": 5914
+}
