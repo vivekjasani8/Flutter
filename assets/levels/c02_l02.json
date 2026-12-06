@@ -1,0 +1,31 @@
+{
+  "id": "c02_l02",
+  "name": "Watermelon",
+  "chapter": 2,
+  "w": 16,
+  "h": 8,
+  "palette": [
+    "D",
+    "G",
+    "R",
+    "W",
+    "K"
+  ],
+  "rows": [
+    "DGRRRRRRRRRRRRGD",
+    "DGWRKRRRKRRRKWGD",
+    "DGWRRRRRRRRRRWGD",
+    ".DGWRRKRRRKRWGD.",
+    ".DGWWRRRKRRWWGD.",
+    "..DGGWWRRWWGGD..",
+    "...DDGGGGGGDD...",
+    ".....DDDDDD....."
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 54
+  },
+  "seed": 2303
+}

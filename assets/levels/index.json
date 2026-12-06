@@ -1,14 +1,24 @@
 {
-    "levels":  [
-                   "c01_l01.json",
-                   "c01_l02.json",
-                   "c01_l03.json",
-                   "c01_l04.json",
-                   "c01_l05.json",
-                   "c01_l06.json",
-                   "c01_l07.json",
-                   "c01_l08.json",
-                   "c01_l09.json",
-                   "c01_l10.json"
-               ]
+  "levels": [
+    "c01_l01.json",
+    "c01_l02.json",
+    "c01_l03.json",
+    "c01_l04.json",
+    "c01_l05.json",
+    "c01_l06.json",
+    "c01_l07.json",
+    "c01_l08.json",
+    "c01_l09.json",
+    "c01_l10.json",
+    "c02_l01.json",
+    "c02_l02.json",
+    "c02_l03.json",
+    "c02_l04.json",
+    "c02_l05.json",
+    "c02_l06.json",
+    "c02_l07.json",
+    "c02_l08.json",
+    "c02_l09.json",
+    "c02_l10.json"
+  ]
 }

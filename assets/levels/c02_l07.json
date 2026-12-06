@@ -1,0 +1,36 @@
+{
+  "id": "c02_l07",
+  "name": "Strawberry",
+  "chapter": 2,
+  "w": 12,
+  "h": 12,
+  "palette": [
+    "M",
+    "W",
+    "D",
+    "G",
+    "R",
+    "Y"
+  ],
+  "rows": [
+    "MMWWMDDWMMWW",
+    "MMWWDGGDMMWW",
+    "WWMDGGGGDWMM",
+    "WWRRRRRRRRMM",
+    "MRRYRRYRRYRW",
+    "MRRRRRRRRRRW",
+    "WRYRRYRRYRRM",
+    "WWRRRRRRRYMM",
+    "MMWRYRRYRMWW",
+    "MMWWRRRRMMWW",
+    "WWMMWRYMWWMM",
+    "WWMMWWMMWWMM"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 76
+  },
+  "seed": 2101
+}

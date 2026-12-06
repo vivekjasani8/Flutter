@@ -8,8 +8,8 @@ import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../daily_challenge/daily_screen.dart' show RewardDialog;
 
-/// Chapters of 10 levels: art, progress, and a gift (2 of each tool and
-/// 200 coins) for finishing one.
+/// Chapters of 10 levels, each with a theme: art, progress, and a gift (2
+/// of each tool and 200 coins) for finishing one.
 class ChaptersScreen extends ConsumerWidget {
   const ChaptersScreen({super.key});
 
@@ -101,14 +101,26 @@ class _ChapterCard extends StatelessWidget {
               fontSize: AppText.body,
             ),
           ),
+          Text(
+            chapter.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.inkSoft,
+              fontSize: AppText.label,
+            ),
+          ),
           const SizedBox(height: 6),
+          // The chapter's last picture is its cover. It shrinks to fit when
+          // the Claim button needs the room.
           Expanded(
-            child: Center(
-              child: LevelThumbnail(
-                // The chapter's last picture is its cover.
-                level: chapter.levels.last,
-                size: 96,
-                dimmed: !unlocked,
+            child: LayoutBuilder(
+              builder: (context, box) => Center(
+                child: LevelThumbnail(
+                  level: chapter.levels.last,
+                  size: box.maxHeight.clamp(0, 96).toDouble(),
+                  dimmed: !unlocked,
+                ),
               ),
             ),
           ),

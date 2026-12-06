@@ -6,7 +6,10 @@ import 'helpers.dart';
 void main() {
   final levels = sampleLevels();
 
-  test('there are 10 sample levels', () => expect(levels, hasLength(10)));
+  test('levels come in chapters of 10', () {
+    expect(levels.length, greaterThanOrEqualTo(20));
+    expect(levels.length % 10, 0);
+  });
 
   for (final def in levels) {
     group('${def.id} ${def.name}', () {

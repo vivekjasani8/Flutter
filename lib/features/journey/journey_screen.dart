@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/shell.dart' show RedDot;
 import '../../app/widgets/coin_pill.dart';
+import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/player_data.dart' show Reward;
 import '../checkin/checkin_dialog.dart';
@@ -29,8 +30,8 @@ final journeySessionProvider = Provider<JourneySession>(
 
 /// The Journey: a winding path of level nodes over a scenic backdrop,
 /// level 1 at the bottom. Done levels show their stars, the current one a
-/// PLAY button with the mascot beside it, later ones a padlock; a chapter
-/// gate closes the path. Every session starts here.
+/// PLAY button with the mascot beside it, later ones a padlock. A gate ends
+/// each chapter and names the next one. Every session starts here.
 class JourneyScreen extends ConsumerStatefulWidget {
   const JourneyScreen({super.key});
 
@@ -45,9 +46,26 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   late final ScrollController _scroll = ScrollController(
     initialScrollOffset: math.max(
       0,
-      ref.read(progressProvider).currentIndex * rowHeight - 180,
+      _rowOf(
+                ref.read(chaptersProvider),
+                ref.read(progressProvider).currentIndex,
+              ) *
+              rowHeight -
+          180,
     ),
   );
+
+  /// The path's rows, from the bottom: each chapter's levels, then its gate.
+  static List<_Row> _rows(List<Chapter> chapters) => [
+    for (final c in chapters) ...[
+      for (var i = 0; i < c.levels.length; i++) _Row.level(c.first + i),
+      _Row.gate(c),
+    ],
+  ];
+
+  /// The row of level [index] (levels plus the gates below it).
+  static int _rowOf(List<Chapter> chapters, int index) =>
+      index + chapters.where((c) => c.first + c.levels.length <= index).length;
 
   @override
   void initState() {
@@ -124,6 +142,12 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     final levels = progress.levels;
     final current = progress.currentIndex;
     final allDone = progress.isDone(levels.length - 1);
+    final chapters = ref.watch(chaptersProvider);
+    final rows = _rows(chapters);
+    final chapter = chapters.lastWhere(
+      (c) => c.first <= current,
+      orElse: () => chapters.first,
+    );
 
     // The mascot hops when it stands at a new level.
     final session = ref.read(journeySessionProvider);
@@ -203,31 +227,51 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Chapter 1',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: AppText.body,
-                          ),
-                        ),
-                      ),
-                      const Icon(Icons.star_rounded, color: AppColors.gold),
-                      Text(
-                        '${player.totalStars}/${levels.length * 3}',
-                        style: const TextStyle(color: AppColors.inkSoft),
-                      ),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(
-                          '${levels.where((l) => player.isDone(l.id)).length}'
-                          '/${levels.length} pictures',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.inkSoft),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Chapter ${chapter.number} · ${chapter.name}',
+                              key: const Key('journey-chapter'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w700,
+                                fontSize: AppText.body,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  color: AppColors.gold,
+                                  size: 16,
+                                ),
+                                Text(
+                                  ' ${player.totalStars}/${levels.length * 3}',
+                                  style: const TextStyle(
+                                    color: AppColors.inkSoft,
+                                    fontSize: AppText.label,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Flexible(
+                                  child: Text(
+                                    '${levels.where((l) => player.isDone(l.id)).length}'
+                                    '/${levels.length} pictures',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppColors.inkSoft,
+                                      fontSize: AppText.label,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                       const Icon(
@@ -249,29 +293,47 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                     controller: _scroll,
                     reverse: true, // level 1 at the bottom, the path climbs
                     padding: const EdgeInsets.symmetric(vertical: 24),
-                    itemCount: levels.length + 1, // + the chapter gate
+                    itemCount: rows.length,
                     itemExtent: rowHeight,
-                    itemBuilder: (context, i) => i == levels.length
-                        ? _ChapterGate(
-                            x: _pathX(i),
-                            open: allDone,
-                            onTap: () => context.push('/chapters'),
-                          )
-                        : _LevelNode(
-                            index: i,
-                            name: levels[i].name,
-                            stars: player.starsFor(levels[i].id),
-                            state: progress.isDone(i)
-                                ? _NodeState.done
-                                : i == current
-                                ? _NodeState.current
-                                : _NodeState.locked,
-                            inProgress: repo.hasGame(levels[i].id),
-                            isLast: false,
-                            mascot: i == current && !allDone,
-                            hop: hop,
-                            onTap: () => _open(i),
-                          ),
+                    itemBuilder: (context, row) {
+                      final r = rows[row];
+                      final gate = r.chapter;
+                      if (gate != null) {
+                        final next = gate.number < chapters.last.number
+                            ? chapterName(gate.number + 1)
+                            : null;
+                        return _ChapterGate(
+                          number: gate.number,
+                          x: _pathX(row),
+                          label: next == null
+                              ? 'More chapters coming soon'
+                              : 'Chapter ${gate.number + 1} · $next',
+                          open: gate.isComplete(player),
+                          gift: gate.giftClaimable(player),
+                          isLast: row == rows.length - 1,
+                          nextX: _pathX(row + 1),
+                          onTap: () => context.push('/chapters'),
+                        );
+                      }
+                      final i = r.level!;
+                      return _LevelNode(
+                        index: i,
+                        x: _pathX(row),
+                        nextX: _pathX(row + 1),
+                        name: levels[i].name,
+                        stars: player.starsFor(levels[i].id),
+                        state: progress.isDone(i)
+                            ? _NodeState.done
+                            : i == current
+                            ? _NodeState.current
+                            : _NodeState.locked,
+                        inProgress: repo.hasGame(levels[i].id),
+                        isLast: false,
+                        mascot: i == current && !allDone,
+                        hop: hop,
+                        onTap: () => _open(i),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -283,16 +345,36 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   }
 }
 
-/// Closes the chapter's path: the next chapter starts behind it.
+/// One row of the Journey path: a level, or the gate that ends a chapter.
+class _Row {
+  const _Row.level(int this.level) : chapter = null;
+  const _Row.gate(Chapter this.chapter) : level = null;
+
+  final int? level;
+  final Chapter? chapter;
+}
+
+/// Ends a chapter's path and names the next chapter. It opens when the
+/// chapter is done, showing a gift while the chapter gift is unclaimed.
 class _ChapterGate extends StatelessWidget {
   const _ChapterGate({
+    required this.number,
     required this.x,
+    required this.nextX,
+    required this.label,
     required this.open,
+    required this.gift,
+    required this.isLast,
     required this.onTap,
   });
 
+  final int number;
   final double x;
+  final double nextX;
+  final String label;
   final bool open;
+  final bool gift;
+  final bool isLast;
   final VoidCallback onTap;
 
   @override
@@ -300,55 +382,80 @@ class _ChapterGate extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) => Stack(
         children: [
+          if (!isLast)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _PathPainter(
+                  from: Offset(box.maxWidth * x, box.maxHeight / 2),
+                  to: Offset(
+                    box.maxWidth * nextX,
+                    box.maxHeight / 2 - box.maxHeight,
+                  ),
+                  done: open,
+                ),
+              ),
+            ),
           Positioned(
-            left: box.maxWidth * x - 80,
-            width: 160,
+            left: box.maxWidth * x - 90,
+            width: 180,
             top: 14,
-            child: GestureDetector(
-              key: const Key('chapter-gate'),
-              onTap: onTap,
-              child: Column(
-                children: [
-                  Container(
-                    width: 96,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: open ? AppColors.gold : AppColors.panelInset,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(48),
-                        bottom: Radius.circular(8),
+            child: Semantics(
+              button: true,
+              label: '$label, ${open ? 'open' : 'locked'}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: Key('chapter-gate-$number'),
+                onTap: onTap,
+                child: Column(
+                  children: [
+                    Container(
+                      width: 96,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: open ? AppColors.gold : AppColors.panelInset,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(48),
+                          bottom: Radius.circular(8),
+                        ),
+                        border: Border.all(
+                          color: open
+                              ? AppColors.goldEdge
+                              : AppColors.panelBorder,
+                          width: 3,
+                        ),
                       ),
-                      border: Border.all(
-                        color: open
-                            ? AppColors.goldEdge
-                            : AppColors.panelBorder,
-                        width: 3,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      open ? Icons.card_giftcard_rounded : Icons.lock_rounded,
-                      color: open ? AppColors.ink : AppColors.inkSoft,
-                      size: 30,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      open ? 'Chapter 2 coming soon' : 'Chapter 2',
-                      style: const TextStyle(
-                        color: AppColors.inkSoft,
-                        fontWeight: FontWeight.w700,
-                        fontSize: AppText.label,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        !open
+                            ? Icons.lock_rounded
+                            : gift
+                            ? Icons.card_giftcard_rounded
+                            : Icons.flag_rounded,
+                        color: open ? AppColors.ink : AppColors.inkSoft,
+                        size: 30,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w700,
+                          fontSize: AppText.label,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -360,12 +467,14 @@ class _ChapterGate extends StatelessWidget {
 
 enum _NodeState { done, current, locked }
 
-/// Horizontal position of node [i] along the winding path (0..1).
+/// Horizontal position of path row [i] (0..1).
 double _pathX(int i) => 0.5 + 0.26 * math.sin(i * math.pi / 2.5);
 
 class _LevelNode extends StatelessWidget {
   const _LevelNode({
     required this.index,
+    required this.x,
+    required this.nextX,
     required this.name,
     required this.stars,
     required this.state,
@@ -377,6 +486,10 @@ class _LevelNode extends StatelessWidget {
   });
 
   final int index;
+
+  /// Across the screen (0 to 1): this node, and the row above it.
+  final double x;
+  final double nextX;
   final String name;
   final int stars;
   final _NodeState state;
@@ -394,8 +507,8 @@ class _LevelNode extends StatelessWidget {
     final size = current ? 84.0 : 64.0;
     return LayoutBuilder(
       builder: (context, box) {
-        final x = box.maxWidth * _pathX(index);
-        final nextX = box.maxWidth * _pathX(index + 1);
+        final x = box.maxWidth * this.x;
+        final nextX = box.maxWidth * this.nextX;
         return Stack(
           clipBehavior: Clip.none,
           children: [

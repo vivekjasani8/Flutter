@@ -167,6 +167,7 @@ void main() {
     expect(find.text('Daily Check-in'), findsNothing, reason: 'claimed today');
     expectNode(tester, 0, 'Level 1, done');
     expectNode(tester, 1, 'Level 2, play');
+    expect(find.text('Chapter 1 · First Blooms'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     expect(find.text('560'), findsOneWidget);
 
@@ -318,7 +319,8 @@ void main() {
     final store = returningPlayer(coins: 100, stars: all, checkedInToday: true);
     await pumpApp(tester, store);
 
-    // All 10 pictures: First Puzzle and Bead Fan can be claimed.
+    // Every picture done: First Puzzle and Bead Fan can be claimed.
+    expect(find.text('Chapter 2 · Fruit Garden'), findsOneWidget);
     await tester.tap(find.byKey(const Key('tab-Trophies')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('claim-firstPuzzle')));
@@ -331,7 +333,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('open-chapters')));
     await settle(tester);
-    expect(find.text('10/10'), findsOneWidget);
+    expect(find.text('10/10'), findsWidgets);
+    expect(find.text('Fruit Garden'), findsOneWidget);
     await tester.tap(find.byKey(const Key('claim-chapter-1')));
     await settle(tester);
     expect(find.text('Chapter 1 gift'), findsOneWidget);

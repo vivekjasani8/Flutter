@@ -498,7 +498,7 @@ Done when: someone who has never seen it can go from level 1 to 10 with no help.
 
 **Phase 7 – Content and polish (2 weeks)**
 
-- [ ] 60–100 levels in 6–10 chapters; run the validator and tune the difficulty curve
+- [ ] 60–100 levels in 6–10 chapters; run the validator and tune the difficulty curve. **20 levels in 2 chapters so far (Dec 6, 2026).** Chapter names: First Blooms, Fruit Garden, Seaside, Forest Friends, Sweet Bakery, Winter Village, City Trip, Night Sky (`chapterNames` in `meta_rules.dart`). Chapter 2, Fruit Garden (levels 11–20, 12×12 to 16×16, par 46–93), is drawn with the Python helpers in `tool/art/` (`ch2.py` writes the level files; then run the validator with `--write-par`). The Journey is one path through every chapter with a gate after each (locked, gift ready, or "next chapter"), and the header and Chapters screen show the chapter names
 - [ ] Final art, mascot, sounds and music; confetti and win zoom
 - [ ] Colour-blind mode, small-screen and tablet layouts, low-end device performance
 - [ ] Edge cases: app killed mid-flight, no network, clock changes, many fast taps

@@ -1,0 +1,41 @@
+{
+  "id": "c02_l09",
+  "name": "Pineapple",
+  "chapter": 2,
+  "w": 12,
+  "h": 16,
+  "palette": [
+    "C",
+    "D",
+    "W",
+    "G",
+    "Y",
+    "O",
+    "S"
+  ],
+  "rows": [
+    "CCCCDCCDCCCC",
+    "CWCDGCGGDCCC",
+    "WWCCDGGDCCCC",
+    "CCCDGGGGDCCC",
+    "CCCCDGGDCCWW",
+    "CCCCYDDYCCCC",
+    "CCCOYYOYYCCC",
+    "CCOYYOYYOYCC",
+    "CCYYOYYOYYCC",
+    "CYYOYYOYYOYC",
+    "CYOYYOYYOYYC",
+    "CCYYOYYOYYCC",
+    "CCYOYYOYYOCC",
+    "SSOYYOYYOYSS",
+    "SSSYOYYOYSSS",
+    "SSSSSYOSSSSS"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 93
+  },
+  "seed": 2808
+}

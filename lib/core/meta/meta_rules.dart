@@ -161,6 +161,8 @@ class Chapter {
 
   final int number;
 
+  String get name => chapterName(number);
+
   /// Index of the chapter's first level in the level list.
   final int first;
   final List<LevelDef> levels;
@@ -172,6 +174,23 @@ class Chapter {
 }
 
 /// Levels grouped by their chapter number, in play order.
+/// Chapter themes, in play order (docs/PLAN.md → Phase 7). A chapter
+/// without a name here is shown as "Chapter N".
+const chapterNames = [
+  'First Blooms',
+  'Fruit Garden',
+  'Seaside',
+  'Forest Friends',
+  'Sweet Bakery',
+  'Winter Village',
+  'City Trip',
+  'Night Sky',
+];
+
+String chapterName(int number) => number >= 1 && number <= chapterNames.length
+    ? chapterNames[number - 1]
+    : 'Chapter $number';
+
 List<Chapter> chaptersOf(List<LevelDef> levels) {
   final out = <Chapter>[];
   for (var i = 0; i < levels.length; i++) {

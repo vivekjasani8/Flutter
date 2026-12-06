@@ -1,0 +1,38 @@
+{
+  "id": "c02_l01",
+  "name": "Pear",
+  "chapter": 2,
+  "w": 12,
+  "h": 14,
+  "palette": [
+    "C",
+    "T",
+    "D",
+    "G",
+    "Y",
+    "S"
+  ],
+  "rows": [
+    "CCCCCCTDDCCC",
+    "CCCCCCTDDCCC",
+    "CCCCCCTCCCCC",
+    "CCCCGGGGCCCC",
+    "CCCCGGGGCCCC",
+    "CCCGGGGGGCCC",
+    "CCCGYGGGGCCC",
+    "CCGGGGGGGGCC",
+    "CCGYGGGGGGCC",
+    "CCGYGGGGGGCC",
+    "CCGGYGGGGGCC",
+    "SSGGGGGGGGSS",
+    "TTTGGGGGGTTT",
+    "TTTTGGGGTTTT"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 46
+  },
+  "seed": 2404
+}

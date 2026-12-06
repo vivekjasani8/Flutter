@@ -1,0 +1,39 @@
+{
+  "id": "c02_l04",
+  "name": "Carrot",
+  "chapter": 2,
+  "w": 12,
+  "h": 14,
+  "palette": [
+    "C",
+    "D",
+    "G",
+    "Y",
+    "O",
+    "T",
+    "K"
+  ],
+  "rows": [
+    "CCCDCCGCCCCC",
+    "CCCDGCGGCDYC",
+    "CCCCDGGGDYYC",
+    "CCCCCDGDCCCC",
+    "CCCCCCGCCCCC",
+    "GGOOOOOOOOGG",
+    "TTTOTOOOOTTT",
+    "TTTOOOOOOKTT",
+    "TKTTOOOTTTTT",
+    "TTTTOOOOTTTT",
+    "TTTTTTOTTTKT",
+    "TTTTTOOTTTTT",
+    "TTKTTOTTTTTT",
+    "TTTTTTTTTTTT"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 58
+  },
+  "seed": 2505
+}

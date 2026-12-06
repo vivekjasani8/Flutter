@@ -124,19 +124,27 @@ void main() {
   test('chapters group the levels; the gift opens once', () {
     final c = containerWith(MemoryStore());
     final chapters = c.read(chaptersProvider);
-    expect(chapters, hasLength(1));
-    expect(chapters.single.levels, hasLength(10));
+    expect(chapters.length, greaterThanOrEqualTo(2));
+    expect(chapters.map((c) => c.levels.length), everyElement(10));
+    expect(chapters.map((c) => c.number), [
+      for (var i = 1; i <= chapters.length; i++) i,
+    ]);
+    expect(chapters.map((c) => c.first).take(2), [0, 10]);
+    expect(chapters.first.name, 'First Blooms');
+    expect(chapters[1].name, 'Fruit Garden');
+    final first = chapters.first;
     final n = c.read(playerProvider.notifier);
-    expect(n.claimChapterGift(chapters.single), isNull);
-    for (final l in chapters.single.levels) {
+    expect(n.claimChapterGift(first), isNull);
+    for (final l in first.levels) {
       n.completeLevel(l.id, 3);
     }
     expect(c.read(claimablesProvider).chapterGifts, isTrue);
     final coins = c.read(playerProvider).coins;
-    expect(n.claimChapterGift(chapters.single)!.coins, 200);
+    expect(n.claimChapterGift(first)!.coins, 200);
     expect(c.read(playerProvider).coins, coins + 200);
     expect(c.read(playerProvider).tools[ToolType.magnet], 5);
-    expect(n.claimChapterGift(chapters.single), isNull);
+    expect(n.claimChapterGift(first), isNull);
+    expect(n.claimChapterGift(chapters[1]), isNull, reason: 'not done yet');
   });
 
   test('trophies: progress, claim once', () {
@@ -150,7 +158,7 @@ void main() {
     expect(c.read(claimablesProvider).trophies, isTrue);
     expect(n.claimTrophy(first, chapters), 50);
     expect(n.claimTrophy(first, chapters), isNull);
-    expect(master.target(chapters), 1);
+    expect(master.target(chapters), chapters.length);
     expect(master.progress(c.read(playerProvider), chapters), 0);
   });
 }

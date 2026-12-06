@@ -1,0 +1,35 @@
+{
+  "id": "c02_l03",
+  "name": "Lemon",
+  "chapter": 2,
+  "w": 14,
+  "h": 12,
+  "palette": [
+    "B",
+    "G",
+    "D",
+    "Y",
+    "W"
+  ],
+  "rows": [
+    "BBBBBBBBBGGGBB",
+    "BBBBBBBBGGDGBB",
+    "BBBBBYYYYDDBBB",
+    "BBBYYWYYYYYBBB",
+    "BBYYWYYYYYYYBB",
+    "BBYWYYYYYYYYBB",
+    "YYYYYYYYYYYYYY",
+    "BBYYYYYYYYYYBB",
+    "BBYYYYYYYYYYBB",
+    "WWWYYYYYYYYWWW",
+    "WWWWWWYYWWWWWW",
+    "WWWWWWWWWWWWWW"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 55
+  },
+  "seed": 2606
+}

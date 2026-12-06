@@ -34,8 +34,10 @@ class _ThumbPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell =
-        size.width / (level.width > level.height ? level.width : level.height);
+    // Fit inside the box even when it is not square.
+    final cell = size.width / level.width < size.height / level.height
+        ? size.width / level.width
+        : size.height / level.height;
     final dx = (size.width - cell * level.width) / 2;
     final dy = (size.height - cell * level.height) / 2;
     final paint = Paint();

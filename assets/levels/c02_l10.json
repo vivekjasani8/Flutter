@@ -1,0 +1,39 @@
+{
+  "id": "c02_l10",
+  "name": "Fruit Basket",
+  "chapter": 2,
+  "w": 16,
+  "h": 14,
+  "palette": [
+    "W",
+    "Y",
+    "T",
+    "G",
+    "R",
+    "O",
+    "S"
+  ],
+  "rows": [
+    "WWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWW",
+    "WWWWWWWYTWWWWGWW",
+    "WWWWTWYYYYWWGGWW",
+    "WWWRRYYYYYYOOWWW",
+    "WWRRRYYYYYYOOOWW",
+    "WWRRRGGYGGGOOOWW",
+    "WWRRRGGGGGGOOOWW",
+    "STSTSTSTSTSTSTST",
+    "WTSTTTSTTTSTTTSW",
+    "WWTTSTTTSTTTSTWW",
+    "WWSTTTSTTTSTTTWW",
+    "WWTTSTTTSTTTSTWW",
+    "WWWTTTSTTTSTTWWW"
+  ],
+  "difficulty": {
+    "chunkMin": 4,
+    "chunkMax": 12,
+    "traySize": 30,
+    "parTaps": 86
+  },
+  "seed": 3010
+}
