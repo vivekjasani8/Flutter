@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "477821594285",
+    "project_id": "beadbloom-prod",
+    "storage_bucket": "beadbloom-prod.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:477821594285:android:303a00e912944efc54f424",
+        "android_client_info": {
+          "package_name": "com.vivekjasani.bead_bloom"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJuIIp5bheQlZntrtS_r2EjPjwqu0fJ78"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

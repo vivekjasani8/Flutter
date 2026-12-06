@@ -434,7 +434,7 @@ Build in 9 phases, numbered 0 to 8. Each one ends with something you can run and
 
 - [ ] Install Flutter (stable), Android Studio, Xcode (Mac needed for iOS builds), the Firebase CLI and the FlutterFire CLI
 - [ ] `flutter create`, set the bundle IDs, portrait lock, app icon placeholder
-- [ ] Create two Firebase projects (`beadbloom-dev`, `beadbloom-prod`); run `flutterfire configure` for each; set up dev and prod build flavors
+- [x] Create two Firebase projects (`beadbloom-dev`, `beadbloom-prod`); run `flutterfire configure` for each; set up dev and prod build flavors (done Dec 6, 2026: Android flavors `dev`/`prod`; iOS config files are in `ios/flavors/`, and the iOS schemes are set up on a Mac)
 - [ ] Add lints (`very_good_analysis` or `flutter_lints`), a Git repo, and GitHub Actions running `flutter analyze` and `flutter test`
 
 Done when: an empty app with Firebase initialised runs on an Android phone and an iPhone.

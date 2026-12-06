@@ -7,6 +7,7 @@ import 'app/providers.dart';
 import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
 import 'data/repositories/level_repository.dart';
+import 'firebase/online_services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,8 @@ Future<void> main() async {
   final store = await HiveStore.open();
   final levels = await LevelRepository().loadAll();
   await AppFeedback.preload();
+  // Online features are extras: the game plays fully offline without them.
+  await OnlineServices.start();
 
   runApp(
     ProviderScope(

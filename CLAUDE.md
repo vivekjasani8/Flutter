@@ -5,7 +5,7 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 5 – Meta screens: built** (branch `phase-5-meta`). Next: **Phase 6 – Firebase online features** (needs the owner's Firebase projects first).
+**Phase 6 – Firebase online features: started** (branch `phase-6-firebase`). Done: Firebase projects `beadbloom-dev` / `beadbloom-prod`, Android `dev`/`prod` flavors, config files, Firebase start + anonymous sign-in (`lib/firebase/online_services.dart`). Setup notes: `docs/FIREBASE_SETUP.md`. Waiting on the owner: Anonymous sign-in, Firestore (region), Remote Config, and Analytics for prod, turned on in the console.
 Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2); the 5-person playtest on real phones (Phase 3).
 
 ## App map
@@ -69,6 +69,8 @@ Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Fi
 - Commit as `vivekjasani8` (set in this repo's local git config).
 
 ## Commands
+
+Android builds need a flavor: `flutter run --flavor dev` (beadbloom-dev) or `--flavor prod` (beadbloom-prod, the store build).
 
 ```bash
 flutter pub get

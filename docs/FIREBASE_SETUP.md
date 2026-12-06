@@ -1,0 +1,104 @@
+# Firebase setup (before Phase 6)
+
+Bead Bloom uses two Firebase projects: **dev** for building and testing, and
+**prod** for the store release. Keeping them apart means test data never
+mixes with real players.
+
+Steps marked **(you)** need your Google account. Steps marked **(Claude)** can
+be done from the project once yours are finished.
+
+## 1. Create the two projects — done Dec 6, 2026
+
+Created with the Firebase CLI on the account that owns `idle-miner-sim`:
+
+- **`beadbloom-dev`**, "Bead Bloom Dev":
+  [console](https://console.firebase.google.com/project/beadbloom-dev/overview)
+- **`beadbloom-prod`**, "Bead Bloom":
+  [console](https://console.firebase.google.com/project/beadbloom-prod/overview)
+
+Google Analytics is not linked yet. For prod, link it under **Project
+settings → Integrations → Google Analytics** before Phase 6 adds the
+analytics events.
+
+For reference, the console way (not needed again):
+
+In the [Firebase console](https://console.firebase.google.com), choose
+**Add project** twice:
+
+| | Dev | Prod |
+| --- | --- | --- |
+| Project name | Bead Bloom Dev | Bead Bloom |
+| Project ID (asked for, or shown under the name) | `beadbloom-dev` | `beadbloom-prod` |
+| Google Analytics | Off (optional) | **On** (needed for the level funnels and Crashlytics) |
+
+If an ID is taken, Firebase offers one with a suffix such as `beadbloom-dev-3f2a1`.
+That's fine: just note the exact IDs.
+
+Use the same Google account the Firebase CLI on this computer is signed in to
+(the one that owns `idle-miner-sim`). Otherwise, run `firebase login --reauth`
+in a terminal and sign in with the account that should own the game.
+
+## 2. Turn on the services, in each project (you, about 5 minutes)
+
+1. **Build → Authentication → Get started → Sign-in method → Anonymous →
+   Enable.** (Google and Apple sign-in come later in Phase 6.)
+2. **Build → Firestore Database → Create database.**
+   - Choose **production mode** (Phase 6 writes the security rules).
+   - Location: choose the region closest to most of your players. **It can't
+     be changed later.** For example `asia-south1` (Mumbai) for India, or the
+     multi-region `nam5` (US) or `eur3` (Europe) for a worldwide audience. Use
+     the same location for both projects.
+3. **Run → Remote Config → Create configuration.** You can leave it empty; the
+   app has built-in defaults.
+
+## 3. Decide on the Blaze plan (you)
+
+Cloud Functions (scoring, check-in by server date, the weekly leaderboard reset
+and prizes) can only be **deployed** on the Blaze (pay-as-you-go) plan.
+
+- **Dev** can stay on the free Spark plan: Functions run in the local emulator.
+- **Prod** needs Blaze before launch. Small games usually stay inside the free
+  allowance, but add a **budget alert** (for example $5) under
+  *Usage and billing* when you switch.
+
+You can do this later; Phase 6 can be built and tested without it.
+
+## 4. Connect the app — done Dec 6, 2026
+
+- Registered apps (both projects): Android `com.vivekjasani.bead_bloom` (prod) and
+  `com.vivekjasani.bead_bloom.dev` (dev); iOS `com.vivekjasani.beadBloom` (prod) and
+  `com.vivekjasani.beadBloom.dev` (dev).
+- Config files: `lib/firebase/firebase_options_{dev,prod}.dart`,
+  `android/app/src/{dev,prod}/google-services.json`,
+  `ios/flavors/{dev,prod}/GoogleService-Info.plist`. These Firebase client
+  configs are meant to ship inside the app; they are not secrets. Access is
+  controlled by the security rules (and App Check in Phase 6).
+- Android builds: `flutter run --flavor dev` and `flutter build appbundle --flavor prod`.
+  A run without `--flavor` fails on Android; always pass one.
+- iOS (on a Mac): create `dev` and `prod` schemes and build configurations,
+  and copy the matching `ios/flavors/<flavor>/GoogleService-Info.plist` into
+  the app in a build phase. The app already starts Firebase from the Dart
+  options without the plist; the plist matters for Crashlytics, Analytics
+  and push.
+- `.firebaserc` has the aliases `dev` (default) and `prod`, for
+  `firebase deploy --project prod` later.
+
+Plan before this was done:
+
+Then Claude will:
+
+1. Install the FlutterFire CLI (`dart pub global activate flutterfire_cli`).
+2. Set up **dev** and **prod** builds. Dev installs as
+   `com.vivekjasani.bead_bloom.dev` so both versions fit on one phone.
+3. Run `flutterfire configure` for each project. This registers the Android
+   and iOS apps in Firebase and writes the config files.
+4. Initialise Firebase in the app and add anonymous sign-in on launch. The
+   game still plays fully offline.
+
+iOS needs a Mac with Xcode to build. The config files are written from here,
+but the first iOS build and the Apple sign-in setup happen on a Mac.
+
+## Later, for the security-rules tests
+
+The Firestore emulator needs Java. Install a JDK (for example Temurin 21) when
+Phase 6 reaches the security rules.
