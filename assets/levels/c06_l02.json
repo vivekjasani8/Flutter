@@ -1,0 +1,49 @@
+{
+  "id": "c06_l02",
+  "name": "Snowman",
+  "chapter": 6,
+  "w": 18,
+  "h": 24,
+  "palette": [
+    "K",
+    "M",
+    "R",
+    "W",
+    "C",
+    "T",
+    "O"
+  ],
+  "rows": [
+    "......KKKKKK......",
+    "......KKKKKK......",
+    "......MRRMRR......",
+    "....KKKKKKKKKK....",
+    ".....WWWWWWCC.....",
+    ".T...WWKWWKCC...T.",
+    "T....WWWWOOOC....T",
+    ".T...CWKCCCCC...T.",
+    "..T..WCCKCKCC..T..",
+    "...TRRMRRMRRMRT...",
+    "....TWWWWWWRRT....",
+    "....WWWWWWWRRC....",
+    "....WWWWWKCRRC....",
+    "....CCWWCCCRRC....",
+    "....WWCCCKCCWC....",
+    "...WWWWWWWWWWWC...",
+    "..WWWWWWWKWWWWCC..",
+    "..WWWWWWWWWWWWCC..",
+    "..WWWWWWWWWWWWCC..",
+    "..WWWWWWWWWWWCCC..",
+    "..WWWWWWWWWWCCCC..",
+    "...CWWWWWWCCCCC...",
+    "....CCCCCCCCCC....",
+    ".......CCCC......."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 92
+  },
+  "seed": 6205
+}

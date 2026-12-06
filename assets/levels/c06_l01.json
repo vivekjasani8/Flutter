@@ -1,0 +1,44 @@
+{
+  "id": "c06_l01",
+  "name": "Snowflake",
+  "chapter": 6,
+  "w": 22,
+  "h": 22,
+  "palette": [
+    "B",
+    "C",
+    "W",
+    "P"
+  ],
+  "rows": [
+    "..........BB..........",
+    "..........BB..........",
+    ".......CC.BB.CC.......",
+    ".......CCCWWCCC.......",
+    ".....C...CCCC...C.....",
+    ".WBB.C....CC....C.BBW.",
+    ".BBBWCC...WW...CCWBBB.",
+    "...WWCC...WW...CCWW...",
+    "...CCCWWWBBBBWWWCCC...",
+    "..CCC.WWBBPPBBWW.CCC..",
+    "........BPPWPB........",
+    "........BPWWPB........",
+    "..CCC.WWBBPPBBWW.CCC..",
+    "...CCCWWWBBBBWWWCCC...",
+    "...WWCC...WW...CCWW...",
+    ".BBBWCC...WW...CCWBBB.",
+    ".WBB.C....CC....C.BBW.",
+    ".....C...CCCC...C.....",
+    ".......CCCWWCCC.......",
+    ".......CC.BB.CC.......",
+    "..........BB..........",
+    "..........BB.........."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 88
+  },
+  "seed": 6509
+}

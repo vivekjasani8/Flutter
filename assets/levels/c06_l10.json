@@ -1,0 +1,50 @@
+{
+  "id": "c06_l10",
+  "name": "Snow Globe",
+  "chapter": 6,
+  "w": 22,
+  "h": 24,
+  "palette": [
+    "W",
+    "C",
+    "B",
+    "D",
+    "R",
+    "G",
+    "T",
+    "Y"
+  ],
+  "rows": [
+    "......................",
+    ".......WWCCCCCC.......",
+    "......WWBBBBBBCC......",
+    "....WWBBBWBBBWBBCC....",
+    "...WWWBBBBBBBBBBBCC...",
+    "...WBBBBBBBBBBBBWBC...",
+    "..CCBBBBBBBBWBBDBBCC..",
+    "..CBBBBBWWBBBBBDBBBC..",
+    "..CBWBBWRRBBBBBDBBBC..",
+    ".CCBBBRRRRRBBBBDBBWCC.",
+    ".CCBBRRRRRRRBBGDDBBCC.",
+    ".CCBBBTTTTTTBBGDDBBCC.",
+    "..CWBBTYYTYTBBGDDBBC..",
+    "..CBBBTTTTYTBGGDDDBC..",
+    "..CCBWTTTTTTBBWTWWCC..",
+    "...CWWWWWWWWWWWTTWC...",
+    "....CWWWWWWWWWWWWC....",
+    ".....CCWWWWWWWWCC.....",
+    "......CCCWWWWCCC......",
+    "....TTTTTTTTTTTTTT....",
+    "....TTTTTTTTTTTTTT....",
+    "....TTTTYYYYYYTTTT....",
+    "...TTTTTYYYYYYTTTTT...",
+    "...TTTTTTTTTTTTTTTT..."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 180
+  },
+  "seed": 7019
+}

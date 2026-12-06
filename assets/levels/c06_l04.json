@@ -1,0 +1,45 @@
+{
+  "id": "c06_l04",
+  "name": "Mitten",
+  "chapter": 6,
+  "w": 18,
+  "h": 22,
+  "palette": [
+    "R",
+    "W",
+    "G",
+    "Y",
+    "E"
+  ],
+  "rows": [
+    ".........RR.......",
+    "......RRRRRRRR....",
+    ".....RRRRRRRRRR...",
+    ".....RRWRRRRWRR...",
+    "....RRRRRRRRRRRR..",
+    "....RRRRRRWRRRRW..",
+    "....RRRRRRRRRRRR..",
+    "...RRRRRRRRRRRRR..",
+    ".RRRWWWWWWWWWWWW..",
+    ".RRRWWGWWGWWGWWG..",
+    ".RRRWWWWWWWWWWWW..",
+    ".RRRRRRRRRRRRRRR..",
+    ".RRRWYWWWWWYWWWW..",
+    ".RRRWWWWYWWWWWYW..",
+    "...RRRRRRRRRRRRR..",
+    "....RRRRRRWRRRRR..",
+    "...WEWEWEWEWEWEWEW",
+    "...WEWEWEWEWEWEWEW",
+    "...WEWEWEWEWEWEWEW",
+    "...WEWEWEWEWEWEWEW",
+    "...WEWEWEWEWEWEWEW",
+    "...WEWEWEWEWEWEWEW"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 99
+  },
+  "seed": 6102
+}

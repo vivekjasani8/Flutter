@@ -1,0 +1,44 @@
+{
+  "id": "c06_l08",
+  "name": "Sled",
+  "chapter": 6,
+  "w": 24,
+  "h": 17,
+  "palette": [
+    "R",
+    "W",
+    "B",
+    "G",
+    "Y",
+    "M",
+    "E",
+    "T",
+    "C"
+  ],
+  "rows": [
+    "........................",
+    ".....R..R.......W.W.....",
+    "......RR........BWBB....",
+    "....GGRRGG......BWBB....",
+    "....GGRRGG......BWBB....",
+    "....GGRRGG.YYMYYBWBB....",
+    "....GGRRGG.MMMMMBWBB....",
+    "....GGRRGG.YYMYYBWBB....",
+    "....GGRRGG.YYMYYBWBB....",
+    "...RRRYRRRYRRRYRRRYREE..",
+    "...RRRYRRRYRRRYRRRYR.E..",
+    ".....T.....T.....T...EE.",
+    ".....T.....T.....T...E..",
+    ".....T.....T.....T..EE..",
+    "..EEEEEEEEEEEEEEEEEEE...",
+    ".CCCCCCCCCCCCCCCCCCCCCC.",
+    "WWWWWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 147
+  },
+  "seed": 6814
+}

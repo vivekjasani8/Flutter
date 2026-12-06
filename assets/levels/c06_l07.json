@@ -1,0 +1,49 @@
+{
+  "id": "c06_l07",
+  "name": "Winter Tree",
+  "chapter": 6,
+  "w": 20,
+  "h": 24,
+  "palette": [
+    "Y",
+    "G",
+    "D",
+    "B",
+    "R",
+    "W",
+    "T"
+  ],
+  "rows": [
+    "..........Y.........",
+    ".........YYY........",
+    "..........Y.........",
+    ".........GG.........",
+    "........GGGD........",
+    ".......GGGGBD.......",
+    ".......GRGGDD.......",
+    "......WWGGGDWW......",
+    ".......GGGYDD.......",
+    "......GGGGGDRD......",
+    ".....GGRGGGDDDD.....",
+    "....WWWGGGGDDWWW....",
+    "......GGBGGDDD......",
+    ".....GGGGGRDDDD.....",
+    "....GYGGGGGDDDRD....",
+    "...WWWWGGGGDBWWWW...",
+    ".....RGGGGGDDDD.....",
+    "....GGGGGRGDDDDD....",
+    "..GGGGBGGGGYDDDRDD..",
+    ".WWWWWWWWWWWWWWWWWW.",
+    "..RRYRR..TT..BBWBB..",
+    "..YYYYY..TT..WWWWW..",
+    "..RRYRR......BBWBB..",
+    "..RRYRR......BBWBB.."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 131
+  },
+  "seed": 6607
+}

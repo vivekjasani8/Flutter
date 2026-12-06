@@ -1,0 +1,44 @@
+{
+  "id": "c06_l03",
+  "name": "Hot Cocoa",
+  "chapter": 6,
+  "w": 22,
+  "h": 20,
+  "palette": [
+    "W",
+    "M",
+    "T",
+    "R",
+    "G",
+    "E"
+  ],
+  "rows": [
+    "..........W...........",
+    ".........W............",
+    "..........W..W........",
+    ".........W....W.......",
+    ".........MM..W........",
+    ".....WW..MM.WW........",
+    "....TWWTTTTTWWT.......",
+    "..RTTTTTTTTTTTTTR.....",
+    "..RRRRRRRTRRRRRRRRR...",
+    "..RRRRRRRRRRRRRRRRRR..",
+    "..WWWWRWWWWWRWWWW..RR.",
+    "..WWWRWWWWWRWWWWW..RR.",
+    "..WWGWWGWWGWWGWWG..RR.",
+    "..WWWWWWRWWWWWRWWRRR..",
+    "..RRRRRRRRRRRRRRRRRR..",
+    "..RRRRRRRRRRRRRRR.....",
+    "..WWWWWWWWWWWWWWW.....",
+    "WWWWWWWWWWWWWWWWWWWW..",
+    "EEEEEEEEEEEEEEEEEEEE..",
+    "...EEEEEEEEEEEEEE....."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 95
+  },
+  "seed": 6411
+}

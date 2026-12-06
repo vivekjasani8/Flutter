@@ -1,0 +1,46 @@
+{
+  "id": "c06_l06",
+  "name": "Ice Skate",
+  "chapter": 6,
+  "w": 20,
+  "h": 21,
+  "palette": [
+    "M",
+    "P",
+    "C",
+    "W",
+    "R",
+    "N",
+    "E"
+  ],
+  "rows": [
+    "...MPMPMPMPMP.......",
+    "...PPPPPPPPPP.......",
+    "...PPPPPPPPPPM......",
+    "....CCWWWRWWMMM.....",
+    "....CCWWWWRW.M......",
+    "....CCWWWRWW.MM.....",
+    "....CCWWWWRW.MM.....",
+    "....CCWWWRWW........",
+    "....CCWWWWRW........",
+    "....CCWWWRWW........",
+    "CCCCCCWWWWRWWWWW....",
+    "CCCCCCWWWRWWWWWWWW..",
+    "CCCCCCWWWWWWWWWWWWW.",
+    "CCCCCCCCCCCCCCCCCCC.",
+    "CCCCCCCCCCCCCCCCCC..",
+    "CCCCCCCCCCCCCCCC....",
+    "....NNNNNNNNNNNNNN..",
+    "......E.......E....E",
+    "......E.......E....E",
+    "..EEEEEEEEEEEEEEEEE.",
+    "...................."
+  ],
+  "difficulty": {
+    "chunkMin": 3,
+    "chunkMax": 10,
+    "traySize": 30,
+    "parTaps": 118
+  },
+  "seed": 6916
+}
