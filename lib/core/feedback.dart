@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/models/settings_data.dart';
 
-/// Sound effects (files in assets/audio/, see tool/gen_sounds.dart).
+/// Sound effects (files in assets/audio/, made by tool/gen_sounds.dart).
 enum Sfx { lift, land, plink, tool, win, full, button }
 
 enum Haptic { light, selection, medium }
@@ -44,9 +44,15 @@ class AppFeedback implements GameFeedback {
     for (var i = 0; i < plinkNotes; i++) 'plink_$i.wav',
   ];
 
-  /// Loads every sound so the first play has no delay.
+  /// Loads every sound so the first play has no delay. Sounds mix with
+  /// other apps' audio: a tap never stops the player's own music.
   static Future<void> preload() async {
     try {
+      await AudioPlayer.global.setAudioContext(
+        AudioContextConfig(
+          focus: AudioContextConfigFocus.mixWithOthers,
+        ).build(),
+      );
       await FlameAudio.audioCache.loadAll(files);
     } on Object {
       // No audio on this device: the game plays silently.

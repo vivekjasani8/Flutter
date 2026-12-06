@@ -8,6 +8,7 @@ import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/analytics.dart';
 import 'core/feedback.dart';
+import 'core/music.dart';
 import 'data/local/key_value_store.dart';
 import 'data/remote/firebase_account_service.dart';
 import 'data/remote/firebase_online_api.dart';
@@ -26,6 +27,7 @@ Future<void> main() async {
   final store = await HiveStore.open();
   final levels = await LevelRepository().loadAll();
   await AppFeedback.preload();
+  await AppMusic.initialize();
   // Online features are extras: the game plays fully offline without them.
   final online = await OnlineServices.start();
 
@@ -34,6 +36,7 @@ Future<void> main() async {
       overrides: [
         storeProvider.overrideWithValue(store),
         levelsProvider.overrideWithValue(levels),
+        musicProvider.overrideWithValue(AppMusic()),
         if (online) ...[
           cloudSaveStoreProvider.overrideWithValue(
             FirestoreCloudSaveStore(FirebaseFirestore.instance),

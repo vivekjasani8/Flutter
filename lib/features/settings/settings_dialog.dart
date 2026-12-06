@@ -65,7 +65,6 @@ class SettingsDialog extends ConsumerWidget {
             Icons.music_note_rounded,
             s.music,
             (v) => n.update((s) => s.copyWith(music: v)),
-            note: 'The music track arrives with the final art.',
           ),
           toggle(
             'Sound',

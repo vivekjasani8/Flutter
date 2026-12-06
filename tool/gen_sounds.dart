@@ -1,128 +1,153 @@
-// Generates the placeholder sound effects in assets/audio/ (original, made
-// from simple tones). Phase 7 replaces them with final sounds.
+// Generates the sound effects in assets/audio/: glass beads on a wooden
+// board and music-box bells in C major. All original, synthesised by
+// tool/audio/synth.dart. The music track is tool/gen_music.dart.
 //
 //   dart run tool/gen_sounds.dart
 
-import 'dart:io';
-import 'dart:math' as math;
-import 'dart:typed_data';
+import 'audio/synth.dart';
 
 const _rate = 22050;
+const _dir = 'assets/audio';
 
 void main() {
-  final dir = Directory('assets/audio')..createSync(recursive: true);
-  void save(String name, List<double> samples) {
-    File('${dir.path}/$name.wav').writeAsBytesSync(_wav(samples));
-    stdout.writeln('wrote $name.wav (${samples.length * 2 + 44} bytes)');
+  // Button: a soft wooden tick.
+  Track(_rate, 0.06)
+    ..add(
+      fm(_rate, 1100, 0.06, ratio: 1.5, index: 1.4, decay: 80, indexDecay: 140),
+      0,
+    )
+    ..add(noise(_rate, 0.02, freq: 4200, decay: 260, seed: 11), 0, gain: 0.6)
+    ..fadeOut(0.01)
+    ..normalize(0.32)
+    ..save('$_dir/button.wav');
+
+  // Lift: a little rising "bloop" as the beads come up.
+  Track(_rate, 0.12)
+    ..add(
+      fm(
+        _rate,
+        420,
+        0.12,
+        ratio: 1,
+        index: 1.6,
+        decay: 22,
+        indexDecay: 30,
+        glide: (t) => 1 + 0.9 * (t / 0.12),
+      ),
+      0,
+    )
+    ..add(noise(_rate, 0.015, freq: 3000, decay: 300, seed: 12), 0, gain: 0.25)
+    ..fadeOut(0.02)
+    ..normalize(0.42)
+    ..save('$_dir/lift.wav');
+
+  // Land: a glass bead clicking onto wood: a bright ping, a woody body and
+  // a short tick.
+  Track(_rate, 0.08)
+    ..add(bell(_rate, 2350, 0.08, decay: 55, bright: 0.6), 0, gain: 0.5)
+    ..add(
+      fm(_rate, 540, 0.08, ratio: 1.41, index: 2, decay: 60, indexDecay: 90),
+      0,
+      gain: 0.6,
+    )
+    ..add(noise(_rate, 0.01, freq: 5000, decay: 500, seed: 13), 0, gain: 0.5)
+    ..fadeOut(0.015)
+    ..normalize(0.4)
+    ..save('$_dir/land.wav');
+
+  // Settle chain: music-box notes rising up the C major pentatonic scale,
+  // one per bead that drops home.
+  const chain = ['G5', 'A5', 'C6', 'D6', 'E6', 'G6', 'A6', 'C7'];
+  for (final (i, name) in chain.indexed) {
+    Track(_rate, 0.42)
+      ..add(bell(_rate, hz(midi(name)), 0.42, decay: 7), 0)
+      ..reverb(mix: 0.18, room: 0.6)
+      ..fadeOut(0.08)
+      ..normalize(0.5)
+      ..save('$_dir/plink_$i.wav');
   }
 
-  // Lift: a quick upward blip.
-  save('lift', _tone(0.08, (t) => 520 + 420 * t / 0.08, decay: 30));
-  // Land: a soft tick.
-  save('land', _tone(0.04, (t) => 1100, decay: 90, volume: 0.35));
-  // Settle chain: bell-like plinks rising up a major scale.
-  const scale = [784.0, 880.0, 988.0, 1047.0, 1175.0, 1319.0, 1397.0, 1568.0];
-  for (var i = 0; i < scale.length; i++) {
-    save('plink_$i', _bell(scale[i], 0.22));
+  // Tool: a quick upward sparkle with a shimmer.
+  final tool = Track(_rate, 0.56);
+  for (final (i, name) in ['C6', 'E6', 'G6', 'A6', 'C7', 'E7'].indexed) {
+    tool.add(
+      bell(_rate, hz(midi(name)), 0.35, decay: 12, bright: 0.7),
+      0.035 * i,
+      gain: 0.5 + 0.08 * i,
+    );
   }
-  // Tool: a quick sparkle.
-  save(
-    'tool',
-    _mix([
-      for (final (i, f) in [1047.0, 1319.0, 1568.0, 2093.0].indexed)
-        _delay(_bell(f, 0.18, volume: 0.35), 0.05 * i),
-    ]),
+  tool
+    ..add(
+      noise(_rate, 0.45, freq: 5200, q: 4, decay: 8, seed: 14),
+      0.05,
+      gain: 0.25,
+    )
+    ..reverb(mix: 0.3, room: 0.7)
+    ..fadeOut(0.15)
+    ..normalize(0.5)
+    ..save('$_dir/tool.wav');
+
+  // Win: a rising arpeggio that blooms into a chord, with glints on top.
+  final win = Track(_rate, 1.1);
+  for (final (i, name) in ['C5', 'E5', 'G5'].indexed) {
+    win.add(bell(_rate, hz(midi(name)), 0.6, decay: 5), 0.1 * i, gain: 0.7);
+  }
+  for (final name in ['C6', 'E6', 'G6']) {
+    win.add(bell(_rate, hz(midi(name)), 0.8, decay: 3.5), 0.32, gain: 0.55);
+  }
+  win.add(
+    fm(
+      _rate,
+      hz(midi('C3')),
+      0.8,
+      ratio: 2,
+      index: 0.8,
+      decay: 4,
+      indexDecay: 8,
+    ),
+    0.32,
+    gain: 0.5,
   );
-  // Win: a rising arpeggio.
-  save(
-    'win',
-    _mix([
-      for (final (i, f) in [523.0, 659.0, 784.0, 1047.0].indexed)
-        _delay(_bell(f, 0.45, volume: 0.45), 0.12 * i),
-    ]),
-  );
-  // Storage full: a soft low bonk.
-  save('full', _tone(0.16, (t) => 240 - 80 * t / 0.16, decay: 16, volume: 0.5));
-  // Button: a light click.
-  save('button', _tone(0.03, (t) => 800, decay: 120, volume: 0.3));
-}
-
-List<double> _tone(
-  double seconds,
-  double Function(double t) freq, {
-  double decay = 20,
-  double volume = 0.5,
-}) {
-  final n = (seconds * _rate).round();
-  final out = List<double>.filled(n, 0);
-  var phase = 0.0;
-  for (var i = 0; i < n; i++) {
-    final t = i / _rate;
-    phase += 2 * math.pi * freq(t) / _rate;
-    final attack = math.min(1.0, t / 0.004);
-    out[i] = volume * attack * math.exp(-decay * t) * math.sin(phase);
+  for (final (i, name) in ['A6', 'C7', 'E7', 'G7'].indexed) {
+    win.add(
+      bell(_rate, hz(midi(name)), 0.3, decay: 10, bright: 0.5),
+      0.45 + 0.07 * i,
+      gain: 0.25,
+    );
   }
-  return out;
-}
+  win
+    ..reverb(mix: 0.28, room: 0.75)
+    ..fadeOut(0.25)
+    ..normalize(0.6)
+    ..save('$_dir/win.wav');
 
-List<double> _bell(double f, double seconds, {double volume = 0.5}) {
-  final n = (seconds * _rate).round();
-  return [
-    for (var i = 0; i < n; i++)
-      () {
-        final t = i / _rate;
-        final env = math.min(1.0, t / 0.003) * math.exp(-14 * t);
-        return volume *
-            env *
-            (math.sin(2 * math.pi * f * t) +
-                0.3 * math.sin(2 * math.pi * 2 * f * t) +
-                0.1 * math.sin(2 * math.pi * 3 * f * t)) /
-            1.4;
-      }(),
-  ];
-}
-
-List<double> _delay(List<double> s, double seconds) => [
-  ...List<double>.filled((seconds * _rate).round(), 0),
-  ...s,
-];
-
-List<double> _mix(List<List<double>> parts) {
-  final n = parts.map((p) => p.length).reduce(math.max);
-  final out = List<double>.filled(n, 0);
-  for (final p in parts) {
-    for (var i = 0; i < p.length; i++) {
-      out[i] += p[i];
-    }
-  }
-  return out;
-}
-
-/// 16-bit mono PCM WAV.
-Uint8List _wav(List<double> samples) {
-  final data = ByteData(44 + samples.length * 2);
-  void str(int at, String s) {
-    for (var i = 0; i < s.length; i++) {
-      data.setUint8(at + i, s.codeUnitAt(i));
-    }
-  }
-
-  str(0, 'RIFF');
-  data.setUint32(4, 36 + samples.length * 2, Endian.little);
-  str(8, 'WAVE');
-  str(12, 'fmt ');
-  data.setUint32(16, 16, Endian.little);
-  data.setUint16(20, 1, Endian.little); // PCM
-  data.setUint16(22, 1, Endian.little); // mono
-  data.setUint32(24, _rate, Endian.little);
-  data.setUint32(28, _rate * 2, Endian.little);
-  data.setUint16(32, 2, Endian.little);
-  data.setUint16(34, 16, Endian.little);
-  str(36, 'data');
-  data.setUint32(40, samples.length * 2, Endian.little);
-  for (var i = 0; i < samples.length; i++) {
-    final v = (samples[i].clamp(-1.0, 1.0) * 32767).round();
-    data.setInt16(44 + i * 2, v, Endian.little);
-  }
-  return data.buffer.asUint8List();
+  // Storage full: a gentle two-note wooden "bonk-bonk", downwards.
+  Track(_rate, 0.32)
+    ..add(
+      fm(
+        _rate,
+        hz(midi('E4')),
+        0.16,
+        ratio: 1.4,
+        index: 2.2,
+        decay: 24,
+        indexDecay: 40,
+      ),
+      0,
+    )
+    ..add(
+      fm(
+        _rate,
+        hz(midi('C4')),
+        0.22,
+        ratio: 1.4,
+        index: 2.2,
+        decay: 20,
+        indexDecay: 40,
+      ),
+      0.1,
+    )
+    ..fadeOut(0.05)
+    ..normalize(0.48)
+    ..save('$_dir/full.wav');
 }

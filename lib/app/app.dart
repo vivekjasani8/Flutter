@@ -20,10 +20,17 @@ const notificationRoutes = {'/', '/daily', '/tasks', '/trophies', '/ranking'};
 class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<String>? _opened;
+  late final ProviderSubscription<bool> _music;
 
   @override
   void initState() {
     super.initState();
+    // The music follows the Music setting, from the first frame on.
+    _music = ref.listenManual(
+      settingsProvider.select((s) => s.music),
+      (_, on) => ref.read(musicProvider).setOn(on),
+      fireImmediately: true,
+    );
     // Upload the save at once when the app goes to the background, so a
     // change made just before closing the app reaches the cloud.
     _lifecycle = AppLifecycleListener(
@@ -48,6 +55,7 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _music.close();
     unawaited(_opened?.cancel());
     super.dispose();
   }

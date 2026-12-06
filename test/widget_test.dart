@@ -6,6 +6,7 @@ import 'package:bead_bloom/app/providers.dart';
 import 'package:bead_bloom/core/analytics.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/meta/meta_rules.dart' show chapterName;
+import 'package:bead_bloom/core/music.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/data/sync/reminder_sync.dart';
@@ -48,11 +49,20 @@ class TappedPush implements PushService {
   Stream<String> get openedRoutes => taps.stream;
 }
 
+/// Remembers each time the music was turned on or off.
+class RecordingMusic implements MusicPlayer {
+  final calls = <bool>[];
+
+  @override
+  void setOn(bool on) => calls.add(on);
+}
+
 Future<void> pumpApp(
   WidgetTester tester,
   MemoryStore store, {
   GameAnalytics analytics = const NoAnalytics(),
   PushService? push,
+  MusicPlayer music = const SilentMusic(),
 }) async {
   tester.view.physicalSize = const Size(1170, 2532); // a 390x844 phone
   tester.view.devicePixelRatio = 3;
@@ -66,6 +76,7 @@ Future<void> pumpApp(
         clockProvider.overrideWithValue(() => today),
         analyticsProvider.overrideWithValue(analytics),
         pushServiceProvider.overrideWithValue(push),
+        musicProvider.overrideWithValue(music),
       ],
       child: const BeadBloomApp(),
     ),
@@ -231,7 +242,9 @@ void main() {
 
   testWidgets('tools: buy one, use one; settings are saved', (tester) async {
     final store = returningPlayer(coins: 500, stars: {'c01_l01': 3});
-    await pumpApp(tester, store);
+    final music = RecordingMusic();
+    await pumpApp(tester, store, music: music);
+    expect(music.calls, [true], reason: 'music is on by default');
     await tester.tap(find.byTooltip('Close')); // today's check-in: later
     await settle(tester);
     await openLevel(tester, 1);
@@ -268,6 +281,15 @@ void main() {
       isFalse,
     );
     expect(find.text('Restart level'), findsOneWidget);
+
+    // Music off: it stops at once and stays off.
+    await tester.tap(find.text('Music'));
+    await settle(tester);
+    expect(music.calls, [true, false]);
+    expect(
+      (jsonDecode(store.data['settings']!) as Map<String, Object?>)['music'],
+      isFalse,
+    );
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
   });

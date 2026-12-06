@@ -7,6 +7,7 @@ import '../core/analytics.dart';
 import '../core/economy.dart';
 import '../core/feedback.dart';
 import '../core/meta/meta_rules.dart';
+import '../core/music.dart';
 import '../data/account/account_service.dart';
 import '../data/local/key_value_store.dart';
 import '../data/models/player_data.dart';
@@ -311,6 +312,10 @@ class SettingsNotifier extends Notifier<SettingsData> {
 final feedbackProvider = Provider<GameFeedback>(
   (ref) => AppFeedback(() => ref.read(settingsProvider)),
 );
+
+/// The music track. Silent by default (tests); main() plays the real one.
+/// The app turns it on and off with the Music setting.
+final musicProvider = Provider<MusicPlayer>((ref) => const SilentMusic());
 
 /// How far the phone's clock is from the server's (zero offline, or when
 /// they agree within two minutes). Set by [OnlineSync].
