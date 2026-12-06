@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/widgets/game_dialog.dart';
 import '../../core/theme/tokens.dart';
+import 'account_section.dart';
 
-/// Settings: music, sound, vibration and notifications. In a level it also
-/// offers "Restart level" ([onRestart]). Account linking and restoring
-/// purchases are added in Phases 6 and 8.
+/// Settings: music, sound, vibration, notifications and the account
+/// (Google or Apple sign-in). In a level it also offers "Restart level"
+/// ([onRestart]). Restoring purchases is added in Phase 8.
 class SettingsDialog extends ConsumerWidget {
   const SettingsDialog({super.key, this.onRestart});
 
@@ -85,6 +86,7 @@ class SettingsDialog extends ConsumerWidget {
             (v) => n.update((s) => s.copyWith(notifications: v)),
             note: 'Daily puzzle reminders.',
           ),
+          const AccountSection(),
         ],
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -38,6 +39,7 @@ abstract final class OnlineServices {
       ).timeout(const Duration(seconds: 5));
       _started = true;
       await _startCrashReports();
+      await _startAppCheck();
       unawaited(_signInAnonymously());
     } on Object catch (e) {
       debugPrint('Firebase not started, playing offline: $e');
@@ -55,6 +57,33 @@ abstract final class OnlineServices {
       unawaited(crashlytics.recordError(error, stack, fatal: true));
       return true;
     };
+  }
+
+  /// App Check: proves requests come from the real app, so the Cloud
+  /// Functions (and later Firestore) can refuse everything else.
+  ///
+  /// The store build (prod flavor, release) uses Play Integrity on Android
+  /// and App Attest on iOS. Dev builds and debug runs use the debug
+  /// provider: its token must be registered in the console
+  /// (docs/FIREBASE_SETUP.md). Pass a registered one with
+  /// `--dart-define=APP_CHECK_DEBUG_TOKEN=...`, or register the one the
+  /// app prints on first run.
+  static Future<void> _startAppCheck() async {
+    const debugToken = String.fromEnvironment('APP_CHECK_DEBUG_TOKEN');
+    final token = debugToken.isEmpty ? null : debugToken;
+    final storeBuild = appFlavor == 'prod' && !kDebugMode;
+    try {
+      await FirebaseAppCheck.instance.activate(
+        providerAndroid: storeBuild
+            ? const AndroidPlayIntegrityProvider()
+            : AndroidDebugProvider(debugToken: token),
+        providerApple: storeBuild
+            ? const AppleAppAttestWithDeviceCheckFallbackProvider()
+            : AppleDebugProvider(debugToken: token),
+      );
+    } on Object catch (e) {
+      debugPrint('App Check not started: $e');
+    }
   }
 
   static Future<void> _signInAnonymously() async {

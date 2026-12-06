@@ -12,6 +12,9 @@
  * - dailyReminder: hourly, a push at 18:00 local time to players who
  *   haven't opened the game today.
  *
+ * completeLevel and claimInbox accept calls from the real app only (App
+ * Check); the emulator skips that check so local tests can call them.
+ *
  * Deploying needs the Blaze plan:
  *   firebase deploy --only functions --project dev
  */
@@ -36,6 +39,9 @@ initializeApp();
 /** Same region as the Firestore database (Mumbai). */
 const REGION = "asia-south1";
 
+/** Refuse calls without a valid App Check token (not in the emulator). */
+const enforceAppCheck = process.env.FUNCTIONS_EMULATOR !== "true";
+
 function requireUid(auth: { uid: string } | undefined): string {
   if (!auth?.uid) {
     throw new HttpsError("unauthenticated", "Sign in to use online features.");
@@ -48,7 +54,7 @@ export const getServerTime = onCall({ region: REGION }, () => ({
 }));
 
 export const completeLevel = onCall(
-  { region: REGION, maxInstances: 10 },
+  { region: REGION, maxInstances: 10, enforceAppCheck },
   async (request) => {
     const uid = requireUid(request.auth);
     let completion;
@@ -78,10 +84,13 @@ export const weeklyReset = onSchedule(
   },
 );
 
-export const claimInbox = onCall({ region: REGION }, async (request) => {
-  const uid = requireUid(request.auth);
-  return claimInboxIn(getFirestore(), uid);
-});
+export const claimInbox = onCall(
+  { region: REGION, enforceAppCheck },
+  async (request) => {
+    const uid = requireUid(request.auth);
+    return claimInboxIn(getFirestore(), uid);
+  },
+);
 
 export const dailyReminder = onSchedule(
   { region: REGION, schedule: "0 * * * *", timeZone: "Etc/UTC" },

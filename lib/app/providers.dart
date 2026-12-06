@@ -7,6 +7,7 @@ import '../core/analytics.dart';
 import '../core/economy.dart';
 import '../core/feedback.dart';
 import '../core/meta/meta_rules.dart';
+import '../data/account/account_service.dart';
 import '../data/local/key_value_store.dart';
 import '../data/models/player_data.dart';
 import '../data/models/settings_data.dart';
@@ -482,4 +483,15 @@ final reminderSyncProvider = Provider<ReminderSync?>((ref) {
   }, fireImmediately: true);
   ref.onDispose(sync.dispose);
   return sync;
+});
+
+/// Google and Apple sign-in. Null when Firebase isn't running; main()
+/// overrides.
+final accountServiceProvider = Provider<AccountService?>((ref) => null);
+
+/// The signed-in account: a guest until a sign-in method is linked. Null
+/// offline and while signing in.
+final accountProvider = StreamProvider<Account?>((ref) {
+  final service = ref.watch(accountServiceProvider);
+  return service == null ? Stream.value(null) : service.changes;
 });

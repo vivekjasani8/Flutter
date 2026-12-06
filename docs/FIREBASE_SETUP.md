@@ -144,6 +144,51 @@ but the first iOS build and the Apple sign-in setup happen on a Mac.
   (`npm run test:emulator`); a real push on a phone needs the function
   deployed (Blaze).
 
+## 6. Google / Apple sign-in and App Check
+
+The app code is done (Dec 6, 2026): Settings → Account lets a guest link
+Google (and Apple on iOS); if that account already has a game from another
+phone, the player is asked before loading it (the game with more finished
+levels is kept). App Check runs in the app; `completeLevel` and
+`claimInbox` refuse calls without it once deployed.
+
+**Done from here:** the debug key's SHA-1 and SHA-256 are on the **dev**
+Android app (needed by Google sign-in and Play Integrity). Prod gets the
+release key's fingerprints in Phase 8 (from Play App Signing).
+
+**Console steps (you), dev first:**
+
+1. **Google sign-in:** Authentication → Sign-in method → Add new provider →
+   **Google** → Enable → choose the support email → Save
+   ([dev](https://console.firebase.google.com/project/beadbloom-dev/authentication/providers),
+   [prod](https://console.firebase.google.com/project/beadbloom-prod/authentication/providers)).
+   Then Claude downloads the new `google-services.json` (it gains the web
+   client ID the Google account picker needs). Until then the button says
+   sign-in didn't work.
+2. **App Check, dev:** App Check → Apps → the dev Android app
+   (`com.vivekjasani.bead_bloom.dev`) → **Play Integrity** → accept and
+   save. Then its menu (⋮) → **Manage debug tokens** → **Add debug token** →
+   Generate → name it (e.g. "Vivek's phone") → save, and keep the value.
+   Dev builds use the debug provider; run them with
+   `flutter run --flavor dev --dart-define=APP_CHECK_DEBUG_TOKEN=<value>`
+   (or register the token the app prints on its first run in logcat).
+3. **Don't enforce yet.** App Check → APIs → Cloud Firestore stays on
+   *Monitoring*. Turn on enforcement only when the metrics show almost all
+   requests as verified (after the store release), or players on old
+   versions are locked out.
+
+**Later / on a Mac:**
+
+- Prod App Check: Play Integrity needs the app on Google Play (and the
+  release SHA-256); iOS App Attest needs the Team ID (App Check → Apps →
+  iOS app → App Attest).
+- Sign in with Apple: Authentication → Apple → Enable; Apple Developer →
+  the App ID gets **Sign in with Apple**; Xcode → Signing & Capabilities →
+  **Sign in with Apple**.
+- Google sign-in on iOS: after step 1, re-download each
+  `GoogleService-Info.plist`; add its `CLIENT_ID` as `GIDClientID` and its
+  `REVERSED_CLIENT_ID` as a URL scheme in `Info.plist` (per flavor).
+
 ## Later, for the security-rules tests
 
 The Firestore emulator needs Java. Install a JDK (for example Temurin 21) when

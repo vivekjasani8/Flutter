@@ -9,6 +9,7 @@ import 'app/providers.dart';
 import 'core/analytics.dart';
 import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
+import 'data/remote/firebase_account_service.dart';
 import 'data/remote/firebase_online_api.dart';
 import 'data/remote/firebase_push.dart';
 import 'data/remote/firestore_cloud_save.dart';
@@ -43,6 +44,7 @@ Future<void> main() async {
             FirestoreLeaderboardRepository(FirebaseFirestore.instance),
           ),
           pushServiceProvider.overrideWithValue(FirebasePushService()),
+          accountServiceProvider.overrideWithValue(FirebaseAccountService()),
           reminderStoreProvider.overrideWithValue(
             FirestoreReminderStore(FirebaseFirestore.instance),
           ),
