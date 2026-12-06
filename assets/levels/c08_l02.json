@@ -1,0 +1,47 @@
+{
+  "id": "c08_l02",
+  "name": "Shooting Star",
+  "chapter": 8,
+  "w": 26,
+  "h": 22,
+  "palette": [
+    "Y",
+    "C",
+    "O",
+    "P",
+    "K",
+    "W",
+    "M"
+  ],
+  "rows": [
+    "..........................",
+    ".................Y........",
+    ".................Y........",
+    "................YYY.......",
+    "................YYY.......",
+    "...........CC..YYYY.......",
+    ".........YYYYYYYYYYYYYYOOO",
+    "........CCYYYYYYYYYYYYOOO.",
+    ".......CCCCYYYYYYYYYYOO...",
+    "......CCC.PPPYYYKYYKOO....",
+    "....CCWC.PPPP.YYYYYOO.....",
+    "...CCCC.PPPPMYYMYKKOM.....",
+    "..CCCCPPPP.MMYYYYOOOOO....",
+    "CCCW.PPPP.MMMYYYO.OOOO....",
+    "CCC.PWPP.MMM.YY.....OO....",
+    "...PPP..MMM.YY.......O....",
+    ".PPPP.MMWM................",
+    ".PPP.MMMM.................",
+    "....MMMM..................",
+    "...MMMM...................",
+    "..MMM.....................",
+    "...M......................"
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 95
+  },
+  "seed": 8204
+}

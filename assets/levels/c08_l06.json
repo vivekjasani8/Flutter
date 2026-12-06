@@ -1,0 +1,51 @@
+{
+  "id": "c08_l06",
+  "name": "Paper Lantern",
+  "chapter": 8,
+  "w": 16,
+  "h": 26,
+  "palette": [
+    "E",
+    "Y",
+    "K",
+    "R",
+    "T",
+    "O",
+    "W"
+  ],
+  "rows": [
+    ".......EE.......",
+    ".......EE.......",
+    "....YKKKKKKY....",
+    "....KKKKKKKK....",
+    ".....RRRRRR.....",
+    "...RRRRRRRRRR...",
+    "..TTTTTTTTTTTT..",
+    "..RRRROOOORRRR..",
+    ".RWRROOOOOORRRR.",
+    ".TTTTTTTTTTTTTT.",
+    "RRRROOOYYOOORRRR",
+    "RRWROOYYYYOORRRR",
+    "TTTTTTYYYYTTTTTT",
+    "RRRROOYYYYOORRRR",
+    "RRRWOOOYYOOORRRR",
+    ".TTTTTTTTTTTTTT.",
+    ".RRRROOOOOORRRR.",
+    "..RWRROOOORRRR..",
+    "..TTTTTTTTTTTT..",
+    "...RRRRRRRRRR...",
+    ".....RRRRRR.....",
+    "....KKKKKKKK....",
+    "....YKKKKKKY....",
+    ".......YY.......",
+    "......RORO......",
+    "......RORO......"
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 141
+  },
+  "seed": 8305
+}

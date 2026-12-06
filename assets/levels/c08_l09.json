@@ -1,0 +1,52 @@
+{
+  "id": "c08_l09",
+  "name": "Firefly Jar",
+  "chapter": 8,
+  "w": 18,
+  "h": 24,
+  "palette": [
+    "T",
+    "E",
+    "C",
+    "N",
+    "W",
+    "Y",
+    "O",
+    "B",
+    "D",
+    "G"
+  ],
+  "rows": [
+    ".....TTTTTTTT.....",
+    ".....TTTTTTTT.....",
+    "....EEEEEEEEEE....",
+    "....EEEEEEEEEE....",
+    "......CCCCCC......",
+    "....CCNNNNNNCC....",
+    "...WCNNNNNNNYCC...",
+    "...WNNYNNNNYOYC...",
+    "..CWNYOYNNNNYNNC..",
+    "..CWNNYNNNNNNNNC..",
+    ".CCWNNNNNNNNNNNCC.",
+    ".CNWNNNNNYNNNNNNC.",
+    ".CBBBBBBYOYBBBBBC.",
+    ".CBBBBBBBYBBBYBBC.",
+    ".CBBBYBBBBBBYOYBC.",
+    ".CBBYOYBBBBBBYBBC.",
+    ".CBBBYBBBBBBBBBBC.",
+    ".CCBBBBDBBBBBBDCC.",
+    "..CBDBBBBBBDBBBC..",
+    "..CBBGGBBBGGBBGC..",
+    "...CGGGGGDGGGGC...",
+    "...CCDGGGGGGDCC...",
+    "....CCGGGGGGCC....",
+    "......CCCCCC......"
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 187
+  },
+  "seed": 8709
+}

@@ -1,0 +1,50 @@
+{
+  "id": "c08_l03",
+  "name": "Telescope",
+  "chapter": 8,
+  "w": 28,
+  "h": 24,
+  "palette": [
+    "N",
+    "C",
+    "W",
+    "Y",
+    "B",
+    "E",
+    "T",
+    "K"
+  ],
+  "rows": [
+    ".......................NNC..",
+    ".....................NNNCWN.",
+    "...YY...............NNNNWWC.",
+    ".YYYYYY...........NNNNNNCCCN",
+    "...YY............NNNNNNNCCN.",
+    "..YYYY..........NNNNNNNNNNN.",
+    "..Y..Y.........BNNNNNNNNN...",
+    ".............BBBNNNNNNNN....",
+    "...........YBBBBNNNNNN......",
+    "..........YYBBBNNNNNN.......",
+    "........BBBYYNNNNN..........",
+    "......BBBBBYYNNN............",
+    ".....BBBBBNNYYE.............",
+    "...YYBBBNNNNYEE.............",
+    "..YYYYBNNNNTTTT.............",
+    "..YKYYNNN.TTTTTT............",
+    ".KKKKYYN.TT.TT.TT...........",
+    "KKKKYY...T..TT..T...........",
+    "KK......TT..TT..TT..........",
+    ".......TT...TT...TT.........",
+    ".......T....TT....T.........",
+    "......TT....TT....TT........",
+    ".....TT.....TT.....TT.......",
+    ".....KKK....KKK....KKK......"
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 106
+  },
+  "seed": 8404
+}

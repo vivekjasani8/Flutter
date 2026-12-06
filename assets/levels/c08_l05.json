@@ -1,0 +1,52 @@
+{
+  "id": "c08_l05",
+  "name": "Astronaut",
+  "chapter": 8,
+  "w": 22,
+  "h": 26,
+  "palette": [
+    "R",
+    "W",
+    "E",
+    "N",
+    "B",
+    "O",
+    "C",
+    "K"
+  ],
+  "rows": [
+    "................R.....",
+    "........WWWWWW..E.....",
+    "......WWWWWWWWWE......",
+    "......WWWWWWWWWE......",
+    ".....WWWNNNNNNWEE.....",
+    ".....WWNNNNNBWBEE.....",
+    ".....WWNNNNBBBWEE.....",
+    ".....WWNNNNNBBBEE..OO.",
+    ".....WWNNNNNNNNEE.OOO.",
+    ".....WWNNNNNNNNEE.OOO.",
+    "......WWNNNNNNWE.WWWW.",
+    "......WWWWWWWWWE.WWW..",
+    "........WWWWWW..WWWW..",
+    "......EEEEEEEEEEECC...",
+    "....WWWWWWWWWCCCCCC...",
+    "....WWRWEEEEECCCCC....",
+    "...WWWWWEROBECCCCC....",
+    "...WWWWWEEEEECCCC.....",
+    "..WWWWWWWWWWWCCCC.....",
+    "..WWWWWWWWWWWCCCC.....",
+    ".WWWWBBBBBBBBBBBBB....",
+    ".OOO.WWWWWWWWCCCC.....",
+    ".OOO..WWWW..WCCC......",
+    "......WWWW..WCCC......",
+    "......EEEE..EEEE......",
+    "......KKKK..KKKK......"
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 130
+  },
+  "seed": 9015
+}

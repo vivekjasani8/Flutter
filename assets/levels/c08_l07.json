@@ -1,0 +1,46 @@
+{
+  "id": "c08_l07",
+  "name": "Campfire",
+  "chapter": 8,
+  "w": 24,
+  "h": 20,
+  "palette": [
+    "R",
+    "Y",
+    "O",
+    "S",
+    "T",
+    "G",
+    "E",
+    "K"
+  ],
+  "rows": [
+    "........................",
+    "...........RR...........",
+    "...........RR......Y....",
+    "....Y.....RRRR..........",
+    "..........RRRR..........",
+    ".........RROORR.........",
+    ".......RRRROORRRR....O..",
+    "..O....RRROOOORRR.......",
+    "......RRRROOOORRRR......",
+    "......RROOOOOOOORR......",
+    "..SSTRRROOOYYOOORRRTSS..",
+    "..SSTTTTTTYYYYTTTTTTSS..",
+    "..SSTTTTTTTTTTTTTTTTSS..",
+    "....TTTTTTTTTTTTTTTT....",
+    "G.SSTTTTTTTTTTTTTTTTSS..",
+    "GGSSTTT..........TTTSS..",
+    ".......................G",
+    "EEEEKKKKEEEEKKK.EEEKKKGG",
+    "EEEEKKKKEEEEKKKEEEEKKKK.",
+    ".EE..KK..EE.KKK.EEE.KK.."
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 150
+  },
+  "seed": 8910
+}

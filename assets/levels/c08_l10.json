@@ -1,0 +1,47 @@
+{
+  "id": "c08_l10",
+  "name": "Ringed Planet",
+  "chapter": 8,
+  "w": 28,
+  "h": 20,
+  "palette": [
+    "C",
+    "W",
+    "E",
+    "Y",
+    "S",
+    "T",
+    "P",
+    "M",
+    "O"
+  ],
+  "rows": [
+    "..C.........................",
+    ".CWCC.......................",
+    "CWCEC......YYYYYY...........",
+    ".CEEC....YYYYYYYYYY.........",
+    ".CCC....SSTTSSSSSSSS........",
+    "..PPPPPSSSSSSSSSSSSSS.......",
+    ".PPMMMMOOOOOOOOOOOTTO.......",
+    ".PPMM.OOOOOOOOOOOOOOOO......",
+    ".PPMM.YYYYYYYYYYYYYYYY......",
+    "...PMMYYYYYYYYYYYYYYYYPP....",
+    "....PPMSSSSSSSSSSSSSSSMMP...",
+    "......PPMMSSSSSSSSSSSS.MMPP.",
+    "......OOOPPMMOOOOOOOOO.MMPP.",
+    ".......OOOOOPPPMMMMOOMMMMPP.",
+    ".......YYYYYYYYYYPPPPPPPPP..",
+    "........YYYYYYYYYYYY....W...",
+    ".........SSSSSSSSSS....WWW..",
+    "...........SSSSSS.......W...",
+    "............................",
+    "............................"
+  ],
+  "difficulty": {
+    "chunkMin": 2,
+    "chunkMax": 8,
+    "traySize": 30,
+    "parTaps": 207
+  },
+  "seed": 8509
+}
