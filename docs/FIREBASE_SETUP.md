@@ -194,6 +194,26 @@ release key's fingerprints in Phase 8 (from Play App Signing).
   e.g. through a build setting). The client ID itself comes from the
   Firebase options.
 
+## 7. Deleting an account (Phase 8)
+
+Both stores require it, and the app code is done (Dec 6, 2026): Settings →
+Account → **Delete account** calls the `deleteAccount` Cloud Function, which
+deletes `users/{uid}` (with the cloud save and prize inbox), the player's
+entry on every leaderboard, `reminders/{uid}`, and then the Auth user. The
+phone erases its own save and starts over as a new guest.
+
+- **Nothing to set up in the console**: it works once the Functions are
+  deployed (Blaze). Like the others, it can be checked locally:
+  `firebase emulators:exec --only auth,functions,firestore --project demo-beadbloom "<script>"`.
+- **Google Play (you):** the data safety form also asks for a **web link**
+  where people can request deletion without the app. A short section on the
+  privacy policy page is enough: what is deleted, and an email address to
+  write to with the player ID (Settings could show it later if needed).
+- **Apple (on a Mac):** for players who linked Sign in with Apple, deleting
+  asks them to sign in with Apple once more, then revokes the app's Apple
+  token (an App Store rule). Try it on an iPhone once Apple sign-in is set
+  up.
+
 ## Later, for the security-rules tests
 
 The Firestore emulator needs Java. Install a JDK (for example Temurin 21) when

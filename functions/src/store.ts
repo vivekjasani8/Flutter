@@ -5,6 +5,7 @@
  * Data (docs/PLAN.md → Firestore data model):
  *   users/{uid}                          levelReached, totalLevels, completed
  *                                        (server-only), plus the app's summary
+ *   users/{uid}/save/main                the app's cloud save (app-written)
  *   users/{uid}/inbox/{id}               prizes; written here only
  *   leaderboards/weekly_{yyyy-Www}/entries/{uid}   name, score, updatedAt
  *   leaderboards/allTime/entries/{uid}             name, score, updatedAt
@@ -282,4 +283,56 @@ export async function sendReminders(
     await Promise.all(gone);
   }
   return { sent, removed };
+}
+
+/** Deletes sign-in accounts (Firebase Auth; tests pass a fake). */
+export interface AccountRemover {
+  deleteUser(uid: string): Promise<void>;
+}
+
+export interface DeletedAccount {
+  /** Leaderboards the player had a place on (weekly and all-time). */
+  leaderboards: number;
+}
+
+/**
+ * Deletes a player's account and everything stored online for it, which
+ * both app stores require (docs/PLAN.md → Phase 8):
+ *
+ * - users/{uid} with the cloud save and the prize inbox under it
+ * - their place on every leaderboard (each week, and all-time)
+ * - reminders/{uid}
+ * - the sign-in account itself, last, so a failure on the way can be
+ *   retried by the same player
+ *
+ * Safe to run again: whatever is already gone is skipped.
+ */
+export async function deleteAccount(
+  db: Firestore,
+  auth: AccountRemover,
+  uid: string,
+): Promise<DeletedAccount> {
+  await db.recursiveDelete(db.doc(`users/${uid}`));
+  await db.doc(`reminders/${uid}`).delete();
+
+  // One board per week, so this list grows by about 52 a year.
+  const boards = await db.collection("leaderboards").listDocuments();
+  const entries = boards.map((b) => b.collection("entries").doc(uid));
+  let leaderboards = 0;
+  if (entries.length > 0) {
+    const writer = db.bulkWriter();
+    for (const entry of await db.getAll(...entries)) {
+      if (!entry.exists) continue;
+      leaderboards++;
+      void writer.delete(entry.ref);
+    }
+    await writer.close();
+  }
+
+  try {
+    await auth.deleteUser(uid);
+  } catch (e) {
+    if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
+  }
+  return { leaderboards };
 }

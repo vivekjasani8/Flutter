@@ -35,7 +35,7 @@ service cloud.firestore {
           && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(serverOnly())
           && validSummary();
-      // Deleting an account goes through a Cloud Function (Phase 8).
+      // Deleting an account goes through the deleteAccount Cloud Function.
       allow delete: if false;
 
       // users/{uid}/save/main: the whole save.

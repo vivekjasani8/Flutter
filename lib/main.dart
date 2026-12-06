@@ -2,9 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'app/app.dart';
+import 'app/app_root.dart';
 import 'app/providers.dart';
 import 'core/analytics.dart';
 import 'core/feedback.dart';
@@ -35,7 +34,8 @@ Future<void> main() async {
   ).wait;
 
   runApp(
-    ProviderScope(
+    // AppRoot can start the app over (after the account is deleted).
+    AppRoot(
       overrides: [
         storeProvider.overrideWithValue(store),
         levelsProvider.overrideWithValue(levels),
@@ -60,7 +60,6 @@ Future<void> main() async {
           ),
         ],
       ],
-      child: const BeadBloomApp(),
     ),
   );
 }

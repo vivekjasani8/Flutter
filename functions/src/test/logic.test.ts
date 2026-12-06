@@ -1,5 +1,7 @@
 /** Unit tests for the server rules (no emulator needed): npm test */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
@@ -32,10 +34,20 @@ const c = (over: Partial<Completion> = {}): Completion => ({
 
 describe("levels", () => {
   it("come from the game's level files, in play order, with par", () => {
-    assert.equal(LEVELS.length, 10);
+    // lib/test → assets/levels/index.json, the order the app plays them in.
+    const index = JSON.parse(
+      readFileSync(
+        join(__dirname, "..", "..", "..", "assets", "levels", "index.json"),
+        "utf8",
+      ),
+    ) as { levels: string[] };
+    assert.deepEqual(
+      LEVELS.map((l) => `${l.id}.json`),
+      index.levels,
+    );
     assert.deepEqual(
       LEVELS.map((l) => l.index),
-      [...Array(10).keys()],
+      [...index.levels.keys()],
     );
     assert.ok(LEVELS.every((l) => l.parTaps > 0));
     assert.equal(levelById("c01_l01")?.index, 0);

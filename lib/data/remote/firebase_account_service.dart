@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../firebase/online_services.dart' show firebaseOptions;
 import '../account/account_service.dart';
+import 'firebase_online_api.dart';
 
 /// Account linking with Firebase Auth.
 ///
@@ -13,6 +18,10 @@ import '../account/account_service.dart';
 /// - Apple: iOS only, through Firebase's Sign in with Apple.
 /// - iOS Google sign-in also needs the `REVERSED_CLIENT_ID` URL scheme in
 ///   Info.plist (a Mac step, docs/FIREBASE_SETUP.md).
+///
+/// Deleting goes through the `deleteAccount` Cloud Function, which removes
+/// the data and the sign-in account on the server (no recent sign-in
+/// needed, unlike deleting from the phone).
 class FirebaseAccountService implements AccountService {
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
@@ -99,20 +108,79 @@ class FirebaseAccountService implements AccountService {
     }
   }
 
+  static const _offline = 'No internet connection. Try again later.';
+  static const _failed = 'That didn’t work. Try again later.';
+
+  @override
+  Future<DeleteResult> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      return const DeleteFailed('Not connected yet. Try again in a moment.');
+    }
+    final linked = _toAccount(user)!.linked;
+    try {
+      // Apple: the App Store wants this app's access revoked too, which
+      // needs a fresh Sign in with Apple (it confirms the deletion).
+      if (linked.contains(SignInMethod.apple)) {
+        final again = await user.reauthenticateWithProvider(
+          AppleAuthProvider(),
+        );
+        final code = again.additionalUserInfo?.authorizationCode;
+        if (code != null) await _auth.revokeTokenWithAuthorizationCode(code);
+      }
+      // A save still on its way would bring the data back after the
+      // server deleted it: let it land first. Offline it never does.
+      await FirebaseFirestore.instance.waitForPendingWrites().timeout(
+        const Duration(seconds: 10),
+      );
+      await FirebaseFunctions.instanceFor(region: FirebaseOnlineApi.region)
+          .httpsCallable(
+            'deleteAccount',
+            options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+          )
+          .call<Object?>();
+    } on TimeoutException {
+      return const DeleteFailed(_offline);
+    } on FirebaseFunctionsException catch (e) {
+      debugPrint('Deleting the account failed: ${e.code} ${e.message}');
+      return DeleteFailed(switch (e.code) {
+        'unavailable' || 'deadline-exceeded' => _offline,
+        _ => _failed,
+      });
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Deleting the account failed: ${e.code} ${e.message}');
+      return switch (e.code) {
+        'canceled' || 'web-context-canceled' => const DeleteCancelled(),
+        'network-request-failed' => const DeleteFailed(_offline),
+        _ => const DeleteFailed(_failed),
+      };
+    }
+    // Gone on the server. Let go of Google too, then sign out.
+    if (linked.contains(SignInMethod.google)) {
+      try {
+        await _startGoogle();
+        await GoogleSignIn.instance.disconnect();
+      } on Object catch (e) {
+        debugPrint('Google sign-out: $e');
+      }
+    }
+    await _auth.signOut();
+    return const AccountDeleted();
+  }
+
+  @override
+  Future<void> startAsGuest() async {
+    try {
+      if (_auth.currentUser == null) await _auth.signInAnonymously();
+    } on Object catch (e) {
+      debugPrint('New guest not signed in yet: $e');
+    }
+  }
+
   /// Shows the Google account picker; null if the player closed it.
   Future<AuthCredential?> _googleCredential() async {
     final google = GoogleSignIn.instance;
-    try {
-      await (_googleReady ??= google.initialize(
-        // Android reads its client ID from google-services.json.
-        clientId: defaultTargetPlatform == TargetPlatform.iOS
-            ? firebaseOptions.iosClientId
-            : null,
-      ));
-    } on Object {
-      _googleReady = null; // try again next time
-      rethrow;
-    }
+    await _startGoogle();
     try {
       final account = await google.authenticate();
       final idToken = account.authentication.idToken;
@@ -125,6 +193,21 @@ class FirebaseAccountService implements AccountService {
       return GoogleAuthProvider.credential(idToken: idToken);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
+    }
+  }
+
+  /// google_sign_in must be set up once before use.
+  Future<void> _startGoogle() async {
+    try {
+      await (_googleReady ??= GoogleSignIn.instance.initialize(
+        // Android reads its client ID from google-services.json.
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? firebaseOptions.iosClientId
+            : null,
+      ));
+    } on Object {
+      _googleReady = null; // try again next time
       rethrow;
     }
   }

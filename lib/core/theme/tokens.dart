@@ -19,6 +19,10 @@ abstract final class AppColors {
   static const goldEdge = Color(0xFFC98F1C);
   static const badge = Color(0xFF26215C);
   static const cellLine = Color(0x4D462D14); // hairline, 30% brown
+
+  /// Actions that can't be undone (Delete account).
+  static const danger = Color(0xFFB83A2E);
+  static const dangerEdge = Color(0xFF85281F);
 }
 
 abstract final class AppRadius {

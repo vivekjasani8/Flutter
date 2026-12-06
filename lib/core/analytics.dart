@@ -7,6 +7,10 @@ import 'package:flutter/foundation.dart';
 /// must be strings or numbers.
 abstract class GameAnalytics {
   void log(String event, [Map<String, Object> params = const {}]);
+
+  /// Forgets this phone's analytics ID (the account was deleted), so later
+  /// events can't be tied to the old player.
+  void reset();
 }
 
 /// Logs nothing: offline, the web preview, tests.
@@ -15,6 +19,9 @@ class NoAnalytics implements GameAnalytics {
 
   @override
   void log(String event, [Map<String, Object> params = const {}]) {}
+
+  @override
+  void reset() {}
 }
 
 /// Firebase Analytics. Collection is on in release builds only, so
@@ -36,4 +43,12 @@ class FirebaseGameAnalytics implements GameAnalytics {
           .then((_) {}, onError: (Object e) => debugPrint('Analytics: $e')),
     );
   }
+
+  @override
+  void reset() => unawaited(
+    FirebaseAnalytics.instance.resetAnalyticsData().then(
+      (_) {},
+      onError: (Object e) => debugPrint('Analytics: $e'),
+    ),
+  );
 }

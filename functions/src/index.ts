@@ -11,6 +11,8 @@
  * - claimInbox: hands out unclaimed prizes, once.
  * - dailyReminder: hourly, a push at 18:00 local time to players who
  *   haven't opened the game today.
+ * - deleteAccount: deletes the caller's account and all their online data
+ *   (Settings → Delete account; both stores require it).
  *
  * completeLevel and claimInbox accept calls from the real app only (App
  * Check); the emulator skips that check so local tests can call them.
@@ -19,6 +21,7 @@
  *   firebase deploy --only functions --project dev
  */
 import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { logger } from "firebase-functions";
@@ -29,6 +32,7 @@ import { parseCompletion, previousWeekId, startOfHour } from "./logic.js";
 import {
   claimInbox as claimInboxIn,
   CompletionError,
+  deleteAccount as deleteAccountIn,
   payWeeklyPrizes,
   recordCompletion,
   sendReminders,
@@ -106,3 +110,20 @@ export const dailyReminder = onSchedule(
     );
   },
 );
+
+/**
+ * Deletes the caller's account: progress, cloud save, prizes, leaderboard
+ * places, reminder, and the sign-in account. Not behind App Check: it only
+ * touches the caller's own data, and deleting must always work.
+ */
+export const deleteAccount = onCall({ region: REGION }, async (request) => {
+  const uid = requireUid(request.auth);
+  const auth = getAuth();
+  const { leaderboards } = await deleteAccountIn(
+    getFirestore(),
+    { deleteUser: (id) => auth.deleteUser(id) },
+    uid,
+  );
+  logger.info(`Account deleted (${leaderboards} leaderboard places)`);
+  return { deleted: true };
+});

@@ -1,15 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:bead_bloom/app/providers.dart';
 import 'package:bead_bloom/data/account/account_service.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
+import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/features/settings/settings_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'engine/helpers.dart';
-import 'widget_test.dart' show FakeAnalytics;
+import 'widget_test.dart';
 
 class FakeAccounts implements AccountService {
   FakeAccounts({this.methods = const [SignInMethod.google]});
@@ -41,12 +43,35 @@ class FakeAccounts implements AccountService {
     }
     return next;
   }
+
+  /// What the next deletion returns.
+  DeleteResult nextDelete = const AccountDeleted();
+  int deletes = 0;
+  int guestStarts = 0;
+
+  @override
+  Future<DeleteResult> deleteAccount() async {
+    deletes++;
+    if (nextDelete is AccountDeleted) {
+      current = null; // signed out
+      _changes.add(current);
+    }
+    return nextDelete;
+  }
+
+  @override
+  Future<void> startAsGuest() async {
+    guestStarts++;
+    current = const Account(uid: 'new-guest');
+    _changes.add(current);
+  }
 }
 
 Future<void> pumpSettings(
   WidgetTester tester, {
   AccountService? accounts,
   FakeAnalytics? analytics,
+  MemoryStore? store,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -54,7 +79,7 @@ Future<void> pumpSettings(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        storeProvider.overrideWithValue(MemoryStore()),
+        storeProvider.overrideWithValue(store ?? MemoryStore()),
         levelsProvider.overrideWithValue(sampleLevels()),
         accountServiceProvider.overrideWithValue(accounts),
         if (analytics != null) analyticsProvider.overrideWithValue(analytics),
@@ -132,12 +157,147 @@ void main() {
     expect(find.textContaining('Playing as a guest'), findsOneWidget);
   });
 
-  testWidgets('offline: sign-in waits for the internet', (tester) async {
+  testWidgets('offline: sign-in and deleting wait for the internet', (
+    tester,
+  ) async {
     await pumpSettings(tester);
     expect(
       find.text('Connect to the internet to save your progress to an account.'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('sign-in-google')), findsNothing);
+
+    await tapKey(tester, 'delete-account');
+    expect(find.text('Delete account?'), findsNothing);
+    expect(note(tester), 'Connect to the internet to delete your account.');
+  });
+
+  group('deleting the account', () {
+    testWidgets('asks first; keeping the game changes nothing', (tester) async {
+      final accounts = FakeAccounts();
+      await pumpSettings(tester, accounts: accounts);
+      await tapKey(tester, 'delete-account');
+      expect(find.text('Delete account?'), findsOneWidget);
+      expect(
+        find.text('•  Your cloud save and ranking places'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('It can’t be undone.'), findsOneWidget);
+      expect(find.textContaining('itself is not affected'), findsNothing);
+
+      await tester.tap(find.text('Keep my game'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete account?'), findsNothing);
+      expect(accounts.deletes, 0);
+    });
+
+    testWidgets('a failure deletes nothing here and says why', (tester) async {
+      final store = returningPlayer();
+      final before = Map.of(store.data);
+      final accounts = FakeAccounts()
+        ..nextDelete = const DeleteFailed(
+          'No internet connection. Try again later.',
+        );
+      final analytics = FakeAnalytics();
+      await pumpSettings(
+        tester,
+        accounts: accounts,
+        analytics: analytics,
+        store: store,
+      );
+      await tapKey(tester, 'delete-account');
+      await tapKey(tester, 'confirm-delete-account');
+      expect(accounts.deletes, 1);
+      expect(note(tester), 'No internet connection. Try again later.');
+      expect(find.text('Account deleted'), findsNothing);
+      expect(store.data, before);
+      expect(accounts.guestStarts, 0);
+      expect(analytics.resets, 0);
+      // The button works again.
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('delete-account')))
+            .onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('Apple confirms with a fresh sign-in; closing it is fine', (
+      tester,
+    ) async {
+      final accounts =
+          FakeAccounts(methods: const [SignInMethod.google, SignInMethod.apple])
+            ..current = const Account(
+              uid: 'me',
+              linked: {SignInMethod.apple},
+              email: 'me@icloud.com',
+            )
+            ..nextDelete = const DeleteCancelled();
+      await pumpSettings(tester, accounts: accounts);
+      await tapKey(tester, 'delete-account');
+      expect(
+        find.text('Your Apple account itself is not affected.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Apple asks you to sign in once more to confirm.'),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'confirm-delete-account');
+      expect(accounts.deletes, 1);
+      expect(find.byKey(const Key('account-note')), findsNothing);
+      expect(find.byKey(const Key('account-linked')), findsOneWidget);
+    });
+
+    testWidgets('the game starts over as a new player', (tester) async {
+      final store = returningPlayer(coins: 900, checkedInToday: true)
+        ..data['settings'] = jsonEncode({'music': false, 'colorBlind': true})
+        ..data['time.c01_l02'] = '5000'
+        ..data['pending.completions'] = '[]'
+        ..data['reminder'] = jsonEncode({'asked': true, 'uid': 'guest'});
+      final accounts = FakeAccounts();
+      final analytics = FakeAnalytics();
+      await pumpApp(tester, store, accounts: accounts, analytics: analytics);
+      expectNode(tester, 1, 'Level 2, play');
+
+      await tester.tap(find.byTooltip('Settings'));
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const Key('delete-account')));
+      await tester.tap(find.byKey(const Key('delete-account')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('confirm-delete-account')));
+      await settle(tester);
+      expect(accounts.deletes, 1);
+      expect(find.text('Account deleted'), findsOneWidget);
+      // Already erased: closing the app now still starts over.
+      expect(store.data.keys, ['settings']);
+      expect(analytics.names, contains('account_delete'));
+      expect(analytics.resets, 1);
+
+      await tester.tap(find.byKey(const Key('start-again')));
+      await settle(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await settle(tester);
+
+      // Level 1 with the tutorial, as on a first launch.
+      expect(find.textContaining('Lv.1'), findsOneWidget);
+      expect(
+        find.text('Tap a bead to pick up its whole group.'),
+        findsOneWidget,
+      );
+      final player = savedPlayer(store);
+      expect(player['coins'], PlayerData.newPlayer().coins);
+      expect(player['stars'], isEmpty);
+      expect(player['tutorialDone'], isNot(true));
+      // The phone's settings stay.
+      expect(jsonDecode(store.data['settings']!), {
+        'music': false,
+        'colorBlind': true,
+      });
+      expect(store.data.keys.toSet(), {'settings', 'player'});
+      expect(accounts.guestStarts, 1);
+    });
   });
 }

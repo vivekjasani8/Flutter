@@ -1,6 +1,7 @@
 /**
  * The Functions' Firestore work (recordCompletion, payWeeklyPrizes,
- * claimInbox, sendReminders) against the local Firestore emulator:
+ * claimInbox, sendReminders, deleteAccount) against the local Firestore
+ * emulator:
  *
  *   npm run test:emulator
  */
@@ -14,8 +15,10 @@ import type { BatchResponse, FidMessage } from "firebase-admin/messaging";
 
 import { levelById } from "../logic.js";
 import {
+  AccountRemover,
   claimInbox,
   CompletionError,
+  deleteAccount,
   Messenger,
   payWeeklyPrizes,
   recordCompletion,
@@ -231,5 +234,98 @@ describe("dailyReminder", () => {
     const fcm = new FakeMessenger();
     assert.deepEqual(await sendReminders(db, fcm, at), { sent: 0, removed: 0 });
     assert.equal(fcm.sent.length, 0);
+  });
+});
+
+/** Pretends to be Firebase Auth. */
+class FakeAuth implements AccountRemover {
+  users = new Set(["alice", "bob"]);
+  deleted: string[] = [];
+
+  async deleteUser(uid: string): Promise<void> {
+    if (!this.users.delete(uid)) {
+      throw Object.assign(new Error("no user"), { code: "auth/user-not-found" });
+    }
+    this.deleted.push(uid);
+  }
+}
+
+describe("deleteAccount", () => {
+  const exists = async (path: string) => (await db.doc(path).get()).exists;
+
+  /** Alice and Bob have played two weeks; Alice won a prize. */
+  async function twoPlayers() {
+    const lastWeek = new Date("2026-11-29T10:00:00Z"); // 2026-W48
+    for (const uid of ["alice", "bob"]) {
+      await recordCompletion(db, uid, done("c01_l01"), lastWeek);
+      await recordCompletion(db, uid, done("c01_l02"), now);
+      await db.doc(`users/${uid}/save/main`).set({ player: {}, updatedAt: 1 });
+      await db.doc(`reminders/${uid}`).set({ fid: `${uid}-phone` });
+    }
+    await payWeeklyPrizes(db, "2026-W48");
+  }
+
+  it("removes everything online for the player, and only them", async () => {
+    await twoPlayers();
+    assert.equal(await exists("users/alice/inbox/weekly_2026-W48"), true);
+    const auth = new FakeAuth();
+
+    assert.deepEqual(await deleteAccount(db, auth, "alice"), {
+      leaderboards: 3, // two weeks and all-time
+    });
+    for (const path of [
+      "users/alice",
+      "users/alice/save/main",
+      "users/alice/inbox/weekly_2026-W48",
+      "reminders/alice",
+      "leaderboards/weekly_2026-W48/entries/alice",
+      "leaderboards/weekly_2026-W49/entries/alice",
+      "leaderboards/allTime/entries/alice",
+    ]) {
+      assert.equal(await exists(path), false, path);
+    }
+    assert.deepEqual(auth.deleted, ["alice"]);
+
+    // Bob keeps everything.
+    for (const path of [
+      "users/bob",
+      "users/bob/save/main",
+      "users/bob/inbox/weekly_2026-W48",
+      "reminders/bob",
+      "leaderboards/weekly_2026-W48/entries/bob",
+      "leaderboards/weekly_2026-W49/entries/bob",
+      "leaderboards/allTime/entries/bob",
+    ]) {
+      assert.equal(await exists(path), true, path);
+    }
+    assert.deepEqual([...auth.users], ["bob"]);
+  });
+
+  it("can run again after a failure part way", async () => {
+    await twoPlayers();
+    const auth = new FakeAuth();
+    await deleteAccount(db, auth, "alice");
+    // Already gone: nothing left to do, and no error.
+    assert.deepEqual(await deleteAccount(db, auth, "alice"), {
+      leaderboards: 0,
+    });
+    assert.deepEqual(auth.deleted, ["alice"]);
+  });
+
+  it("a player who never went online has nothing to delete", async () => {
+    const auth = new FakeAuth();
+    assert.deepEqual(await deleteAccount(db, auth, "bob"), { leaderboards: 0 });
+    assert.deepEqual(auth.deleted, ["bob"]);
+  });
+
+  it("a sign-in failure is reported, so the app can try again", async () => {
+    await twoPlayers();
+    const broken: AccountRemover = {
+      deleteUser: async () => {
+        throw Object.assign(new Error("down"), { code: "auth/internal-error" });
+      },
+    };
+    await assert.rejects(deleteAccount(db, broken, "alice"), /down/);
+    assert.equal(await exists("users/alice"), false); // data first
   });
 });

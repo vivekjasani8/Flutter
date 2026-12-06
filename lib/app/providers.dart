@@ -289,11 +289,12 @@ final settingsProvider = NotifierProvider<SettingsNotifier, SettingsData>(
 
 /// Music, sound, vibration and notifications. Saved on every change.
 class SettingsNotifier extends Notifier<SettingsData> {
-  static const _key = 'settings';
+  /// Kept when the account is deleted: sound and music are the phone's.
+  static const storeKey = 'settings';
 
   @override
   SettingsData build() {
-    final raw = ref.read(storeProvider).read(_key);
+    final raw = ref.read(storeProvider).read(storeKey);
     if (raw == null) return const SettingsData();
     try {
       return SettingsData.fromJson(jsonDecode(raw) as Map<String, Object?>);
@@ -304,7 +305,9 @@ class SettingsNotifier extends Notifier<SettingsData> {
 
   void update(SettingsData Function(SettingsData s) change) {
     state = change(state);
-    unawaited(ref.read(storeProvider).write(_key, jsonEncode(state.toJson())));
+    unawaited(
+      ref.read(storeProvider).write(storeKey, jsonEncode(state.toJson())),
+    );
   }
 }
 

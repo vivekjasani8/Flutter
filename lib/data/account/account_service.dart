@@ -53,6 +53,29 @@ final class LinkFailed extends LinkResult {
   final String message;
 }
 
+/// What happened when the player asked to delete their account.
+sealed class DeleteResult {
+  const DeleteResult();
+}
+
+/// The account and everything stored online for it are gone, and this
+/// phone is signed out.
+final class AccountDeleted extends DeleteResult {
+  const AccountDeleted();
+}
+
+/// The player closed the sign-in screen that confirms it (Apple).
+final class DeleteCancelled extends DeleteResult {
+  const DeleteCancelled();
+}
+
+/// Nothing was deleted; [message] is shown to the player.
+final class DeleteFailed extends DeleteResult {
+  const DeleteFailed(this.message);
+
+  final String message;
+}
+
 /// Account linking (Firebase Auth; tests fake it). Players start as
 /// guests and can link Google (and Apple on iOS) to keep their progress
 /// and play on another phone.
@@ -66,4 +89,13 @@ abstract class AccountService {
   List<SignInMethod> get methods;
 
   Future<LinkResult> link(SignInMethod method);
+
+  /// Deletes the account and everything stored online for it (progress,
+  /// cloud save, prizes, ranking places, reminder), then signs out. Both
+  /// app stores require this. The caller erases what's on the phone.
+  Future<DeleteResult> deleteAccount();
+
+  /// Starts a new guest account (after a deletion). Offline, the app tries
+  /// again on its next start.
+  Future<void> startAsGuest();
 }

@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:bead_bloom/app/app.dart';
+import 'package:bead_bloom/app/app_root.dart';
 import 'package:bead_bloom/app/providers.dart';
 import 'package:bead_bloom/core/analytics.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/meta/meta_rules.dart' show chapterName;
 import 'package:bead_bloom/core/music.dart';
+import 'package:bead_bloom/data/account/account_service.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/data/sync/reminder_sync.dart';
@@ -15,7 +16,6 @@ import 'package:bead_bloom/features/journey/mascot.dart';
 import 'package:bead_bloom/game/bead_game.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'engine/helpers.dart';
@@ -29,9 +29,14 @@ class FakeAnalytics implements GameAnalytics {
 
   Iterable<String> get names => events.map((e) => e.$1);
 
+  int resets = 0;
+
   @override
   void log(String event, [Map<String, Object> params = const {}]) =>
       events.add((event, params));
+
+  @override
+  void reset() => resets++;
 }
 
 /// Notifications the player taps (no permission, no installation ID).
@@ -65,12 +70,13 @@ Future<void> pumpApp(
   GameAnalytics analytics = const NoAnalytics(),
   PushService? push,
   MusicPlayer music = const SilentMusic(),
+  AccountService? accounts,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532); // a 390x844 phone
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    ProviderScope(
+    AppRoot(
       overrides: [
         storeProvider.overrideWithValue(store),
         levelsProvider.overrideWithValue(sampleLevels()),
@@ -79,8 +85,9 @@ Future<void> pumpApp(
         analyticsProvider.overrideWithValue(analytics),
         pushServiceProvider.overrideWithValue(push),
         musicProvider.overrideWithValue(music),
+        if (accounts != null)
+          accountServiceProvider.overrideWithValue(accounts),
       ],
-      child: const BeadBloomApp(),
     ),
   );
   // Let a Flame game (if any) load, then draw.

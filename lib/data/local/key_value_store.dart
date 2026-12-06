@@ -9,6 +9,18 @@ abstract class KeyValueStore {
   Iterable<String> get keys;
 }
 
+/// Erases everything this phone saved about the player (their account was
+/// deleted): progress, games in progress, queued results, reminder state.
+/// Keys in [keep] stay (the settings).
+Future<void> eraseAll(
+  KeyValueStore store, {
+  Set<String> keep = const {},
+}) async {
+  for (final key in store.keys.toList()) {
+    if (!keep.contains(key)) await store.delete(key);
+  }
+}
+
 class HiveStore implements KeyValueStore {
   HiveStore(this._box);
 

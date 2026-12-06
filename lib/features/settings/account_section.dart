@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/app_root.dart';
 import '../../app/providers.dart';
 import '../../app/widgets/game_dialog.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/account/account_service.dart';
+import '../../data/local/key_value_store.dart';
 
 /// Settings → Account: guests can link Google (and Apple on iOS) to keep
-/// their progress and play on another phone.
+/// their progress and play on another phone. Anyone can delete their
+/// account and its data (both app stores require it): the game then
+/// starts over as on a new phone.
 class AccountSection extends ConsumerStatefulWidget {
   const AccountSection({super.key});
 
@@ -58,6 +64,56 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       _busy = false;
       _note = note;
     });
+  }
+
+  Future<void> _delete(AccountService? service) async {
+    final account = ref.read(accountProvider).value;
+    if (service == null || account == null) {
+      setState(() => _note = 'Connect to the internet to delete your account.');
+      return;
+    }
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DeleteAccountDialog(account: account),
+    );
+    if (sure != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    // Read now: this screen closes when the app starts over.
+    final root = AppRoot.maybeOf(context);
+    final store = ref.read(storeProvider);
+    final analytics = ref.read(analyticsProvider);
+    // No save upload may start while the server deletes.
+    ref.read(saveSyncProvider)?.flush();
+
+    final result = await service.deleteAccount();
+    switch (result) {
+      case AccountDeleted():
+        analytics
+          ..log('account_delete')
+          ..reset();
+        Future<void> erase() =>
+            eraseAll(store, keep: const {SettingsNotifier.storeKey});
+        await erase();
+        if (mounted) {
+          await showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => const _AccountDeletedDialog(),
+          );
+        }
+        // Again with the app closed, in case a screen saved on its way out.
+        await root?.restart(whileStopped: erase);
+        unawaited(service.startAsGuest());
+        return;
+      case DeleteCancelled():
+        break;
+      case DeleteFailed(:final message):
+        if (mounted) setState(() => _note = message);
+    }
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -140,6 +196,17 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(note, key: const Key('account-note'), style: small),
           ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          key: const Key('delete-account'),
+          onPressed: _busy ? null : () => _delete(service),
+          icon: const Icon(Icons.delete_forever_rounded),
+          label: const Text('Delete account'),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.danger,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+        ),
       ],
     );
   }
@@ -204,6 +271,103 @@ class _LoadGameDialog extends StatelessWidget {
       'This ${method.label} account already has a game. Load it on this '
       'phone? The game with more finished levels is kept.',
       style: const TextStyle(color: AppColors.ink),
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
+/// Are you sure? Lists what goes, and that it can't be undone.
+class _DeleteAccountDialog extends StatelessWidget {
+  const _DeleteAccountDialog({required this.account});
+
+  final Account account;
+
+  @override
+  Widget build(BuildContext context) {
+    const text = TextStyle(color: AppColors.ink);
+    final names = account.linked.map((m) => m.label).join(' and ');
+    return GameDialog(
+      title: 'Delete account?',
+      actions: [
+        PrimaryButton(
+          key: const Key('confirm-delete-account'),
+          label: 'Delete everything',
+          color: AppColors.danger,
+          edge: AppColors.dangerEdge,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Keep my game'),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'This deletes your game for good, on this phone and online:',
+            style: text,
+          ),
+          const SizedBox(height: 8),
+          for (final line in const [
+            'Progress, stars and coins',
+            'Tools, trophies and rewards',
+            'Your cloud save and ranking places',
+          ])
+            Padding(
+              padding: const EdgeInsets.only(left: 8, bottom: 4),
+              child: Text('•  $line', style: text),
+            ),
+          const SizedBox(height: 8),
+          const Text(
+            'It can’t be undone. The game then starts again from the first '
+            'picture.',
+            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
+          ),
+          if (!account.isGuest) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Your $names account itself is not affected.',
+              style: const TextStyle(
+                color: AppColors.inkSoft,
+                fontSize: AppText.label,
+              ),
+            ),
+          ],
+          if (account.linked.contains(SignInMethod.apple)) ...[
+            const SizedBox(height: 4),
+            const Text(
+              'Apple asks you to sign in once more to confirm.',
+              style: TextStyle(
+                color: AppColors.inkSoft,
+                fontSize: AppText.label,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Done: the game starts over when the player taps the button.
+class _AccountDeletedDialog extends StatelessWidget {
+  const _AccountDeletedDialog();
+
+  @override
+  Widget build(BuildContext context) => GameDialog(
+    title: 'Account deleted',
+    closable: false,
+    actions: [
+      PrimaryButton(
+        key: const Key('start-again'),
+        label: 'Start again',
+        onPressed: () => Navigator.pop(context),
+      ),
+    ],
+    child: const Text(
+      'Your account and all its data are gone. The game starts fresh now.',
+      style: TextStyle(color: AppColors.ink),
       textAlign: TextAlign.center,
     ),
   );

@@ -9,11 +9,13 @@ import 'package:bead_bloom/app/router.dart';
 import 'package:bead_bloom/app/widgets/game_dialog.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/theme/tokens.dart';
+import 'package:bead_bloom/data/account/account_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'account_test.dart' show FakeAccounts;
 import 'engine/helpers.dart';
 import 'widget_test.dart' show returningPlayer, today;
 
@@ -97,6 +99,17 @@ void main() {
               levelsProvider.overrideWithValue(levels),
               feedbackProvider.overrideWithValue(const SilentFeedback()),
               clockProvider.overrideWithValue(() => today),
+              // Linked to both, so the delete popup has every line.
+              accountServiceProvider.overrideWithValue(
+                FakeAccounts(
+                    methods: const [SignInMethod.google, SignInMethod.apple],
+                  )
+                  ..current = const Account(
+                    uid: 'me',
+                    linked: {SignInMethod.google, SignInMethod.apple},
+                    email: 'a.rather.long.name@example.com',
+                  ),
+              ),
             ],
             child: const BeadBloomApp(),
           ),
@@ -175,6 +188,22 @@ void main() {
             lessThanOrEqualTo(AppLayout.dialogWidth),
           );
           await tester.tap(find.byTooltip('Close'));
+          await wait();
+
+          // Deleting the account: are you sure, then done.
+          where = 'delete account';
+          await tester.tap(find.byTooltip('Settings'));
+          await wait();
+          await tester.ensureVisible(find.byKey(const Key('delete-account')));
+          await tester.tap(find.byKey(const Key('delete-account')));
+          await wait();
+          expect(find.text('Delete account?'), findsOneWidget);
+          final confirm = find.byKey(const Key('confirm-delete-account'));
+          await tester.ensureVisible(confirm);
+          await tester.tap(confirm);
+          await wait();
+          expect(find.text('Account deleted'), findsOneWidget);
+          await tester.tap(find.byKey(const Key('start-again')));
           await wait();
         } finally {
           FlutterError.onError = previous;
