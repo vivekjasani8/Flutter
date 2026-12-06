@@ -21,15 +21,11 @@ class ChaptersScreen extends ConsumerWidget {
     final progress = ref.watch(progressProvider);
     final chapters = ref.watch(chaptersProvider);
 
-    Future<void> claim(Chapter c) async {
-      final reward = ref.read(playerProvider.notifier).claimChapterGift(c);
-      if (reward == null) return;
-      await showDialog<void>(
-        context: context,
-        builder: (_) =>
-            RewardDialog(title: 'Chapter ${c.number} gift', reward: reward),
-      );
-    }
+    Future<void> claim(Chapter c) => RewardDialog.claim(
+      context,
+      title: 'Chapter ${c.number} gift',
+      claim: () => ref.read(playerProvider.notifier).claimChapterGift(c),
+    );
 
     return Scaffold(
       backgroundColor: context.colors.background,

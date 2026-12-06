@@ -20,6 +20,8 @@ class GameConfig {
     this.interstitialGapSeconds = 180,
     this.freeToolAdsPerDay = 5,
     this.minSupportedBuild = 1,
+    this.extraTaps = 5,
+    this.extraTapsPrice = 100,
   });
 
   static const defaults = GameConfig();
@@ -42,6 +44,8 @@ class GameConfig {
     'interstitial_gap_seconds': interstitialGapSeconds,
     'free_tool_ads_per_day': freeToolAdsPerDay,
     'min_supported_build': minSupportedBuild,
+    'extra_taps': extraTaps,
+    'extra_taps_price': extraTapsPrice,
   };
 
   final int toolPrice;
@@ -74,6 +78,11 @@ class GameConfig {
   /// Free tools a player can get from rewarded ads in one day.
   final int freeToolAdsPerDay;
   final int minSupportedBuild;
+
+  /// Brain levels: taps added when the player runs out, for
+  /// [extraTapsPrice] coins or a rewarded ad.
+  final int extraTaps;
+  final int extraTapsPrice;
 
   /// Coins for finishing a level. The first clear pays the base plus 10 per
   /// star; a replay pays 10 per star above the previous best only, so

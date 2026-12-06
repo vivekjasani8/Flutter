@@ -20,15 +20,11 @@ class TasksScreen extends ConsumerWidget {
     final points = taskPoints(today);
     final ready = claimableTaskChests(today);
 
-    Future<void> open(int chest) async {
-      final reward = ref.read(playerProvider.notifier).claimTaskChest(chest);
-      if (reward == null) return;
-      await showDialog<void>(
-        context: context,
-        builder: (_) =>
-            RewardDialog(title: '$chest-point chest', reward: reward),
-      );
-    }
+    Future<void> open(int chest) => RewardDialog.claim(
+      context,
+      title: '$chest-point chest',
+      claim: () => ref.read(playerProvider.notifier).claimTaskChest(chest),
+    );
 
     final side = AppLayout.side(MediaQuery.sizeOf(context).width);
     return SafeArea(

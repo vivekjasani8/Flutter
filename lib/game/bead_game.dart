@@ -24,11 +24,15 @@ class LevelOutcome {
     required this.taps,
     required this.par,
     required this.toolsUsed,
+    this.bestCombo = 0,
   });
 
   final int taps;
   final int par;
   final int toolsUsed;
+
+  /// The longest placement streak ([Puzzle.bestCombo]).
+  final int bestCombo;
 
   int get stars => starsFor(taps: taps, par: par, toolsUsed: toolsUsed);
 }
@@ -44,6 +48,8 @@ class GameEvents {
     this.onExpandRequested,
     this.onStorageFull,
     this.onColorDone,
+    this.onCombo,
+    this.onOutOfTaps,
   });
 
   /// The one-line instruction under the top bar.
@@ -72,6 +78,14 @@ class GameEvents {
   /// Every cell of [color] is now home (not called for the last colour:
   /// the win celebration covers that). [colorsLeft] are still to finish.
   final void Function(int color, int colorsLeft)? onColorDone;
+
+  /// The placement streak changed ([Puzzle.combo]): it grew with a
+  /// placement, broke on a storage tap, or went back with an undo.
+  final void Function(int combo)? onCombo;
+
+  /// A brain level has no taps left and the player tried to place or
+  /// store. The screen offers more taps ([BeadBoardGame.addTaps]).
+  final void Function()? onOutOfTaps;
 }
 
 /// The board for one level, drawn with Flame. Taps arrive from the Flutter
@@ -95,6 +109,7 @@ class BeadBoardGame extends FlameGame {
     this.puzzle.autoSettle = autoFill;
     if (autoFill) this.puzzle.settleNow();
     _syncDone();
+    _combo = this.puzzle.combo;
   }
 
   /// Auto-fill from storage (rule 8): stored beads drop into their empty
@@ -128,6 +143,22 @@ class BeadBoardGame extends FlameGame {
   /// Colours whose every cell is home. A colour joining them gets the
   /// colour-done wave.
   final _doneColors = <int>{};
+
+  /// The streak last reported to the screen.
+  int _combo = 0;
+
+  void _emitCombo() {
+    if (puzzle.combo == _combo) return;
+    _combo = puzzle.combo;
+    events.onCombo?.call(_combo);
+  }
+
+  /// Brain levels: more taps (bought or from an ad). Placing works again.
+  void addTaps(int extra) {
+    puzzle.addTaps(extra);
+    events.onBoardChanged?.call(puzzle);
+    _emitStatus();
+  }
 
   void _syncDone() => _doneColors
     ..clear()
@@ -429,7 +460,20 @@ class BeadBoardGame extends FlameGame {
         _emitStatus();
       case Moved(:final result, :final previous):
         events.onBoardChanged?.call(puzzle);
+        _emitCombo();
         unawaited(_play(result, previous: previous));
+      case OutOfTaps(:final selection):
+        for (final id in selection.beadIds) {
+          sprite(id).shake();
+        }
+        feedback.play(Sfx.full);
+        feedback.haptic(Haptic.medium);
+        final offer = events.onOutOfTaps;
+        if (offer != null) {
+          offer();
+        } else {
+          events.onMessage?.call('No taps left.');
+        }
       case StorageFull(:final selection):
         for (final id in selection.beadIds) {
           sprite(id).shake();
@@ -520,6 +564,7 @@ class BeadBoardGame extends FlameGame {
           taps: puzzle.placements,
           par: level.difficulty.parTaps,
           toolsUsed: puzzle.toolsUsed,
+          bestCombo: puzzle.bestCombo,
         ),
       );
     }
@@ -675,6 +720,7 @@ class BeadBoardGame extends FlameGame {
     _undo = null;
     _syncDone();
     events.onBoardChanged?.call(puzzle);
+    _emitCombo();
     unawaited(_flyHome());
     return true;
   }
@@ -827,6 +873,7 @@ class BeadBoardGame extends FlameGame {
 
   String statusText() {
     if (puzzle.isSolved) return 'Picture complete!';
+    if (puzzle.outOfTaps) return 'No taps left. Get more taps, or restart.';
     final s = controller.selection;
     if (_tutorial) {
       if (s == null) {

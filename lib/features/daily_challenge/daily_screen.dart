@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/game_dialog.dart';
+import '../../app/widgets/reward_fx.dart';
+import '../../core/feedback.dart';
 import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/player_data.dart';
@@ -33,16 +35,13 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
 
   void _play(DateTime day) => context.push('/challenge/${dayKey(day)}');
 
-  Future<void> _openChest(int days) async {
-    final reward = ref
+  Future<void> _openChest(int days) => RewardDialog.claim(
+    context,
+    title: 'Chest opened!',
+    claim: () => ref
         .read(playerProvider.notifier)
-        .claimDailyChest(_month.year, _month.month, days);
-    if (reward == null || !mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => RewardDialog(title: 'Chest opened!', reward: reward),
-    );
-  }
+        .claimDailyChest(_month.year, _month.month, days),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -377,8 +376,9 @@ class _Chest extends StatelessWidget {
   }
 }
 
-/// Shows what a chest, gift or badge gave.
-class RewardDialog extends StatelessWidget {
+/// Shows what a chest, gift or badge gave. As it opens, the coins burst
+/// out of it and fly into the balance.
+class RewardDialog extends ConsumerStatefulWidget {
   const RewardDialog({
     super.key,
     required this.title,
@@ -392,57 +392,120 @@ class RewardDialog extends StatelessWidget {
   /// A line under the reward (for example the leaderboard rank).
   final String? note;
 
+  /// Runs [claim] and, if it gave something, shows it. The coin balance
+  /// waits for the coins to fly in instead of counting up at once.
+  static Future<void> claim(
+    BuildContext context, {
+    required String title,
+    required Reward? Function() claim,
+  }) async {
+    CoinPill.expectCoins();
+    final reward = claim();
+    if (reward == null || !context.mounted) {
+      CoinPill.release();
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => RewardDialog(title: title, reward: reward),
+    );
+  }
+
+  @override
+  ConsumerState<RewardDialog> createState() => _RewardDialogState();
+}
+
+class _RewardDialogState extends ConsumerState<RewardDialog> {
+  final _coins = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    // Once the popup has grown in, the coins fly out of it.
+    Future<void>.delayed(const Duration(milliseconds: 260), () {
+      if (!mounted) {
+        CoinPill.release();
+        return;
+      }
+      final box = _coins.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) {
+        CoinPill.release();
+        return;
+      }
+      final feedback = ref.read(feedbackProvider)
+        ..play(Sfx.chest)
+        ..haptic(Haptic.medium);
+      CoinBurst.play(
+        context,
+        from: box.localToGlobal(Offset.zero) & box.size,
+        coins: widget.reward.coins,
+        seed: widget.reward.coins + widget.title.length,
+        feedback: feedback,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final reward = widget.reward;
     return GameDialog(
-      title: title,
+      title: widget.title,
       actions: [
         PrimaryButton(label: 'Great!', onPressed: () => Navigator.pop(context)),
       ],
       child: Column(
         children: [
           Row(
+            key: _coins,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const CoinIcon(size: 30),
-              const SizedBox(width: 8),
+              const CoinPile(size: 34),
+              const SizedBox(width: 10),
               Text(
                 '+${reward.coins}',
                 style: TextStyle(
                   color: context.colors.ink,
-                  fontSize: AppText.title,
-                  fontWeight: FontWeight.w800,
+                  fontSize: AppText.title + 4,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             ],
           ),
-          if (note != null) ...[
+          if (widget.note != null) ...[
             const SizedBox(height: 8),
             Text(
-              note!,
+              widget.note!,
               textAlign: TextAlign.center,
               style: TextStyle(color: context.colors.ink),
             ),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Wrap(
-            spacing: 14,
+            spacing: 12,
+            runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
               for (final e in reward.tools.entries)
                 if (e.value > 0)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      e.key.icon(size: 24, color: context.colors.accent),
-                      Text(
-                        ' ×${e.value}',
-                        style: TextStyle(
-                          color: context.colors.ink,
-                          fontWeight: FontWeight.w700,
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                    decoration: BoxDecoration(
+                      color: context.colors.accentSoft,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        e.key.icon(size: 24, color: context.colors.accent),
+                        Text(
+                          ' ×${e.value}',
+                          style: TextStyle(
+                            color: context.colors.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
             ],
           ),

@@ -10,9 +10,12 @@ import 'package:bead_bloom/app/router.dart';
 import 'package:bead_bloom/app/widgets/game_dialog.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/core/theme/tokens.dart';
+import 'package:bead_bloom/data/models/player_data.dart';
+import 'package:bead_bloom/features/journey/level_chest.dart';
 import 'package:bead_bloom/features/play/play_screen.dart';
-import 'package:bead_bloom/game/bead_game.dart' show LevelOutcome;
+import 'package:bead_bloom/game/bead_game.dart';
 import 'package:bead_bloom/data/account/account_service.dart';
+import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -214,12 +217,20 @@ void main() {
               context: tester.element(find.byType(Scaffold).first),
               builder: (_) => LevelCompleteDialog(
                 levelName: 'Lighthouse at Dusk',
-                outcome: const LevelOutcome(taps: 214, par: 207, toolsUsed: 1),
+                outcome: const LevelOutcome(
+                  taps: 214,
+                  par: 207,
+                  toolsUsed: 1,
+                  bestCombo: 14,
+                ),
                 reward: const LevelReward(
-                  coins: 70,
+                  coins: 100,
                   stars: 2,
                   firstClear: true,
                   newBest: true,
+                  bestCombo: 14,
+                  comboCoins: 30,
+                  chestPoints: 3,
                 ),
                 coins: 123456,
                 hasNext: true,
@@ -238,7 +249,53 @@ void main() {
               reason: label,
             );
           }
+          expect(find.byKey(const Key('best-combo')), findsOneWidget);
+          expect(find.byKey(const Key('chest-progress')), findsOneWidget);
+          // On a small phone the popup scrolls to its last row.
+          await tester.ensureVisible(find.text('Replay'));
+          await tester.pump();
           await tester.tap(find.text('Replay'));
+          await wait();
+
+          // A brain level: its popup, the taps-left chip, then out of taps.
+          where = 'brain level';
+          router.go('/play/16');
+          await wait();
+          await tester.pump(const Duration(seconds: 2));
+          expect(find.byKey(const Key('brain-limit')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('brain-go')));
+          await wait();
+          expect(find.byKey(const Key('taps-left')), findsOneWidget);
+          where = 'out of taps';
+          final brain = tester
+              .widget<GameWidget<BeadBoardGame>>(
+                find.byType(GameWidget<BeadBoardGame>),
+              )
+              .game!;
+          brain.puzzle.tapLimit = brain.puzzle.placements;
+          final h = brain.puzzle.hint()!;
+          brain
+            ..handleTap(brain.layout.cellCenter(h.tap.row, h.tap.col))
+            ..handleTap(brain.layout.slotCenter(0));
+          await wait();
+          expect(find.byKey(const Key('taps-coins')), findsOneWidget);
+          await tester.tap(find.byTooltip('Close'));
+          await wait();
+
+          // The level chest opening.
+          where = 'level chest';
+          unawaited(
+            showDialog<void>(
+              context: tester.element(find.byType(Scaffold).first),
+              builder: (_) => const LevelChestDialog(
+                reward: Reward(150, {ToolType.magicBox: 1}),
+              ),
+            ),
+          );
+          await wait();
+          await tester.pump(const Duration(seconds: 2));
+          expect(find.byKey(const Key('chest-coins')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('chest-great')));
           await wait();
 
           // Deleting the account: are you sure, then done.

@@ -13,6 +13,7 @@ import '../../data/models/player_data.dart' show Reward;
 import '../checkin/checkin_dialog.dart';
 import '../daily_challenge/daily_screen.dart' show RewardDialog;
 import '../settings/settings_dialog.dart';
+import 'level_chest.dart';
 import 'mascot.dart';
 import 'scenery.dart';
 
@@ -338,6 +339,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                               ? _NodeState.current
                               : _NodeState.locked,
                           inProgress: repo.hasGame(levels[i].id),
+                          brain: isBrainLevel(i),
                           isLast: false,
                           mascot: i == current && !allDone,
                           hop: hop,
@@ -345,6 +347,12 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                         ),
                       );
                     },
+                  ),
+                  // The level chest: fills with new pictures.
+                  const Positioned(
+                    right: 10,
+                    bottom: 12,
+                    child: LevelChestButton(),
                   ),
                 ],
               ),
@@ -497,9 +505,13 @@ class _LevelNode extends StatelessWidget {
     required this.onTap,
     this.mascot = false,
     this.hop = false,
+    this.brain = false,
   });
 
   final int index;
+
+  /// A brain level (a tap limit): a purple badge on the node.
+  final bool brain;
 
   /// Across the screen (0 to 1): this node, and the row above it.
   final double x;
@@ -598,6 +610,28 @@ class _LevelNode extends StatelessWidget {
                 ],
               ),
             ),
+            if (brain)
+              Positioned(
+                left: x + size / 2 - 22,
+                top: (box.maxHeight - size) / 2 - 12,
+                child: IgnorePointer(
+                  child: Container(
+                    key: Key('brain-$index'),
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF6B3FBF),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: const Icon(
+                      Icons.psychology_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ),
+              ),
             if (mascot)
               Positioned(
                 // Beside the node, on the side with more room.

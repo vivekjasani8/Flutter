@@ -41,6 +41,13 @@ class StorageFull extends TapOutcome {
   final Selection selection;
 }
 
+/// A brain level has no taps left: the tap would have placed or stored
+/// [selection], so nothing moved. The screen offers more taps.
+class OutOfTaps extends TapOutcome {
+  const OutOfTaps(this.selection);
+  final Selection selection;
+}
+
 /// Turns taps into engine calls, following the agreed rules. Holds the
 /// lifted group (a selection is UI state: never saved).
 class PlayController {
@@ -80,6 +87,7 @@ class PlayController {
     if (!puzzle.canPlaceAt(current, row, col)) {
       return const Ignored(IgnoreReason.notATarget);
     }
+    if (puzzle.outOfTaps && !current.fromStorage) return OutOfTaps(current);
     final result = puzzle.placeAt(current, row, col);
     _selection = result.remaining;
     return Moved(result, current);
@@ -109,6 +117,7 @@ class PlayController {
       _selection = lifted;
       return Lifted(lifted);
     }
+    if (puzzle.outOfTaps) return OutOfTaps(current);
     final result = puzzle.placeInStorage(current);
     if (result.isEmpty) return StorageFull(current);
     _selection = result.remaining;

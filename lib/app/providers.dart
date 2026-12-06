@@ -52,12 +52,24 @@ class LevelReward {
     required this.stars,
     required this.firstClear,
     required this.newBest,
+    this.bestCombo = 0,
+    this.comboCoins = 0,
+    this.chestPoints,
   });
 
+  /// Every coin this win paid, [comboCoins] included.
   final int coins;
   final int stars;
   final bool firstClear;
   final bool newBest;
+
+  /// The longest placement streak, and the bonus it paid (first clears).
+  final int bestCombo;
+  final int comboCoins;
+
+  /// The level chest's points after this win (a first clear adds one), or
+  /// null when the chest isn't shown.
+  final int? chestPoints;
 }
 
 /// The player's coins, tools and progress. Every change is saved at once.
@@ -88,24 +100,47 @@ class PlayerNotifier extends Notifier<PlayerData> {
   }
 
   /// Records a finished level: best stars and the coin reward.
-  LevelReward completeLevel(String levelId, int stars) {
+  /// A first clear also pays the combo bonus for [bestCombo] and adds a
+  /// point to the level chest.
+  LevelReward completeLevel(String levelId, int stars, {int bestCombo = 0}) {
     final best = state.starsFor(levelId);
-    final coins = ref
-        .read(configProvider)
-        .levelReward(stars: stars, previousBest: best);
+    final first = best == 0;
+    final combo = first ? comboBonus(bestCombo) : 0;
+    final coins =
+        ref.read(configProvider).levelReward(stars: stars, previousBest: best) +
+        combo;
     _set(
       state.copyWith(
         coins: state.coins + coins,
         stars: {...state.stars, levelId: stars > best ? stars : best},
         tasks: _tasksToday.copyWith(pictures: _tasksToday.pictures + 1),
+        chestPoints: first ? state.chestPoints + 1 : null,
       ),
     );
     return LevelReward(
       coins: coins,
       stars: stars,
-      firstClear: best == 0,
+      firstClear: first,
       newBest: stars > best,
+      bestCombo: bestCombo,
+      comboCoins: combo,
+      chestPoints: state.chestPoints,
     );
+  }
+
+  /// Opens the level chest once it has [chestGoal] points. Null if not.
+  Reward? openLevelChest() {
+    if (state.chestPoints < chestGoal) return null;
+    final reward = levelChestReward(state.chestsOpened);
+    _set(
+      state
+          .withReward(reward)
+          .copyWith(
+            chestPoints: state.chestPoints - chestGoal,
+            chestsOpened: state.chestsOpened + 1,
+          ),
+    );
+    return reward;
   }
 
   /// Today's Daily Tasks (a new day starts from zero).
@@ -177,8 +212,9 @@ class PlayerNotifier extends Notifier<PlayerData> {
   }
 
   /// Marks [day]'s daily challenge done. Returns the coins (0 if it was
-  /// already done).
-  int completeDaily(DateTime day) {
+  /// already done). The first time it also pays the combo bonus for
+  /// [bestCombo] and adds a point to the level chest.
+  int completeDaily(DateTime day, {int bestCombo = 0}) {
     final month = monthKey(day);
     final done = state.dailyDone[month] ?? const <int>[];
     final isToday = dayKey(day) == dayKey(ref.read(clockProvider)());
@@ -190,18 +226,20 @@ class PlayerNotifier extends Notifier<PlayerData> {
       _set(state.copyWith(tasks: tasks)); // a replay still counts as a picture
       return 0;
     }
+    final coins = dailyReward + comboBonus(bestCombo);
     _set(
       state
-          .withReward(const Reward(dailyReward))
+          .withReward(Reward(coins))
           .copyWith(
             dailyDone: {
               ...state.dailyDone,
               month: [...done, day.day]..sort(),
             },
             tasks: tasks,
+            chestPoints: state.chestPoints + 1,
           ),
     );
-    return dailyReward;
+    return coins;
   }
 
   /// Opens the month chest for playing [days] days. Null if not ready.
@@ -359,9 +397,13 @@ class Claimables {
     required this.trophies,
     required this.chapterGifts,
     this.tasks = false,
+    this.chest = false,
   });
 
   final bool checkIn;
+
+  /// The level chest is full and ready to open (on the Journey).
+  final bool chest;
 
   /// A Daily Tasks chest is ready to open.
   final bool tasks;
@@ -384,6 +426,7 @@ final claimablesProvider = Provider<Claimables>((ref) {
     trophies: trophies.any((t) => t.claimable(p, chapters)),
     chapterGifts: chapters.any((c) => c.giftClaimable(p)),
     tasks: claimableTaskChests(p.tasks.on(dayKey(now))).isNotEmpty,
+    chest: p.chestPoints >= chestGoal,
   );
 });
 

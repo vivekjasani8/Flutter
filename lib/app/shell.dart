@@ -51,7 +51,7 @@ class NavShell extends ConsumerWidget {
               ),
               _JourneyTab(
                 selected: shell.currentIndex == journeyTab,
-                dot: c.checkIn || c.chapterGifts,
+                dot: c.checkIn || c.chapterGifts || c.chest,
                 onTap: () => go(journeyTab),
               ),
               _Tab(

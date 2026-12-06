@@ -8,7 +8,7 @@ import '../local/key_value_store.dart';
 import 'ad_service.dart';
 
 /// What a rewarded ad gives the player.
-enum AdReward { doubleCoins, freeExpand, freeTool }
+enum AdReward { doubleCoins, freeExpand, freeTool, extraTaps }
 
 /// Between-levels ads this session: none for the first few levels after
 /// the app opens, then at most one every few levels and minutes.

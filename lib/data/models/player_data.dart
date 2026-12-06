@@ -40,6 +40,8 @@ class PlayerData {
     this.chapterGifts = const {},
     this.updatedAt = 0,
     this.tasks = const TaskDay(),
+    this.chestPoints = 0,
+    this.chestsOpened = 0,
   });
 
   /// A new player: 500 coins and 3 of each tool (by default).
@@ -58,6 +60,7 @@ class PlayerData {
     final tools = json['tools'];
     final stars = json['stars'];
     final checkIn = json['checkIn'];
+    final chest = json['chest'];
     Map<String, List<int>> monthLists(Object? raw) => {
       if (raw is Map)
         for (final e in raw.entries)
@@ -101,6 +104,12 @@ class PlayerData {
       tasks: json['tasks'] is Map
           ? TaskDay.fromJson(Map<String, Object?>.from(json['tasks']! as Map))
           : const TaskDay(),
+      chestPoints: chest is Map && chest['points'] is int
+          ? chest['points'] as int
+          : 0,
+      chestsOpened: chest is Map && chest['opened'] is int
+          ? chest['opened'] as int
+          : 0,
     );
   }
 
@@ -130,6 +139,11 @@ class PlayerData {
 
   /// Today's Daily Tasks progress (resets at local midnight).
   final TaskDay tasks;
+
+  /// The level chest: new pictures towards the next one (it opens at
+  /// chestGoal), and how many have been opened (which picks the reward).
+  final int chestPoints;
+  final int chestsOpened;
 
   /// When this save last changed (ms since epoch, device clock). Used to
   /// pick between a cloud save and the local one.
@@ -165,6 +179,8 @@ class PlayerData {
     Set<int>? chapterGifts,
     int? updatedAt,
     TaskDay? tasks,
+    int? chestPoints,
+    int? chestsOpened,
   }) => PlayerData(
     coins: coins ?? this.coins,
     tools: tools ?? this.tools,
@@ -178,6 +194,8 @@ class PlayerData {
     chapterGifts: chapterGifts ?? this.chapterGifts,
     updatedAt: updatedAt ?? this.updatedAt,
     tasks: tasks ?? this.tasks,
+    chestPoints: chestPoints ?? this.chestPoints,
+    chestsOpened: chestsOpened ?? this.chestsOpened,
   );
 
   Map<String, Object?> toJson() => {
@@ -193,6 +211,7 @@ class PlayerData {
     'chapterGifts': chapterGifts.toList()..sort(),
     'updatedAt': updatedAt,
     'tasks': tasks.toJson(),
+    'chest': {'points': chestPoints, 'opened': chestsOpened},
   };
 }
 

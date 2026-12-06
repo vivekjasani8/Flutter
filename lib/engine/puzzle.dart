@@ -27,6 +27,9 @@ class Puzzle {
     this.levelId,
     int placements = 0,
     int toolsUsed = 0,
+    int combo = 0,
+    int bestCombo = 0,
+    this.tapLimit,
   }) : _target = List.of(targets),
        _beadColor = List.unmodifiable(beadColors),
        _cellBead = List.of(cellBeads),
@@ -34,7 +37,9 @@ class Puzzle {
        _expanded = expanded,
        _rng = rng,
        _placements = placements,
-       _toolsUsed = toolsUsed {
+       _toolsUsed = toolsUsed,
+       _combo = combo,
+       _bestCombo = bestCombo {
     _storage = Storage(_beadColor, capacity: capacity)..restore(storageBeads);
     _indexAndValidate();
   }
@@ -149,6 +154,10 @@ class Puzzle {
       levelId: json['levelId'] as String?,
       placements: field<int>('placements'),
       toolsUsed: field<int>('toolsUsed'),
+      // Added later (Dec 6, 2026): older saves have none.
+      combo: json['combo'] is int ? json['combo']! as int : 0,
+      bestCombo: json['bestCombo'] is int ? json['bestCombo']! as int : 0,
+      tapLimit: json['tapLimit'] is int ? json['tapLimit']! as int : null,
     );
   }
 
@@ -176,6 +185,12 @@ class Puzzle {
   bool _expanded;
   int _placements;
   int _toolsUsed;
+  int _combo;
+  int _bestCombo;
+
+  /// Brain levels: the most taps allowed (null: no limit). Saved; the
+  /// screen sets it on a new game and [addTaps] raises it.
+  int? tapLimit;
 
   /// Rule 8 on (the default) or off. Off (Settings → Auto-fill from
   /// storage), stored beads wait until the player lifts them
@@ -246,6 +261,31 @@ class Puzzle {
 
   int get placements => _placements;
   int get toolsUsed => _toolsUsed;
+
+  /// Placements in a row since storage was last used (a storage tap breaks
+  /// the streak). Placing stored beads by hand and tools leave it as is.
+  int get combo => _combo;
+
+  /// The longest [combo] this game.
+  int get bestCombo => _bestCombo;
+
+  /// Taps left on a brain level (null: no limit).
+  int? get tapsLeft {
+    final limit = tapLimit;
+    if (limit == null) return null;
+    return limit > _placements ? limit - _placements : 0;
+  }
+
+  /// A brain level ran out of taps before the picture was done: placing
+  /// and storing stop until [addTaps] (or a restart).
+  bool get outOfTaps => tapsLeft == 0 && !isSolved;
+
+  /// Extra taps on a brain level (bought, or from an ad).
+  void addTaps(int extra) {
+    final limit = tapLimit;
+    if (limit != null) tapLimit = limit + extra;
+  }
+
   bool get expanded => _expanded;
   int get beadCount => _beadColor.length;
   int get cellCount => _target.where((t) => t >= 0).length;
@@ -439,6 +479,7 @@ class Puzzle {
     if (!_inBounds(r, c) || !_openTarget(_idx(r, c), s.color)) {
       throw ArgumentError('($r,$c) is not an empty cell for this colour');
     }
+    if (outOfTaps && !s.fromStorage) throw StateError('No taps left');
     final region = _region(_idx(r, c), s.color);
     final n = region.length < s.size ? region.length : s.size;
     final moves = <Move>[];
@@ -464,7 +505,11 @@ class Puzzle {
     }
     // Stored beads would have dropped in for free with auto-fill on, so
     // placing them by hand is not a tap.
-    if (!s.fromStorage) _placements++;
+    if (!s.fromStorage) {
+      _placements++;
+      _combo++;
+      if (_combo > _bestCombo) _bestCombo = _combo;
+    }
     return _finish(MoveKind.place, moves, _rest(s, n));
   }
 
@@ -475,6 +520,7 @@ class Puzzle {
       throw StateError('Selection is stale; lift the group again');
     }
     if (s.fromStorage) throw ArgumentError('These beads are already stored');
+    if (outOfTaps) throw StateError('No taps left');
     final n = _storage.free < s.size ? _storage.free : s.size;
     if (n <= 0) return MoveResult(remaining: s);
     final moves = <Move>[];
@@ -487,6 +533,7 @@ class Puzzle {
       moves.add(Move(beadId: id, color: s.color, from: _pos(from)));
     }
     _placements++;
+    _combo = 0;
     return _finish(MoveKind.store, moves, _rest(s, n));
   }
 
@@ -798,6 +845,9 @@ class Puzzle {
     'rng': _rng.state,
     'placements': _placements,
     'toolsUsed': _toolsUsed,
+    'combo': _combo,
+    'bestCombo': _bestCombo,
+    'tapLimit': ?tapLimit,
   };
 
   /// An independent copy (for undo and for trying moves out).
@@ -805,8 +855,9 @@ class Puzzle {
 
   /// Undo: puts the beads back where they were in [snapshot], an earlier
   /// [copy] of this same game. Bead ids, and so the view's sprites, stay
-  /// valid. Storage size (a bought Expand) and the tool RNG are kept; tools
-  /// can't be undone, so take a new snapshot after using one.
+  /// valid. Storage size (a bought Expand), the tap limit (bought taps)
+  /// and the tool RNG are kept; tools can't be undone, so take a new
+  /// snapshot after using one. Taps and the combo go back too.
   void restoreFrom(Puzzle snapshot) {
     var same =
         snapshot.rows == rows &&
@@ -827,6 +878,8 @@ class Puzzle {
     _storage.restore(snapshot._storage.beads);
     _placements = snapshot._placements;
     _toolsUsed = snapshot._toolsUsed;
+    _combo = snapshot._combo;
+    _bestCombo = snapshot._bestCombo;
   }
 
   /// Checks every game rule that must always hold. Empty when all is well.
@@ -838,6 +891,9 @@ class Puzzle {
     }
     if (_storage.length > _storage.capacity) problems.add('storage overfull');
     if (!_storage.isSortedInBlocks) problems.add('storage not in blocks');
+    if (_combo > _placements || _combo > _bestCombo || _combo < 0) {
+      problems.add('combo $_combo out of range (best $_bestCombo)');
+    }
     final balance = <int, int>{};
     for (final t in _target) {
       if (t >= 0) balance[t] = (balance[t] ?? 0) + 1;

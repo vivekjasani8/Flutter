@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../data/models/player_data.dart';
 import '../../engine/engine.dart';
 
@@ -375,3 +377,47 @@ List<int> claimableTaskChests(TaskDay t) => [
   for (final p in taskChestPoints)
     if (taskPoints(t) >= p && !t.chests.contains(p)) p,
 ];
+
+// -------------------------------------------------------- fun and streaks
+
+/// Brain levels: one per chapter from chapter 2 (the 7th picture: Journey
+/// index 16, 26, ...). They have a tap limit ([brainTapLimit]).
+bool isBrainLevel(int index) =>
+    index >= levelsPerChapter && index % levelsPerChapter == 6;
+
+/// A brain level's tap limit: par plus 40%, rounded up. Tools and placing
+/// stored beads by hand don't count, and undo gives the tap back.
+int brainTapLimit(int par) => (par * 14 + 9) ~/ 10;
+
+/// A placement streak this long gets a callout over the board.
+const comboMilestones = [3, 5, 8, 12, 16, 20, 25, 30];
+
+/// The callout for reaching [combo] (a milestone), or null.
+String? comboWord(int combo) {
+  if (!comboMilestones.contains(combo)) return null;
+  return switch (combo) {
+    3 => 'Nice!',
+    5 => 'Great!',
+    8 => 'Amazing!',
+    12 => 'Incredible!',
+    _ => 'Unstoppable!',
+  };
+}
+
+/// Bonus coins on a first clear for the longest placement streak: none
+/// below 5, then 3 a step, at most 30 (a streak of 13).
+int comboBonus(int bestCombo) =>
+    bestCombo < 5 ? 0 : math.min(30, (bestCombo - 3) * 3);
+
+/// New pictures (first clears, Journey or daily) that fill the level chest.
+const chestGoal = 3;
+
+/// The reward in level chest number [opened] (0-based): 60–150 coins, and
+/// one time in three a tool too. Seeded, so it's the same on every phone.
+Reward levelChestReward(int opened) {
+  final rng = Xorshift32(fnv1a32('level-chest-$opened'));
+  final coins = 60 + 10 * rng.nextInt(10);
+  if (rng.nextInt(3) != 0) return Reward(coins);
+  final tool = ToolType.values[rng.nextInt(ToolType.values.length)];
+  return Reward(coins, {tool: 1});
+}

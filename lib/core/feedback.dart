@@ -7,7 +7,19 @@ import '../data/models/settings_data.dart';
 
 /// Sound effects (files in assets/audio/, made by tool/gen_sounds.dart).
 /// [done]: a colour has just been finished (the colour-done wave).
-enum Sfx { lift, land, plink, tool, win, full, button, done }
+enum Sfx {
+  lift,
+  land,
+  plink,
+  tool,
+  win,
+  full,
+  button,
+  done,
+  coin,
+  combo,
+  chest,
+}
 
 enum Haptic { light, selection, medium }
 
@@ -133,7 +145,7 @@ class AppFeedback implements GameFeedback {
   /// How many of [file] can sound at once. A landing group ticks quickly,
   /// and a long settle chain repeats the top note.
   static int copiesOf(String file) => switch (file) {
-    'land.wav' => 3,
+    'land.wav' || 'coin.wav' => 3,
     'lift.wav' || 'plink_${plinkNotes - 1}.wav' => 2,
     _ => 1,
   };

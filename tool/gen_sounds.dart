@@ -107,6 +107,66 @@ void main() {
     ..normalize(0.45)
     ..save('$_dir/done.wav');
 
+  // Coin: a small bright clink as a reward coin lands in the balance. Two
+  // inharmonic partials make it sound metallic rather than bell-like.
+  Track(_rate, 0.22)
+    ..add(bell(_rate, 2960, 0.2, decay: 22, bright: 0.8), 0, gain: 0.7)
+    ..add(bell(_rate, 4190, 0.16, decay: 30, bright: 0.6), 0.012, gain: 0.45)
+    ..add(noise(_rate, 0.012, freq: 7000, decay: 600, seed: 16), 0, gain: 0.4)
+    ..fadeOut(0.04)
+    ..normalize(0.3)
+    ..save('$_dir/coin.wav');
+
+  // Combo: a quick bright rising triad, for a streak of good moves.
+  final combo = Track(_rate, 0.5);
+  for (final (i, name) in ['G6', 'B6', 'D7'].indexed) {
+    combo.add(
+      bell(_rate, hz(midi(name)), 0.3, decay: 11, bright: 0.7),
+      0.05 * i,
+      gain: 0.6 + 0.1 * i,
+    );
+  }
+  combo
+    ..add(
+      noise(_rate, 0.25, freq: 6500, q: 4, decay: 14, seed: 17),
+      0.1,
+      gain: 0.15,
+    )
+    ..reverb(mix: 0.22, room: 0.6)
+    ..fadeOut(0.1)
+    ..normalize(0.45)
+    ..save('$_dir/combo.wav');
+
+  // Chest: a wooden lid thump, then a sparkle and a bright chord as it opens.
+  final chest = Track(_rate, 1.0);
+  chest
+    ..add(
+      fm(_rate, 160, 0.18, ratio: 1.41, index: 2.4, decay: 26, indexDecay: 40),
+      0,
+      gain: 0.8,
+    )
+    ..add(noise(_rate, 0.03, freq: 1800, decay: 120, seed: 18), 0, gain: 0.5);
+  for (final (i, name) in ['C6', 'E6', 'G6', 'C7', 'E7', 'G7'].indexed) {
+    chest.add(
+      bell(_rate, hz(midi(name)), 0.4, decay: 9, bright: 0.6),
+      0.12 + 0.04 * i,
+      gain: 0.4 + 0.05 * i,
+    );
+  }
+  for (final name in ['C6', 'G6', 'E7']) {
+    chest.add(bell(_rate, hz(midi(name)), 0.6, decay: 4.5), 0.38, gain: 0.4);
+  }
+  chest
+    ..add(
+      noise(_rate, 0.5, freq: 5800, q: 4, decay: 7, seed: 19),
+      0.14,
+      gain: 0.2,
+    )
+    ..reverb(mix: 0.28, room: 0.7)
+    ..fadeOut(0.2)
+    ..normalize(0.5)
+    ..save('$_dir/chest.wav');
+
   // Win: a rising arpeggio that blooms into a chord, with glints on top.
   final win = Track(_rate, 1.1);
   for (final (i, name) in ['C5', 'E5', 'G5'].indexed) {

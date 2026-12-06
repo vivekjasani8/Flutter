@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/game_dialog.dart';
 import '../../core/analytics.dart';
+import '../../core/feedback.dart';
 import '../../core/meta/meta_rules.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/ads/ads.dart' show AdReward;
@@ -17,6 +18,7 @@ import '../../data/sync/online_sync.dart' show PendingCompletion;
 import '../../engine/engine.dart';
 import '../../game/bead_art.dart' show BeadArt, BeadColors;
 import '../../game/bead_game.dart';
+import '../journey/level_chest.dart' show ChestProgress;
 import '../settings/settings_dialog.dart';
 import '../share/share_picture.dart';
 import '../shop/tool_dialog.dart';
@@ -68,6 +70,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   /// The first undo in a level is free; later ones cost coins.
   bool _freeUndoUsed = false;
 
+  /// The placement streak (the badge on the board) and the last callout
+  /// ("Great!"), shown for a moment at a milestone.
+  int _combo = 0;
+  ({String word, int combo, int serial})? _callout;
+  Timer? _calloutTimer;
+  int _calloutSerial = 0;
+
   /// The level being played: a Journey level, or the day's daily puzzle
   /// (its art and seed come from the date).
   late final LevelDef _level = widget.date == null
@@ -76,12 +85,20 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
 
   bool get _isDaily => widget.date != null;
 
+  /// Brain levels have a tap limit (from chapter 2, one per chapter).
+  bool get _isBrain => widget.index != null && isBrainLevel(widget.index!);
+
   @override
   void initState() {
     super.initState();
     final saved = ref.read(playerRepositoryProvider).loadGame(_level.id);
     _start(saved);
     _log('level_start', {'resumed': saved == null ? 0 : 1});
+    if (saved == null && _isBrain) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_brainIntro());
+      });
+    }
     if (saved != null) {
       _message = 'Welcome back! Your picture is just as you left it.';
       _messageTimer = Timer(const Duration(milliseconds: 2600), () {
@@ -94,6 +111,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   void dispose() {
     _messageTimer?.cancel();
     _colorDoneTimer?.cancel();
+    _calloutTimer?.cancel();
     if (!_game.puzzle.isSolved) {
       _log('level_quit', {'taps': _game.puzzle.placements});
     }
@@ -115,13 +133,21 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     _freeUndoUsed = false;
     _won = null;
     _colorDone = null;
+    _callout = null;
+    final puzzle = saved ?? Puzzle.fromLevel(_level);
+    // A new brain level gets its limit (a game saved before brain levels
+    // existed plays on without one).
+    if (_isBrain && puzzle.tapLimit == null && puzzle.placements == 0) {
+      puzzle.tapLimit = brainTapLimit(_level.difficulty.parTaps);
+    }
+    _combo = puzzle.combo;
     _timeBefore = saved == null ? Duration.zero : repo.loadElapsed(_level.id);
     _clock
       ..reset()
       ..start();
     _game = BeadBoardGame(
       level: _level,
-      puzzle: saved,
+      puzzle: puzzle,
       feedback: ref.read(feedbackProvider),
       expandSlots: ref.read(configProvider).expandSlots,
       symbols: ref.read(settingsProvider).colorBlind,
@@ -141,10 +167,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                 taps: puzzle.placements,
                 par: _level.difficulty.parTaps,
                 toolsUsed: puzzle.toolsUsed,
+                bestCombo: puzzle.bestCombo,
               ),
             );
             return;
           }
+          // The star meter follows every tap.
+          if (mounted) setState(() {});
           unawaited(repo.saveGame(puzzle));
           unawaited(repo.saveElapsed(_level.id, _playTime));
         },
@@ -153,6 +182,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
         onExpandRequested: () => unawaited(_offerExpand()),
         onStorageFull: () => unawaited(_offerExpand(full: true)),
         onColorDone: _showColorDone,
+        onCombo: _onCombo,
+        onOutOfTaps: () => unawaited(_offerTaps()),
       ),
     );
     _status = _game.statusText();
@@ -172,6 +203,141 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     _colorDoneTimer = Timer(const Duration(milliseconds: 1700), () {
       if (mounted) setState(() => _colorDone = null);
     });
+  }
+
+  /// The streak changed: the badge follows, and a milestone gets a callout
+  /// with a chime.
+  void _onCombo(int combo) {
+    if (!mounted) return;
+    final word = combo > _combo && !_game.puzzle.isSolved
+        ? comboWord(combo)
+        : null;
+    setState(() => _combo = combo);
+    if (word == null) return;
+    ref.read(feedbackProvider)
+      ..play(Sfx.combo)
+      ..haptic(Haptic.light);
+    _calloutTimer?.cancel();
+    setState(
+      () => _callout = (word: word, combo: combo, serial: ++_calloutSerial),
+    );
+    _calloutTimer = Timer(const Duration(milliseconds: 1300), () {
+      if (mounted) setState(() => _callout = null);
+    });
+  }
+
+  /// A brain level starts: the limit, and how it works.
+  Future<void> _brainIntro() => showDialog<void>(
+    context: context,
+    builder: (context) => GameDialog(
+      title: 'Brain level',
+      actions: [
+        PrimaryButton(
+          key: const Key('brain-go'),
+          label: 'Let’s go!',
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
+      child: Column(
+        children: [
+          const _BrainBadge(size: 64),
+          const SizedBox(height: 12),
+          Text(
+            'Finish this picture in ${_game.puzzle.tapLimit} taps or fewer.',
+            key: const Key('brain-limit'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: context.colors.ink,
+              fontSize: AppText.body,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Plan each move: place whole groups and keep storage for when '
+            'you need it. Tools are free taps.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colors.inkSoft),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Out of taps on a brain level: more taps for coins or an ad, or start
+  /// again.
+  Future<void> _offerTaps() async {
+    final config = ref.read(configProvider);
+    final ads = ref.read(adsProvider);
+    final adReady = ads.enabled && ref.read(rewardedReadyProvider);
+    _log('out_of_taps');
+    final choice = await showDialog<_PayWith>(
+      context: context,
+      builder: (context) => GameDialog(
+        title: 'Out of taps!',
+        actions: [
+          PrimaryButton(
+            key: const Key('taps-coins'),
+            label: '+${config.extraTaps} taps · ${config.extraTapsPrice}',
+            leading: const CoinIcon(size: 20),
+            onPressed: () => Navigator.pop(context, _PayWith.coins),
+          ),
+          if (adReady)
+            PrimaryButton.gold(
+              key: const Key('taps-ad'),
+              label: 'Watch an ad: +${config.extraTaps} taps',
+              leading: const Icon(Icons.smart_display_rounded),
+              onPressed: () => Navigator.pop(context, _PayWith.ad),
+            ),
+          SoftButton(
+            key: const Key('taps-restart'),
+            label: 'Start again',
+            icon: Icons.replay_rounded,
+            onPressed: () => Navigator.pop(context, _PayWith.restart),
+          ),
+        ],
+        child: Column(
+          children: [
+            const _BrainBadge(size: 56),
+            const SizedBox(height: 10),
+            Text(
+              'You used all ${_game.puzzle.tapLimit} taps. Get '
+              '${config.extraTaps} more to finish the picture, or start '
+              'again with a new plan.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: context.colors.ink,
+                fontSize: AppText.body,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case _PayWith.restart:
+        await ref.read(playerRepositoryProvider).clearGame(_level.id);
+        if (mounted) setState(() => _start(null));
+      case _PayWith.ad:
+        if (!await ads.watch(AdReward.extraTaps)) {
+          _showMessage('The ad didn’t finish, so no extra taps.');
+          return;
+        }
+        if (!mounted) return;
+        _game.addTaps(config.extraTaps);
+        _log('taps_ad');
+      case _PayWith.coins:
+        if (!ref
+            .read(playerProvider.notifier)
+            .spendCoins(config.extraTapsPrice)) {
+          _showMessage('Not enough coins for more taps.');
+          return;
+        }
+        _game.addTaps(config.extraTaps);
+        _log('taps_bought');
+    }
+    if (mounted) setState(() {});
   }
 
   /// Offers Expand (30 more slots, once per level) for coins, or free for
@@ -346,15 +512,25 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     final sync = ref.read(onlineSyncProvider);
     final LevelReward reward;
     if (_isDaily) {
-      final coins = notifier.completeDaily(widget.date!);
+      final coins = notifier.completeDaily(
+        widget.date!,
+        bestCombo: outcome.bestCombo,
+      );
       reward = LevelReward(
         coins: coins,
         stars: outcome.stars,
         firstClear: coins > 0,
         newBest: false,
+        bestCombo: outcome.bestCombo,
+        comboCoins: coins > 0 ? comboBonus(outcome.bestCombo) : 0,
+        chestPoints: coins > 0 ? ref.read(playerProvider).chestPoints : null,
       );
     } else {
-      reward = notifier.completeLevel(_level.id, outcome.stars);
+      reward = notifier.completeLevel(
+        _level.id,
+        outcome.stars,
+        bestCombo: outcome.bestCombo,
+      );
     }
     await repo.clearGame(_level.id);
     if (!_isDaily) {
@@ -461,6 +637,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                   ? 'Daily · ${_shortDate(widget.date!)}'
                   : 'Lv.${widget.index! + 1}  ${_level.name}',
               par: _level.difficulty.parTaps,
+              taps: _game.puzzle.placements,
+              toolsUsed: _game.puzzle.toolsUsed,
+              tapsLeft: _game.puzzle.tapsLeft,
               coins: ref.watch(playerProvider).coins,
               onBack: _leave,
               onSettings: _openSettings,
@@ -521,6 +700,28 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                         builder: (context, zoomed, _) => _ZoomOutButton(
                           visible: zoomed,
                           onTap: _game.zoomOut,
+                        ),
+                      ),
+                    ),
+                    // The placement streak.
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: IgnorePointer(child: _ComboBadge(combo: _combo)),
+                    ),
+                    // A milestone streak: "Great!" for a moment.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Align(
+                          alignment: const Alignment(0, -0.45),
+                          child: switch (_callout) {
+                            null => const SizedBox.shrink(),
+                            final c => _ComboCallout(
+                              key: ValueKey(c.serial),
+                              word: c.word,
+                              combo: c.combo,
+                            ),
+                          },
                         ),
                       ),
                     ),
@@ -596,6 +797,9 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
     required this.par,
+    required this.taps,
+    required this.toolsUsed,
+    required this.tapsLeft,
     required this.coins,
     required this.onBack,
     required this.onSettings,
@@ -603,6 +807,11 @@ class _TopBar extends StatelessWidget {
 
   final String title;
   final int par;
+  final int taps;
+  final int toolsUsed;
+
+  /// Brain levels: taps left (null: no limit).
+  final int? tapsLeft;
   final int coins;
   final VoidCallback onBack, onSettings;
 
@@ -631,12 +840,12 @@ class _TopBar extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  'Par $par taps',
-                  style: TextStyle(
-                    color: context.colors.inkSoft,
-                    fontSize: AppText.label,
-                  ),
+                const SizedBox(height: 2),
+                StarMeter(
+                  taps: taps,
+                  par: par,
+                  toolsUsed: toolsUsed,
+                  tapsLeft: tapsLeft,
                 ),
               ],
             ),
@@ -646,6 +855,330 @@ class _TopBar extends StatelessWidget {
             tooltip: 'Settings',
             onPressed: onSettings,
             icon: const Icon(Icons.settings_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The stars the player would get if the picture were finished now, live:
+/// three stars that drop one by one as the taps pass par and 1.5x par (a
+/// tool costs the third), a bar of taps with a mark at par, and "12/40".
+/// On a brain level a chip counts the taps left in place of the bar.
+class StarMeter extends StatelessWidget {
+  const StarMeter({
+    super.key,
+    required this.taps,
+    required this.par,
+    required this.toolsUsed,
+    this.tapsLeft,
+  });
+
+  final int taps;
+  final int par;
+  final int toolsUsed;
+  final int? tapsLeft;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final stars = starsFor(taps: taps, par: par, toolsUsed: toolsUsed);
+    // The bar runs to 1.5x par (the last star); par sits at two thirds.
+    final end = (par * 3 + 1) ~/ 2;
+    final fill = end == 0 ? 0.0 : (taps / end).clamp(0.0, 1.0);
+    final barColor = stars == 3
+        ? c.primary
+        : stars == 2
+        ? AppColors.gold
+        : AppColors.alert;
+    final left = tapsLeft;
+    return Semantics(
+      label:
+          '$stars stars so far, $taps of par $par taps'
+          '${left == null ? '' : ', $left taps left'}',
+      child: ExcludeSemantics(
+        child: Row(
+          key: const Key('star-meter'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 380),
+                transitionBuilder: (child, a) => ScaleTransition(
+                  scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                  child: child,
+                ),
+                child: Icon(
+                  i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
+                  key: ValueKey(i < stars),
+                  size: 17,
+                  color: i < stars
+                      ? AppColors.gold
+                      : c.inkSoft.withValues(alpha: 0.5),
+                ),
+              ),
+            // A brain level shows the taps left instead of the bar.
+            if (left == null) ...[
+              const SizedBox(width: 5),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 64),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 8,
+                    child: LayoutBuilder(
+                      builder: (context, box) => Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: c.surfaceAlt,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: c.border),
+                              ),
+                            ),
+                          ),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOut,
+                            width: box.maxWidth * fill,
+                            decoration: BoxDecoration(
+                              color: barColor,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          // Par: past this mark the third star goes.
+                          Positioned(
+                            left: box.maxWidth * 2 / 3 - 1,
+                            top: -2,
+                            bottom: -2,
+                            child: Container(width: 2, color: c.ink),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '$taps/$par',
+                key: const Key('taps'),
+                style: TextStyle(
+                  color: c.inkSoft,
+                  fontSize: AppText.label,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+            if (left != null) ...[
+              const SizedBox(width: 6),
+              _TapsLeftChip(left: left),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Brain levels: taps left, in a chip that turns red near the end.
+class _TapsLeftChip extends StatelessWidget {
+  const _TapsLeftChip({required this.left});
+
+  final int left;
+
+  @override
+  Widget build(BuildContext context) {
+    final low = left <= 3;
+    final c = context.colors;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.fromLTRB(4, 1, 7, 1),
+      decoration: BoxDecoration(
+        color: low ? AppColors.alert : c.accentSoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.psychology_rounded,
+            size: 14,
+            color: low ? Colors.white : c.accent,
+          ),
+          const SizedBox(width: 2),
+          Text(
+            '$left left',
+            key: const Key('taps-left'),
+            style: TextStyle(
+              color: low ? Colors.white : c.accent,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The brain-level mark: a purple circle with a brain.
+class _BrainBadge extends StatelessWidget {
+  const _BrainBadge({this.size = 56});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF9B6BEA), Color(0xFF5A32A3)],
+      ),
+    ),
+    child: Icon(
+      Icons.psychology_rounded,
+      color: Colors.white,
+      size: size * 0.62,
+    ),
+  );
+}
+
+/// The placement streak in the board's corner: a warm badge "x5" that pops
+/// on each new placement and fades when storage breaks the streak. Hidden
+/// below 2.
+class _ComboBadge extends StatelessWidget {
+  const _ComboBadge({required this.combo});
+
+  final int combo;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = combo >= 2;
+    final hot = combo >= 8;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 220),
+      opacity: shown ? 1 : 0,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        transitionBuilder: (child, a) => ScaleTransition(
+          scale: Tween(
+            begin: 1.5,
+            end: 1.0,
+          ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
+          child: FadeTransition(opacity: a, child: child),
+        ),
+        child: Container(
+          key: ValueKey(shown ? combo : 0),
+          padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: hot
+                  ? const [Color(0xFFFF7A59), Color(0xFFE0443E)]
+                  : const [Color(0xFFFFC163), Color(0xFFF08A24)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                offset: Offset(0, 2),
+                blurRadius: 4,
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.local_fire_department_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              Text(
+                'x${shown ? combo : 2}',
+                key: const Key('combo'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Great!" over the board at a streak milestone: it springs in, floats up
+/// a little and fades.
+class _ComboCallout extends StatelessWidget {
+  const _ComboCallout({super.key, required this.word, required this.combo});
+
+  final String word;
+  final int combo;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1250),
+      builder: (context, t, child) {
+        final grow = Curves.elasticOut.transform((t / 0.45).clamp(0.0, 1.0));
+        final fade = t < 0.75 ? 1.0 : (1 - (t - 0.75) / 0.25).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: fade,
+          child: Transform.translate(
+            offset: Offset(0, -18 * t),
+            child: Transform.scale(scale: 0.3 + 0.7 * grow, child: child),
+          ),
+        );
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            word,
+            key: const Key('combo-callout'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 40,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.5,
+              shadows: [
+                Shadow(color: Color(0xFFE0443E), offset: Offset(0, 3)),
+                Shadow(color: Color(0x88000000), blurRadius: 10),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF08A24),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white, width: 1.5),
+            ),
+            child: Text(
+              'Combo x$combo',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),
@@ -926,7 +1459,7 @@ class _ZoomOutButton extends StatelessWidget {
 
 enum AfterLevel { next, replay, journey }
 
-enum _PayWith { coins, ad }
+enum _PayWith { coins, ad, restart }
 
 /// The Level Complete popup: stars, coins earned (the coin pill counts up
 /// to the new total), and what to do next: one big button (the next level,
@@ -1075,27 +1608,62 @@ class _LevelCompleteDialogState extends State<LevelCompleteDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surfaceAlt,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${outcome.taps} taps · par ${outcome.par}'
-                        '${outcome.toolsUsed > 0 ? ' · tools used' : ''}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: c.inkSoft,
-                          fontSize: AppText.label + 1,
-                          fontWeight: FontWeight.w600,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.surfaceAlt,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${outcome.taps} taps · par ${outcome.par}'
+                          '${outcome.toolsUsed > 0 ? ' · tools used' : ''}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: c.inkSoft,
+                            fontSize: AppText.label + 1,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
+                      if (outcome.bestCombo >= comboMilestones.first)
+                        Container(
+                          key: const Key('best-combo'),
+                          padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF08A24),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.local_fire_department_rounded,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                              Flexible(
+                                child: Text(
+                                  ' Best combo x${outcome.bestCombo}'
+                                  '${reward.comboCoins > 0 ? ' · +${reward.comboCoins}' : ''}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: AppText.label + 1,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   // A big balance shrinks the row instead of overflowing it.
@@ -1142,6 +1710,10 @@ class _LevelCompleteDialogState extends State<LevelCompleteDialog> {
                         ),
                       ),
                     ),
+                  if (reward.chestPoints case final points?) ...[
+                    const SizedBox(height: 12),
+                    ChestProgress(points: points, added: reward.firstClear),
+                  ],
                   if (offerAd) ...[
                     const SizedBox(height: 12),
                     PrimaryButton.gold(
