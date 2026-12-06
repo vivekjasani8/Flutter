@@ -64,5 +64,7 @@ class DefaultFirebaseOptions {
     projectId: 'beadbloom-dev',
     storageBucket: 'beadbloom-dev.firebasestorage.app',
     iosBundleId: 'com.vivekjasani.beadBloom.dev',
+    iosClientId:
+        '1080401130925-2lpcq4heomf1a25lb7sv1a1klfq86d7e.apps.googleusercontent.com',
   );
 }

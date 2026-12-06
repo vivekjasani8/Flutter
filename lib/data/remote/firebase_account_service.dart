@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../firebase/online_services.dart' show firebaseOptions;
 import '../account/account_service.dart';
 
 /// Account linking with Firebase Auth.
@@ -10,6 +11,8 @@ import '../account/account_service.dart';
 ///   is linked to the guest account. Android needs the app's SHA-1 in the
 ///   Firebase project and Google sign-in turned on (docs/FIREBASE_SETUP.md).
 /// - Apple: iOS only, through Firebase's Sign in with Apple.
+/// - iOS Google sign-in also needs the `REVERSED_CLIENT_ID` URL scheme in
+///   Info.plist (a Mac step, docs/FIREBASE_SETUP.md).
 class FirebaseAccountService implements AccountService {
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
@@ -100,7 +103,12 @@ class FirebaseAccountService implements AccountService {
   Future<AuthCredential?> _googleCredential() async {
     final google = GoogleSignIn.instance;
     try {
-      await (_googleReady ??= google.initialize());
+      await (_googleReady ??= google.initialize(
+        // Android reads its client ID from google-services.json.
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? firebaseOptions.iosClientId
+            : null,
+      ));
     } on Object {
       _googleReady = null; // try again next time
       rethrow;

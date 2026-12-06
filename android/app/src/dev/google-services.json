@@ -12,7 +12,20 @@
           "package_name": "com.vivekjasani.bead_bloom.dev"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1080401130925-uuki655nt6s34m6nm2j0v2gc7egb0r5t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vivekjasani.bead_bloom.dev",
+            "certificate_hash": "2595342c6051f8df81bc75898eb9e3055ae56311"
+          }
+        },
+        {
+          "client_id": "1080401130925-3lnkh6vdhtsrnhosv2tqmir8tlkm1l4o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB4ZJQs-J2NQiVk5XDBSyS4Do7L3Ecbep4"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1080401130925-3lnkh6vdhtsrnhosv2tqmir8tlkm1l4o.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1080401130925-2lpcq4heomf1a25lb7sv1a1klfq86d7e.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.vivekjasani.beadBloom.dev"
+              }
+            }
+          ]
         }
       }
     }

@@ -12,7 +12,12 @@
           "package_name": "com.vivekjasani.bead_bloom"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "477821594285-un02f13t1jpi0qo9c6sipo4316igjibm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCJuIIp5bheQlZntrtS_r2EjPjwqu0fJ78"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "477821594285-un02f13t1jpi0qo9c6sipo4316igjibm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "477821594285-i2oo6q8g6r7vsrpc94lamogcbb131vbf.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.vivekjasani.beadBloom"
+              }
+            }
+          ]
         }
       }
     }

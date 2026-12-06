@@ -162,9 +162,12 @@ release key's fingerprints in Phase 8 (from Play App Signing).
    **Google** → Enable → choose the support email → Save
    ([dev](https://console.firebase.google.com/project/beadbloom-dev/authentication/providers),
    [prod](https://console.firebase.google.com/project/beadbloom-prod/authentication/providers)).
-   Then Claude downloads the new `google-services.json` (it gains the web
-   client ID the Google account picker needs). Until then the button says
-   sign-in didn't work.
+   **Done Dec 6, 2026** in both projects. The config files were downloaded
+   again (`google-services.json` and `GoogleService-Info.plist`, both
+   flavors) and now carry the Google client IDs; the iOS client IDs are also
+   in `firebase_options_{dev,prod}.dart`. Dev Android has its Android OAuth
+   client (from the debug SHA-1); prod gets one after the release SHA-1 is
+   added (Phase 8), then download prod's `google-services.json` again.
 2. **App Check, dev:** App Check → Apps → the dev Android app
    (`com.vivekjasani.bead_bloom.dev`) → **Play Integrity** → accept and
    save. Then its menu (⋮) → **Manage debug tokens** → **Add debug token** →
@@ -185,9 +188,10 @@ release key's fingerprints in Phase 8 (from Play App Signing).
 - Sign in with Apple: Authentication → Apple → Enable; Apple Developer →
   the App ID gets **Sign in with Apple**; Xcode → Signing & Capabilities →
   **Sign in with Apple**.
-- Google sign-in on iOS: after step 1, re-download each
-  `GoogleService-Info.plist`; add its `CLIENT_ID` as `GIDClientID` and its
-  `REVERSED_CLIENT_ID` as a URL scheme in `Info.plist` (per flavor).
+- Google sign-in on iOS: add each flavor's `REVERSED_CLIENT_ID` (from its
+  `GoogleService-Info.plist`) as a URL scheme in `Info.plist` (per flavor,
+  e.g. through a build setting). The client ID itself comes from the
+  Firebase options.
 
 ## Later, for the security-rules tests
 
