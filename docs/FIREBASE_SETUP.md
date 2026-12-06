@@ -51,11 +51,13 @@ Phase 6 writes the real ones. `firebase.json` pins the location, because
   stays. Turn on delete protection for prod before launch:
   `firebase firestore:databases:update "(default)" --delete-protection ENABLED --project prod`.
 
+**Rules:** the player-save rules in `firestore.rules` are deployed to **dev** (Dec 6, 2026) and were checked live: own save read and write work; leaderboard fields, other players' documents, leaderboards, negative coins and deletes are refused. **Prod still runs deny-all** until the rules have emulator tests. Deploy rules to one project at a time: `firebase deploy --only firestore:rules --project dev`.
+
 **Still to do in the console (you):**
 
-- Both projects: **Authentication → Get started → Sign-in method →
-  Anonymous → Enable**
-  ([dev](https://console.firebase.google.com/project/beadbloom-dev/authentication/providers),
+- Both projects: Anonymous sign-in. **Done Dec 6, 2026** (Authentication →
+  Sign-in method → Anonymous →
+  [dev](https://console.firebase.google.com/project/beadbloom-dev/authentication/providers),
   [prod](https://console.firebase.google.com/project/beadbloom-prod/authentication/providers)).
 - Prod: link **Google Analytics** under *Project settings → Integrations*
   ([prod](https://console.firebase.google.com/project/beadbloom-prod/settings/integrations)).

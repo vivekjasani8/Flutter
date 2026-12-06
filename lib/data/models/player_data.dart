@@ -38,6 +38,7 @@ class PlayerData {
     this.dailyChests = const {},
     this.badges = const {},
     this.chapterGifts = const {},
+    this.updatedAt = 0,
   });
 
   /// A new player: 500 coins and 3 of each tool (by default).
@@ -95,6 +96,7 @@ class PlayerData {
       dailyChests: monthLists(json['dailyChests']),
       badges: setOf<String>(json['badges']),
       chapterGifts: setOf<int>(json['chapterGifts']),
+      updatedAt: json['updatedAt'] is int ? json['updatedAt']! as int : 0,
     );
   }
 
@@ -121,6 +123,10 @@ class PlayerData {
 
   /// Chapters whose completion gift has been claimed.
   final Set<int> chapterGifts;
+
+  /// When this save last changed (ms since epoch, device clock). Used to
+  /// pick between a cloud save and the local one.
+  final int updatedAt;
 
   bool isDone(String levelId) => (stars[levelId] ?? 0) > 0;
   int starsFor(String levelId) => stars[levelId] ?? 0;
@@ -150,6 +156,7 @@ class PlayerData {
     Map<String, List<int>>? dailyChests,
     Set<String>? badges,
     Set<int>? chapterGifts,
+    int? updatedAt,
   }) => PlayerData(
     coins: coins ?? this.coins,
     tools: tools ?? this.tools,
@@ -161,6 +168,7 @@ class PlayerData {
     dailyChests: dailyChests ?? this.dailyChests,
     badges: badges ?? this.badges,
     chapterGifts: chapterGifts ?? this.chapterGifts,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -174,5 +182,6 @@ class PlayerData {
     'dailyChests': dailyChests,
     'badges': badges.toList()..sort(),
     'chapterGifts': chapterGifts.toList()..sort(),
+    'updatedAt': updatedAt,
   };
 }

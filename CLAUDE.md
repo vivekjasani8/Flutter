@@ -5,7 +5,7 @@ The full build plan is in `docs/PLAN.md`. Read it before starting a phase.
 
 ## Current phase
 
-**Phase 6 – Firebase online features: started** (branch `phase-6-firebase`). Done: Firebase projects `beadbloom-dev` / `beadbloom-prod`, Android `dev`/`prod` flavors, config files, Firebase start + anonymous sign-in (`lib/firebase/online_services.dart`). Setup notes: `docs/FIREBASE_SETUP.md`. Firestore: `(default)` in **asia-south1** in both projects, locked (deny-all `firestore.rules`); `firebase.json` pins the location. Waiting on the owner: Anonymous sign-in (both projects) and Analytics (prod) in the console.
+**Phase 6 – Firebase online features: started** (branch `phase-6-firebase`). Done: Firebase projects `beadbloom-dev` / `beadbloom-prod`, Android `dev`/`prod` flavors, config files, Firebase start + anonymous sign-in (`lib/firebase/online_services.dart`). Setup notes: `docs/FIREBASE_SETUP.md`. Firestore: `(default)` in **asia-south1** in both projects; `firebase.json` pins the location. Anonymous sign-in is on in both. `firestore.rules` (player saves) is deployed to **dev only**; prod still runs deny-all until the rules have emulator tests (needs Java). Cloud save: `data/sync/save_sync.dart` (`SaveSync`, `chooseSave`), `data/remote/firestore_cloud_save.dart`; providers `cloudSaveStoreProvider`, `authUidProvider`, `saveSyncProvider` are null/empty offline and in tests, and main() overrides them when Firebase starts. Still waiting on the owner: Analytics (prod).
 Leftovers: Firebase dev/prod projects and flavors (Phase 0, needs the owner's Firebase account); device test of pinch-zoom and 32x32 boards (Phase 2); the 5-person playtest on real phones (Phase 3).
 
 ## App map

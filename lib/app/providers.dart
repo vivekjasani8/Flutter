@@ -10,6 +10,7 @@ import '../data/local/key_value_store.dart';
 import '../data/models/player_data.dart';
 import '../data/models/settings_data.dart';
 import '../data/repositories/player_repository.dart';
+import '../data/sync/save_sync.dart';
 import '../engine/engine.dart';
 
 /// The local save. Overridden in main() (Hive) and in tests (memory).
@@ -63,8 +64,17 @@ class PlayerNotifier extends Notifier<PlayerData> {
   }
 
   void _set(PlayerData next) {
-    state = next;
-    unawaited(_repo.savePlayer(next));
+    state = next.copyWith(
+      updatedAt: ref.read(clockProvider)().millisecondsSinceEpoch,
+    );
+    unawaited(_repo.savePlayer(state));
+  }
+
+  /// Replaces the whole save with [restored] (a cloud save that won over
+  /// the local one). Keeps its timestamp, so it isn't pushed straight back.
+  void restore(PlayerData restored) {
+    state = restored;
+    unawaited(_repo.savePlayer(restored));
   }
 
   /// Records a finished level: best stars and the coin reward.
@@ -286,4 +296,31 @@ final claimablesProvider = Provider<Claimables>((ref) {
     trophies: trophies.any((t) => t.claimable(p, chapters)),
     chapterGifts: chapters.any((c) => c.giftClaimable(p)),
   );
+});
+
+/// Cloud saves (Firestore). Null when Firebase isn't running: offline
+/// start, the web preview, tests. main() overrides it once Firebase starts.
+final cloudSaveStoreProvider = Provider<CloudSaveStore?>((ref) => null);
+
+/// The signed-in player's id (anonymous now; Google or Apple once linked).
+/// Null while signed out. main() overrides it with Firebase Auth.
+final authUidProvider = StreamProvider<String?>((ref) => Stream.value(null));
+
+/// Uploads the local save to the cloud and restores a cloud save on a new
+/// phone (see [SaveSync]). Null when there's no cloud store.
+final saveSyncProvider = Provider<SaveSync?>((ref) {
+  final store = ref.watch(cloudSaveStoreProvider);
+  if (store == null) return null;
+  final sync = SaveSync(
+    store: store,
+    readPlayer: () => ref.read(playerProvider),
+    restore: (cloud) => ref.read(playerProvider.notifier).restore(cloud),
+  );
+  ref.listen(playerProvider, (_, _) => sync.playerChanged());
+  ref.listen(authUidProvider, (_, next) {
+    final uid = next.value;
+    if (uid != sync.uid) unawaited(sync.signedIn(uid));
+  }, fireImmediately: true);
+  ref.onDispose(sync.dispose);
+  return sync;
 });

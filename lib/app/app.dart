@@ -2,13 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/tokens.dart';
+import 'providers.dart';
 import 'router.dart';
 
-class BeadBloomApp extends ConsumerWidget {
+class BeadBloomApp extends ConsumerStatefulWidget {
   const BeadBloomApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BeadBloomApp> createState() => _BeadBloomAppState();
+}
+
+class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Upload the save at once when the app goes to the background, so a
+    // change made just before closing the app reaches the cloud.
+    _lifecycle = AppLifecycleListener(
+      onHide: () => ref.read(saveSyncProvider)?.flush(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keeps cloud sync running for the whole app (null when offline).
+    ref.watch(saveSyncProvider);
     return MaterialApp.router(
       title: 'Bead Bloom',
       debugShowCheckedModeBanner: false,

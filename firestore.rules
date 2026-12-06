@@ -1,11 +1,52 @@
 rules_version = '2';
 
-// Locked until Phase 6 writes the real rules (docs/PLAN.md → Security rules):
-// nobody can read or write anything yet.
+// Bead Bloom security rules (docs/PLAN.md → Security rules).
+//
+// Each player can read and write only their own documents. Fields that
+// count for leaderboards are written by Cloud Functions only (the Admin
+// SDK bypasses these rules). Anything not matched below is closed:
+// leaderboards, prize inboxes and so on open when their feature ships.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Leaderboard progress: Cloud Functions only.
+    function serverOnly() {
+      return ['levelReached', 'totalLevels'];
+    }
+
+    function validSummary() {
+      let d = request.resource.data;
+      return d.coins is int && d.coins >= 0
+          && d.tools is map
+          && d.totalStars is int && d.totalStars >= 0
+          && d.levelsDone is int && d.levelsDone >= 0;
+    }
+
+    // users/{uid}: the player's summary.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+          && !request.resource.data.keys().hasAny(serverOnly())
+          && validSummary();
+      allow update: if isOwner(uid)
+          && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(serverOnly())
+          && validSummary();
+      // Deleting an account goes through a Cloud Function (Phase 8).
+      allow delete: if false;
+
+      // users/{uid}/save/main: the whole save.
+      match /save/{doc} {
+        allow read: if isOwner(uid) && doc == 'main';
+        allow create, update: if isOwner(uid) && doc == 'main'
+            && request.resource.data.player is map
+            && request.resource.data.updatedAt is int;
+        allow delete: if false;
+      }
     }
   }
 }

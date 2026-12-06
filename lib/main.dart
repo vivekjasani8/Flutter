@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
+import 'data/remote/firestore_cloud_save.dart';
 import 'data/repositories/level_repository.dart';
 import 'firebase/online_services.dart';
 
@@ -19,13 +22,22 @@ Future<void> main() async {
   final levels = await LevelRepository().loadAll();
   await AppFeedback.preload();
   // Online features are extras: the game plays fully offline without them.
-  await OnlineServices.start();
+  final online = await OnlineServices.start();
 
   runApp(
     ProviderScope(
       overrides: [
         storeProvider.overrideWithValue(store),
         levelsProvider.overrideWithValue(levels),
+        if (online) ...[
+          cloudSaveStoreProvider.overrideWithValue(
+            FirestoreCloudSaveStore(FirebaseFirestore.instance),
+          ),
+          authUidProvider.overrideWith(
+            (ref) =>
+                FirebaseAuth.instance.authStateChanges().map((u) => u?.uid),
+          ),
+        ],
       ],
       child: const BeadBloomApp(),
     ),
