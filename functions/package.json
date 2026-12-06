@@ -1,0 +1,26 @@
+{
+  "name": "bead-bloom-functions",
+  "private": true,
+  "description": "Bead Bloom Cloud Functions: leaderboard scoring, weekly prizes, server time.",
+  "main": "lib/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "levels": "node scripts/gen-levels.mjs",
+    "build": "npm run levels && tsc",
+    "test": "npm run build && node --test lib/test/logic.test.js",
+    "test:emulator": "npm run build && firebase emulators:exec --only firestore --project demo-beadbloom \"node --test --test-concurrency=1 lib/test/rules.test.js lib/test/functions.test.js\""
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^22.20.7",
+    "firebase": "^13.4.0",
+    "typescript": "~5.9"
+  }
+}

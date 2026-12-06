@@ -490,10 +490,10 @@ Done when: someone who has never seen it can go from level 1 to 10 with no help.
 
 - [ ] Anonymous auth on launch; account linking (Google, Apple) in Settings. **Anonymous sign-in done** (background, never blocks offline play); linking still to do
 - [ ] User document plus a sync queue from local to Firestore; restore on a new device. **Done except the new-phone case**, which needs account linking: the save goes to `users/{uid}` and `users/{uid}/save/main`, uploads are debounced (3 s, and at once when the app goes to the background), Firestore keeps queued writes while offline, and `chooseSave` picks the save after sign-in (fresh install takes the cloud; otherwise more levels wins, then newer)
-- [ ] Functions: `completeLevel`, `completeDaily`, `claimCheckIn`, `getServerDay`, `weeklyReset`, `claimInbox`
+- [ ] Functions: `completeLevel`, `completeDaily`, `claimCheckIn`, `getServerDay`, `weeklyReset`, `claimInbox`. **Written and tested in the emulator (Dec 6, 2026), not deployed (needs Blaze):** `completeLevel`, `weeklyReset`, `claimInbox`, and `getServerTime` in place of `getServerDay`. **Decided:** the server owns leaderboard progress and prizes; the phone owns the coin balance, and corrects its clock with `getServerTime`, which covers what `completeDaily` and `claimCheckIn` were for (no clock-change cheating) without server-side coins. The app does not call the Functions yet.
 - [ ] Leaderboard popup (Weekly / All Time, top 50, pinned own rank, player card)
 - [ ] Daily Tasks with points chests
-- [ ] Security rules plus tests in the Firebase Emulator Suite; App Check on. **Player-save rules written and live on dev** (own documents only, leaderboard fields server-only, no deletes, everything else closed), checked against the live dev project; emulator tests need Java; prod stays deny-all until then
+- [ ] Security rules plus tests in the Firebase Emulator Suite; App Check on. **Rules written, tested in the emulator (16 tests with the Functions) and live on dev** (own documents only; leaderboard fields, inbox and leaderboards server-written; leaderboards readable when signed in; no deletes; everything else closed); prod still deny-all; App Check still to do
 - [ ] Analytics events, Crashlytics, FCM daily reminder
 
 **Phase 7 – Content and polish (2 weeks)**

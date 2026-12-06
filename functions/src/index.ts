@@ -1,0 +1,80 @@
+/**
+ * Bead Bloom Cloud Functions (Phase 6).
+ *
+ * The server is the authority for what the leaderboards and prizes need;
+ * the phone keeps the coin balance (docs/PLAN.md → Firebase backend).
+ *
+ * - getServerTime: the server's clock, so the app can catch a changed
+ *   phone clock (daily challenge, check-in).
+ * - completeLevel: the only way leaderboard progress is written.
+ * - weeklyReset: Monday 00:00 UTC, pays last week's top 50 into inboxes.
+ * - claimInbox: hands out unclaimed prizes, once.
+ *
+ * Deploying needs the Blaze plan:
+ *   firebase deploy --only functions --project dev
+ */
+import { initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { logger } from "firebase-functions";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+
+import { parseCompletion, previousWeekId } from "./logic.js";
+import {
+  claimInbox as claimInboxIn,
+  CompletionError,
+  payWeeklyPrizes,
+  recordCompletion,
+} from "./store.js";
+
+initializeApp();
+
+/** Same region as the Firestore database (Mumbai). */
+const REGION = "asia-south1";
+
+function requireUid(auth: { uid: string } | undefined): string {
+  if (!auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in to use online features.");
+  }
+  return auth.uid;
+}
+
+export const getServerTime = onCall({ region: REGION }, () => ({
+  now: Date.now(),
+}));
+
+export const completeLevel = onCall(
+  { region: REGION, maxInstances: 10 },
+  async (request) => {
+    const uid = requireUid(request.auth);
+    let completion;
+    try {
+      completion = parseCompletion(request.data);
+    } catch (e) {
+      throw new HttpsError("invalid-argument", (e as Error).message);
+    }
+    try {
+      return await recordCompletion(getFirestore(), uid, completion, new Date());
+    } catch (e) {
+      if (e instanceof CompletionError) {
+        logger.warn("Completion refused", { uid, completion, why: e.message });
+        throw new HttpsError("failed-precondition", e.message);
+      }
+      throw e;
+    }
+  },
+);
+
+export const weeklyReset = onSchedule(
+  { region: REGION, schedule: "0 0 * * 1", timeZone: "Etc/UTC" },
+  async () => {
+    const week = previousWeekId(new Date());
+    const paid = await payWeeklyPrizes(getFirestore(), week);
+    logger.info(`Weekly prizes for ${week}: ${paid} paid`);
+  },
+);
+
+export const claimInbox = onCall({ region: REGION }, async (request) => {
+  const uid = requireUid(request.auth);
+  return claimInboxIn(getFirestore(), uid);
+});

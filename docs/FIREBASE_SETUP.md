@@ -51,7 +51,7 @@ Phase 6 writes the real ones. `firebase.json` pins the location, because
   stays. Turn on delete protection for prod before launch:
   `firebase firestore:databases:update "(default)" --delete-protection ENABLED --project prod`.
 
-**Rules:** the player-save rules in `firestore.rules` are deployed to **dev** (Dec 6, 2026) and were checked live: own save read and write work; leaderboard fields, other players' documents, leaderboards, negative coins and deletes are refused. **Prod still runs deny-all** until the rules have emulator tests. Deploy rules to one project at a time: `firebase deploy --only firestore:rules --project dev`.
+**Rules:** the player-save rules in `firestore.rules` are deployed to **dev** (Dec 6, 2026) and were checked live: own save read and write work; leaderboard fields, other players' documents, leaderboards, negative coins and deletes are refused. Since then the rules also cover leaderboards (read when signed in) and prize inboxes (owner read), and have emulator tests (`cd functions; npm run test:emulator`); they and the leaderboard index (`firestore.indexes.json`) are deployed to dev. **Prod still runs deny-all**: deploy to it with `firebase deploy --only firestore --project prod` when ready. Deploy rules to one project at a time: `firebase deploy --only firestore:rules --project dev`.
 
 **Still to do in the console (you):**
 

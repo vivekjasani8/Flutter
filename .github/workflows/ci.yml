@@ -26,3 +26,26 @@ jobs:
       - run: flutter test
       # Every level must parse, be solvable and have an up-to-date par.
       - run: dart run tool/validate_levels.dart
+
+  # Cloud Functions: unit tests, then the security rules and the Functions'
+  # Firestore work against the real emulator.
+  functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - uses: actions/setup-java@v5 # the Firestore emulator needs Java
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm install -g firebase-tools@15
+      - run: npm run test:emulator
