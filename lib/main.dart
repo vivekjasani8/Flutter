@@ -10,6 +10,7 @@ import 'core/analytics.dart';
 import 'core/feedback.dart';
 import 'data/local/key_value_store.dart';
 import 'data/remote/firebase_online_api.dart';
+import 'data/remote/firebase_push.dart';
 import 'data/remote/firestore_cloud_save.dart';
 import 'data/remote/leaderboard_repository.dart';
 import 'data/repositories/level_repository.dart';
@@ -40,6 +41,10 @@ Future<void> main() async {
           onlineApiProvider.overrideWithValue(FirebaseOnlineApi()),
           leaderboardRepoProvider.overrideWithValue(
             FirestoreLeaderboardRepository(FirebaseFirestore.instance),
+          ),
+          pushServiceProvider.overrideWithValue(FirebasePushService()),
+          reminderStoreProvider.overrideWithValue(
+            FirestoreReminderStore(FirebaseFirestore.instance),
           ),
           authUidProvider.overrideWith(
             (ref) =>

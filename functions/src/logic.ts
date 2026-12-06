@@ -123,3 +123,71 @@ export function weeklyPrize(rank: number): number {
 export function defaultName(uid: string): string {
   return `Player ${uid.slice(0, 4).toUpperCase()}`;
 }
+
+// Daily reminders (docs/PLAN.md → Cloud Functions → dailyReminder).
+
+/** Reminders go out at 18:00 in each player's own time zone. */
+export const REMINDER_HOUR = 18;
+
+/** Time-zone offsets, in minutes east of UTC: UTC−12 to UTC+14. */
+export const MIN_TZ_OFFSET = -720;
+export const MAX_TZ_OFFSET = 840;
+
+/** The top of the hour [at] falls in (the hourly run's slot). */
+export function startOfHour(at: Date): Date {
+  return new Date(Math.floor(at.getTime() / 3_600_000) * 3_600_000);
+}
+
+/**
+ * The time-zone offsets ([from, to) minutes east of UTC) where the local
+ * time is between 18:00 and 19:00 at the top of the hour [at]. Running
+ * once an hour reaches every time zone once a day, half-hour ones such as
+ * India (+330, reached at 18:30) included.
+ */
+export function reminderOffsetRanges(at: Date): Array<[number, number]> {
+  const utcMinutes = at.getUTCHours() * 60 + at.getUTCMinutes();
+  const from = REMINDER_HOUR * 60 - utcMinutes;
+  const ranges: Array<[number, number]> = [];
+  for (const day of [-1440, 0, 1440]) {
+    const lo = Math.max(from + day, MIN_TZ_OFFSET);
+    const hi = Math.min(from + day + 60, MAX_TZ_OFFSET + 1);
+    if (lo < hi) ranges.push([lo, hi]);
+  }
+  return ranges;
+}
+
+/** The player's local date ("yyyy-MM-dd") at [at], as the app writes it. */
+export function localDayKey(at: Date, tzOffset: number): string {
+  return new Date(at.getTime() + tzOffset * 60_000).toISOString().slice(0, 10);
+}
+
+/** A player's reminder settings, as the app writes them. */
+export interface Reminder {
+  /** The phone's Firebase installation ID (FCM sends to it). */
+  fid: string;
+  tzOffset: number;
+  /** The last local day the game was opened. */
+  playedDay: string;
+}
+
+/** Reads a stored reminders/{uid} document; null if it's malformed. */
+export function parseReminder(data: Record<string, unknown>): Reminder | null {
+  const { fid, tzOffset, playedDay } = data;
+  if (typeof fid !== "string" || fid.length === 0) return null;
+  if (!Number.isInteger(tzOffset)) return null;
+  if (typeof playedDay !== "string") return null;
+  return { fid, tzOffset: tzOffset as number, playedDay };
+}
+
+/** Sent only to players who haven't opened the game today. */
+export function needsReminder(r: Reminder, at: Date): boolean {
+  return r.playedDay !== localDayKey(at, r.tzOffset);
+}
+
+export const REMINDER_TEXT = {
+  title: "Your daily puzzle is ready",
+  body: "A fresh picture is waiting to bloom. Come sort a few beads!",
+};
+
+/** A reminder that can't be delivered within 3 hours is dropped. */
+export const REMINDER_TTL_MS = 3 * 3_600_000;

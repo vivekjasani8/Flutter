@@ -8,9 +8,16 @@ import {
   defaultName,
   levelById,
   LEVELS,
+  localDayKey,
+  MAX_TZ_OFFSET,
+  MIN_TZ_OFFSET,
   minTapsFor,
+  needsReminder,
   parseCompletion,
+  parseReminder,
   previousWeekId,
+  reminderOffsetRanges,
+  startOfHour,
   weekId,
   weeklyPrize,
 } from "../logic.js";
@@ -100,5 +107,75 @@ describe("prizes and names", () => {
   });
   it("give unnamed players a short default name", () => {
     assert.equal(defaultName("abcdef123"), "Player ABCD");
+  });
+});
+
+describe("daily reminders", () => {
+  const at = (iso: string) => new Date(iso);
+  const local = (hourUtc: number, offset: number) =>
+    (((hourUtc * 60 + offset) % 1440) + 1440) % 1440;
+
+  it("reach the time zones where it is 18:00 to 19:00", () => {
+    // 13:00 UTC is 18:30 in India.
+    assert.deepEqual(reminderOffsetRanges(at("2026-12-06T13:00:00Z")), [
+      [300, 360],
+    ]);
+    // 00:00 UTC is 18:00 the day before in UTC−6.
+    assert.deepEqual(reminderOffsetRanges(at("2026-12-07T00:00:00Z")), [
+      [-360, -300],
+    ]);
+    // 06:00 UTC: 18:00 in both UTC+12 and UTC−12 (a day apart).
+    assert.deepEqual(reminderOffsetRanges(at("2026-12-06T06:00:00Z")), [
+      [-720, -660],
+      [720, 780],
+    ]);
+    // 04:00 UTC: UTC+14 (Kiribati) and UTC−10 (Hawaii).
+    assert.deepEqual(reminderOffsetRanges(at("2026-12-06T04:00:00Z")), [
+      [-600, -540],
+      [840, 841],
+    ]);
+  });
+
+  it("reach every time zone exactly once a day", () => {
+    for (let offset = MIN_TZ_OFFSET; offset <= MAX_TZ_OFFSET; offset += 15) {
+      const hours = [];
+      for (let h = 0; h < 24; h++) {
+        const t = at(`2026-12-06T${String(h).padStart(2, "0")}:00:00Z`);
+        if (reminderOffsetRanges(t).some(([lo, hi]) => offset >= lo && offset < hi)) {
+          hours.push(h);
+        }
+      }
+      assert.equal(hours.length, 1, `offset ${offset}`);
+      const minutes = local(hours[0], offset);
+      assert.ok(minutes >= 18 * 60 && minutes < 19 * 60, `offset ${offset}`);
+    }
+  });
+
+  it("go to players who haven't opened the game today", () => {
+    const t = at("2026-12-06T13:00:00Z");
+    assert.equal(localDayKey(t, 330), "2026-12-06");
+    assert.equal(localDayKey(at("2026-12-07T00:00:00Z"), -360), "2026-12-06");
+    const r = { fid: "f", tzOffset: 330, playedDay: "2026-12-06" };
+    assert.equal(needsReminder(r, t), false);
+    assert.equal(needsReminder({ ...r, playedDay: "2026-12-05" }, t), true);
+  });
+
+  it("use the hour the run was scheduled for", () => {
+    assert.equal(
+      startOfHour(at("2026-12-06T13:00:07.250Z")).toISOString(),
+      "2026-12-06T13:00:00.000Z",
+    );
+  });
+
+  it("skip malformed documents", () => {
+    assert.equal(parseReminder({ fid: "", tzOffset: 0, playedDay: "x" }), null);
+    assert.equal(parseReminder({ fid: "f", tzOffset: 1.5, playedDay: "x" }), null);
+    assert.equal(parseReminder({ fid: "f", tzOffset: 0 }), null);
+    assert.equal(parseReminder({ token: "t", tzOffset: 0, playedDay: "x" }), null);
+    assert.deepEqual(parseReminder({ fid: "f", tzOffset: -300, playedDay: "d" }), {
+      fid: "f",
+      tzOffset: -300,
+      playedDay: "d",
+    });
   });
 });

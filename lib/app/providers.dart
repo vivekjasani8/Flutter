@@ -13,6 +13,7 @@ import '../data/models/settings_data.dart';
 import '../data/remote/leaderboard_repository.dart';
 import '../data/repositories/player_repository.dart';
 import '../data/sync/online_sync.dart';
+import '../data/sync/reminder_sync.dart';
 import '../data/sync/save_sync.dart';
 import '../engine/engine.dart';
 
@@ -447,3 +448,38 @@ final leaderboardRepoProvider = Provider<LeaderboardRepository?>((ref) => null);
 
 /// Analytics events. Logs nothing until main() provides Firebase Analytics.
 final analyticsProvider = Provider<GameAnalytics>((ref) => const NoAnalytics());
+
+/// Push notifications. Null when Firebase isn't running; main() overrides.
+final pushServiceProvider = Provider<PushService?>((ref) => null);
+
+/// Where the daily reminder settings go online. Null when Firebase isn't
+/// running; main() overrides.
+final reminderStoreProvider = Provider<ReminderStore?>((ref) => null);
+
+/// Keeps the daily reminder pointed at this phone (see [ReminderSync]).
+/// Null when there's no push service.
+final reminderSyncProvider = Provider<ReminderSync?>((ref) {
+  final push = ref.watch(pushServiceProvider);
+  final store = ref.watch(reminderStoreProvider);
+  if (push == null || store == null) return null;
+  final sync = ReminderSync(
+    push: push,
+    store: store,
+    local: ref.watch(storeProvider),
+    wanted: () =>
+        ref.read(settingsProvider).notifications &&
+        ref.read(playerProvider).stars.isNotEmpty,
+    now: () => ref.read(clockProvider)(),
+  );
+  // Turned on in Settings: ask for permission again if needed.
+  ref.listen(
+    settingsProvider.select((s) => s.notifications),
+    (_, on) => unawaited(sync.refresh(ask: on)),
+  );
+  ref.listen(authUidProvider, (_, next) {
+    final uid = next.value;
+    if (uid != sync.uid) unawaited(sync.signedIn(uid));
+  }, fireImmediately: true);
+  ref.onDispose(sync.dispose);
+  return sync;
+});

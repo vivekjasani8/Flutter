@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bead_bloom/app/app.dart';
@@ -6,6 +7,7 @@ import 'package:bead_bloom/core/analytics.dart';
 import 'package:bead_bloom/core/feedback.dart';
 import 'package:bead_bloom/data/local/key_value_store.dart';
 import 'package:bead_bloom/data/models/player_data.dart';
+import 'package:bead_bloom/data/sync/reminder_sync.dart';
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/features/journey/mascot.dart';
 import 'package:flutter/material.dart';
@@ -28,10 +30,28 @@ class FakeAnalytics implements GameAnalytics {
       events.add((event, params));
 }
 
+/// Notifications the player taps (no permission, no installation ID).
+class TappedPush implements PushService {
+  final taps = StreamController<String>.broadcast();
+
+  @override
+  Future<bool> allowed({required bool ask}) async => false;
+
+  @override
+  Future<String?> installationId() async => null;
+
+  @override
+  Stream<String> get idChanges => const Stream.empty();
+
+  @override
+  Stream<String> get openedRoutes => taps.stream;
+}
+
 Future<void> pumpApp(
   WidgetTester tester,
   MemoryStore store, {
   GameAnalytics analytics = const NoAnalytics(),
+  PushService? push,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532); // a 390x844 phone
   tester.view.devicePixelRatio = 3;
@@ -44,6 +64,7 @@ Future<void> pumpApp(
         feedbackProvider.overrideWithValue(const SilentFeedback()),
         clockProvider.overrideWithValue(() => today),
         analyticsProvider.overrideWithValue(analytics),
+        pushServiceProvider.overrideWithValue(push),
       ],
       child: const BeadBloomApp(),
     ),
@@ -271,6 +292,25 @@ void main() {
     await tester.tap(find.byTooltip('Back to the Journey'));
     await settle(tester);
     expect(find.text('Daily Challenge'), findsOneWidget);
+  });
+
+  testWidgets('a tapped reminder opens the Daily tab', (tester) async {
+    final push = TappedPush();
+    final analytics = FakeAnalytics();
+    await pumpApp(
+      tester,
+      returningPlayer(checkedInToday: true),
+      push: push,
+      analytics: analytics,
+    );
+    expect(find.text('Daily Challenge'), findsNothing);
+    push.taps.add('/play/7'); // not a screen notifications may open
+    await settle(tester);
+    expect(find.text('Daily Challenge'), findsNothing);
+    push.taps.add('/daily');
+    await settle(tester);
+    expect(find.text('Daily Challenge'), findsOneWidget);
+    expect(analytics.names, contains('notification_open'));
   });
 
   testWidgets('Trophies and Chapters: claim rewards', (tester) async {

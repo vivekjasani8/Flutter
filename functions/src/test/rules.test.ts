@@ -10,7 +10,14 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, it } from "node:test";
 
@@ -117,6 +124,42 @@ describe("users/{uid}/inbox: prizes", () => {
     await assertFails(
       setDoc(doc(as("alice"), "users/alice/inbox/gift"), { coins: 9999, claimed: false }),
     );
+  });
+});
+
+describe("reminders/{uid}: the daily reminder", () => {
+  const reminder = (over: Record<string, unknown> = {}) => ({
+    fid: "f1a2b3c4",
+    tzOffset: 330,
+    playedDay: "2026-12-06",
+    updatedAt: serverTimestamp(),
+    ...over,
+  });
+
+  it("the owner can write, read and delete it", async () => {
+    const ref = doc(as("alice"), "reminders/alice");
+    await assertSucceeds(setDoc(ref, reminder()));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, reminder({ tzOffset: -300 })));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("nobody else can touch it", async () => {
+    await assertSucceeds(setDoc(doc(as("alice"), "reminders/alice"), reminder()));
+    await assertFails(getDoc(doc(as("bob"), "reminders/alice")));
+    await assertFails(setDoc(doc(as("bob"), "reminders/alice"), reminder()));
+    await assertFails(deleteDoc(doc(as("bob"), "reminders/alice")));
+    await assertFails(setDoc(doc(anon(), "reminders/alice"), reminder()));
+  });
+
+  it("only well-formed reminders", async () => {
+    const ref = doc(as("alice"), "reminders/alice");
+    await assertFails(setDoc(ref, reminder({ fid: "" })));
+    await assertFails(setDoc(ref, reminder({ tzOffset: 900 })));
+    await assertFails(setDoc(ref, reminder({ tzOffset: 5.5 })));
+    await assertFails(setDoc(ref, reminder({ playedDay: "today" })));
+    await assertFails(setDoc(ref, reminder({ updatedAt: 1 })));
+    await assertFails(setDoc(ref, reminder({ coins: 9999 })));
   });
 });
 

@@ -8,15 +8,28 @@
  *   users/{uid}/inbox/{id}               prizes; written here only
  *   leaderboards/weekly_{yyyy-Www}/entries/{uid}   name, score, updatedAt
  *   leaderboards/allTime/entries/{uid}             name, score, updatedAt
+ *   reminders/{uid}                      fid, tzOffset, playedDay (app-written)
  */
-import { FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
+import {
+  DocumentReference,
+  FieldValue,
+  Firestore,
+  Timestamp,
+} from "firebase-admin/firestore";
+import type { BatchResponse, FidMessage } from "firebase-admin/messaging";
 
 import {
   checkCompletion,
   Completion,
   defaultName,
   levelById,
+  needsReminder,
+  parseReminder,
   PRIZE_PLACES,
+  Reminder,
+  REMINDER_TEXT,
+  REMINDER_TTL_MS,
+  reminderOffsetRanges,
   weekId,
   weeklyPrize,
 } from "./logic.js";
@@ -164,4 +177,109 @@ export async function claimInbox(
     }
     return { coins, items };
   });
+}
+
+/** What the reminders need from FCM (tests pass a fake). */
+export interface Messenger {
+  sendEach(messages: FidMessage[]): Promise<BatchResponse>;
+}
+
+/** The daily reminder for one phone. Tapping it opens the Daily tab. */
+export function reminderMessage(fid: string, at: Date): FidMessage {
+  const id = "daily_reminder";
+  return {
+    fid,
+    notification: REMINDER_TEXT,
+    data: { route: "/daily" },
+    android: {
+      collapseKey: id,
+      ttl: REMINDER_TTL_MS,
+      notification: { channelId: id, tag: id },
+    },
+    apns: {
+      headers: {
+        "apns-collapse-id": id,
+        "apns-expiration": String(
+          Math.floor((at.getTime() + REMINDER_TTL_MS) / 1000),
+        ),
+      },
+    },
+  };
+}
+
+/** FCM errors that mean the app is gone from that phone for good. */
+const GONE = new Set([
+  "messaging/installation-id-not-registered",
+  "messaging/registration-token-not-registered",
+]);
+
+/** FCM takes at most 500 messages per call. */
+const FCM_BATCH = 500;
+
+/**
+ * Sends the daily reminder to players for whom it is 18:00 to 19:00 at
+ * the top of the hour [at] and who haven't opened the game today.
+ *
+ * One phone can have two documents (the same installation under an old and
+ * a new account): only the newest counts, and the older ones are removed,
+ * so nobody gets two reminders. Uninstalled apps are removed too (unless
+ * the app wrote a new document since).
+ */
+export async function sendReminders(
+  db: Firestore,
+  messenger: Messenger,
+  at: Date,
+): Promise<{ sent: number; removed: number }> {
+  interface Found {
+    ref: DocumentReference;
+    reminder: Reminder;
+    written: Timestamp;
+  }
+  const newest = new Map<string, Found>();
+  const older: Found[] = [];
+  for (const [from, to] of reminderOffsetRanges(at)) {
+    const snap = await db
+      .collection("reminders")
+      .where("tzOffset", ">=", from)
+      .where("tzOffset", "<", to)
+      .get();
+    for (const d of snap.docs) {
+      const reminder = parseReminder(d.data());
+      if (!reminder) continue;
+      const found = { ref: d.ref, reminder, written: d.updateTime };
+      const other = newest.get(reminder.fid);
+      if (other && other.written.toMillis() >= found.written.toMillis()) {
+        older.push(found);
+      } else {
+        if (other) older.push(other);
+        newest.set(reminder.fid, found);
+      }
+    }
+  }
+  const remove = (f: Found) =>
+    f.ref.delete({ lastUpdateTime: f.written }).catch(() => {});
+  await Promise.all(older.map(remove));
+
+  const targets = [...newest.values()].filter((f) =>
+    needsReminder(f.reminder, at),
+  );
+  let sent = 0;
+  let removed = older.length;
+  for (let i = 0; i < targets.length; i += FCM_BATCH) {
+    const chunk = targets.slice(i, i + FCM_BATCH);
+    const result = await messenger.sendEach(
+      chunk.map((f) => reminderMessage(f.reminder.fid, at)),
+    );
+    const gone: Promise<unknown>[] = [];
+    result.responses.forEach((r, j) => {
+      if (r.success) {
+        sent++;
+      } else if (GONE.has(r.error?.code ?? "")) {
+        removed++;
+        gone.push(remove(chunk[j]));
+      }
+    });
+    await Promise.all(gone);
+  }
+  return { sent, removed };
 }

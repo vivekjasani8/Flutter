@@ -1,6 +1,6 @@
 /**
  * The Functions' Firestore work (recordCompletion, payWeeklyPrizes,
- * claimInbox) against the local Firestore emulator:
+ * claimInbox, sendReminders) against the local Firestore emulator:
  *
  *   npm run test:emulator
  */
@@ -10,12 +10,16 @@ import { after, beforeEach, describe, it } from "node:test";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 
+import type { BatchResponse, FidMessage } from "firebase-admin/messaging";
+
 import { levelById } from "../logic.js";
 import {
   claimInbox,
   CompletionError,
+  Messenger,
   payWeeklyPrizes,
   recordCompletion,
+  sendReminders,
 } from "../store.js";
 
 const projectId = "demo-beadbloom";
@@ -135,5 +139,97 @@ describe("weekly prizes", () => {
 
   it("an empty week pays nothing", async () => {
     assert.equal(await payWeeklyPrizes(db, "2026-W01"), 0);
+  });
+});
+
+/** Pretends to be FCM: installations starting with "gone" were removed. */
+class FakeMessenger implements Messenger {
+  sent: FidMessage[] = [];
+
+  async sendEach(messages: FidMessage[]): Promise<BatchResponse> {
+    this.sent.push(...messages);
+    const responses = messages.map((m) =>
+      m.fid.startsWith("gone")
+        ? {
+            success: false,
+            error: {
+              code: "messaging/installation-id-not-registered",
+              message: "gone",
+            },
+          }
+        : { success: true, messageId: `id-${m.fid}` },
+    );
+    return {
+      responses,
+      successCount: responses.filter((r) => r.success).length,
+      failureCount: responses.filter((r) => !r.success).length,
+    } as BatchResponse;
+  }
+}
+
+describe("dailyReminder", () => {
+  // 13:00 UTC: 18:30 in India (+330), 08:00 in New York (-300).
+  const at = new Date("2026-12-06T13:00:00Z");
+
+  async function reminder(
+    uid: string,
+    tzOffset: number,
+    playedDay: string,
+    fid = `${uid}-phone`,
+  ) {
+    await db.doc(`reminders/${uid}`).set({
+      fid,
+      tzOffset,
+      playedDay,
+      updatedAt: Timestamp.fromDate(at),
+    });
+  }
+
+  it("reaches players at 18:00 to 19:00 who haven't played today", async () => {
+    await reminder("asha", 330, "2026-12-05");
+    await reminder("ravi", 330, "2026-12-06"); // already played today
+    await reminder("nick", -300, "2026-12-05"); // morning in New York
+    await reminder("kamal", 345, "2026-12-01"); // Nepal, 18:45
+    const fcm = new FakeMessenger();
+    assert.deepEqual(await sendReminders(db, fcm, at), { sent: 2, removed: 0 });
+    assert.deepEqual(fcm.sent.map((m) => m.fid).sort(), [
+      "asha-phone",
+      "kamal-phone",
+    ]);
+    const m = fcm.sent[0];
+    assert.equal(m.notification?.title, "Your daily puzzle is ready");
+    assert.deepEqual(m.data, { route: "/daily" });
+    assert.equal(m.android?.notification?.channelId, "daily_reminder");
+  });
+
+  it("forgets phones the app was removed from", async () => {
+    await reminder("gone", 330, "2026-12-05");
+    await reminder("asha", 330, "2026-12-05");
+    const fcm = new FakeMessenger();
+    assert.deepEqual(await sendReminders(db, fcm, at), { sent: 1, removed: 1 });
+    assert.equal((await db.doc("reminders/gone").get()).exists, false);
+    assert.equal((await db.doc("reminders/asha").get()).exists, true);
+  });
+
+  it("one reminder per phone: an older account's copy is dropped", async () => {
+    await reminder("old", 330, "2026-12-01", "phone"); // stale
+    await reminder("new", 330, "2026-12-06", "phone"); // played today
+    await reminder("old2", 330, "2026-12-01", "tablet");
+    await reminder("new2", 330, "2026-12-05", "tablet");
+    const fcm = new FakeMessenger();
+    assert.deepEqual(await sendReminders(db, fcm, at), { sent: 1, removed: 2 });
+    assert.deepEqual(
+      fcm.sent.map((m) => m.fid),
+      ["tablet"],
+    );
+    assert.equal((await db.doc("reminders/old").get()).exists, false);
+    assert.equal((await db.doc("reminders/old2").get()).exists, false);
+    assert.equal((await db.doc("reminders/new").get()).exists, true);
+  });
+
+  it("nobody to remind", async () => {
+    const fcm = new FakeMessenger();
+    assert.deepEqual(await sendReminders(db, fcm, at), { sent: 0, removed: 0 });
+    assert.equal(fcm.sent.length, 0);
   });
 });

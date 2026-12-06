@@ -9,22 +9,26 @@
  * - completeLevel: the only way leaderboard progress is written.
  * - weeklyReset: Monday 00:00 UTC, pays last week's top 50 into inboxes.
  * - claimInbox: hands out unclaimed prizes, once.
+ * - dailyReminder: hourly, a push at 18:00 local time to players who
+ *   haven't opened the game today.
  *
  * Deploying needs the Blaze plan:
  *   firebase deploy --only functions --project dev
  */
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
-import { parseCompletion, previousWeekId } from "./logic.js";
+import { parseCompletion, previousWeekId, startOfHour } from "./logic.js";
 import {
   claimInbox as claimInboxIn,
   CompletionError,
   payWeeklyPrizes,
   recordCompletion,
+  sendReminders,
 } from "./store.js";
 
 initializeApp();
@@ -78,3 +82,18 @@ export const claimInbox = onCall({ region: REGION }, async (request) => {
   const uid = requireUid(request.auth);
   return claimInboxIn(getFirestore(), uid);
 });
+
+export const dailyReminder = onSchedule(
+  { region: REGION, schedule: "0 * * * *", timeZone: "Etc/UTC" },
+  async (event) => {
+    const at = startOfHour(new Date(event.scheduleTime));
+    const { sent, removed } = await sendReminders(
+      getFirestore(),
+      getMessaging(),
+      at,
+    );
+    logger.info(
+      `Reminders for ${at.toISOString()}: ${sent} sent, ${removed} removed`,
+    );
+  },
+);

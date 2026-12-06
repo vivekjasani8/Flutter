@@ -14,8 +14,12 @@ class BeadBloomApp extends ConsumerStatefulWidget {
   ConsumerState<BeadBloomApp> createState() => _BeadBloomAppState();
 }
 
+/// Screens a notification may open.
+const notificationRoutes = {'/', '/daily', '/tasks', '/trophies', '/ranking'};
+
 class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<String>? _opened;
 
   @override
   void initState() {
@@ -24,18 +28,27 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
     // change made just before closing the app reaches the cloud.
     _lifecycle = AppLifecycleListener(
       onHide: () => ref.read(saveSyncProvider)?.flush(),
-      // Back in the app: send queued completions, collect new prizes.
+      // Back in the app: send queued completions, collect new prizes,
+      // and mark today as played (no reminder tonight).
       onResume: () {
         final online = ref.read(onlineSyncProvider);
         unawaited(online?.flush());
         unawaited(online?.claimPrizes());
+        unawaited(ref.read(reminderSyncProvider)?.refresh());
       },
     );
+    // A tapped reminder opens its screen (the Daily tab).
+    _opened = ref.read(pushServiceProvider)?.openedRoutes.listen((route) {
+      if (!notificationRoutes.contains(route)) return;
+      ref.read(analyticsProvider).log('notification_open', {'route': route});
+      ref.read(routerProvider).go(route);
+    });
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_opened?.cancel());
     super.dispose();
   }
 
@@ -44,6 +57,7 @@ class _BeadBloomAppState extends ConsumerState<BeadBloomApp> {
     // Keeps cloud sync running for the whole app (null when offline).
     ref.watch(saveSyncProvider);
     ref.watch(onlineSyncProvider);
+    ref.watch(reminderSyncProvider);
     return MaterialApp.router(
       title: 'Bead Bloom',
       debugShowCheckedModeBanner: false,

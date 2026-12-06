@@ -53,6 +53,8 @@ Phase 6 writes the real ones. `firebase.json` pins the location, because
 
 **Rules:** the player-save rules in `firestore.rules` are deployed to **dev** (Dec 6, 2026) and were checked live: own save read and write work; leaderboard fields, other players' documents, leaderboards, negative coins and deletes are refused. Since then the rules also cover leaderboards (read when signed in) and prize inboxes (owner read), and have emulator tests (`cd functions; npm run test:emulator`); they and the leaderboard index (`firestore.indexes.json`) are deployed to dev. **Prod still runs deny-all**: deploy to it with `firebase deploy --only firestore --project prod` when ready. Deploy rules to one project at a time: `firebase deploy --only firestore:rules --project dev`.
 
+**Daily reminder rules (Dec 6, 2026):** `reminders/{uid}` (installation ID, time zone, last day played; owner only, checked by the emulator tests) is in `firestore.rules` but **not deployed yet**. Until it is, the app's reminder writes on dev are refused (the game is unaffected). Deploy with `firebase deploy --only firestore:rules --project dev`.
+
 **Still to do in the console (you):**
 
 - Both projects: Anonymous sign-in. **Done Dec 6, 2026** (Authentication →
@@ -123,6 +125,24 @@ Then Claude will:
 
 iOS needs a Mac with Xcode to build. The config files are written from here,
 but the first iOS build and the Apple sign-in setup happen on a Mac.
+
+## 5. Push notifications (the daily reminder)
+
+- **Android:** nothing to set up. The `dailyReminder` Cloud Function sends
+  through FCM once it's deployed (Blaze). Phones see the "Daily reminder"
+  channel in Android's notification settings.
+- **iOS (on a Mac, with the Apple developer account):**
+  1. Apple Developer → Keys → create a key with **Apple Push Notifications
+     service (APNs)**; download the `.p8` file once.
+  2. Firebase console → Project settings → Cloud Messaging → Apple app
+     configuration → upload the key (Key ID and Team ID) for **each** iOS app
+     (dev and prod).
+  3. Xcode → Runner → Signing & Capabilities → add **Push Notifications**.
+  Until then iOS has no installation registered for push and simply gets
+  no reminder.
+- Testing: who gets a reminder and when is covered by the emulator tests
+  (`npm run test:emulator`); a real push on a phone needs the function
+  deployed (Blaze).
 
 ## Later, for the security-rules tests
 
