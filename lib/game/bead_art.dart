@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../engine/engine.dart';
+import 'bead_symbols.dart';
 
 /// Colours for a palette index.
 abstract final class BeadColors {
@@ -24,7 +25,16 @@ class BeadArt {
 
   final double pixelRatio;
   double _size = 0;
+  bool _symbols = false;
   final Map<int, ui.Image> _cache = {};
+
+  /// Colour-blind mode: each bead shows its colour's symbol.
+  bool get symbols => _symbols;
+  set symbols(bool on) {
+    if (on == _symbols) return;
+    _symbols = on;
+    dispose(); // redrawn on next use
+  }
 
   /// Logical size the images are drawn at.
   double get size => _size;
@@ -46,6 +56,7 @@ class BeadArt {
         Offset.zero & Size.square(_size),
         color,
         raised: raised,
+        symbol: _symbols,
       );
       final picture = recorder.endRecording();
       final img = picture.toImageSync(px, px);
@@ -62,12 +73,14 @@ class BeadArt {
   }
 
   /// Draws one bead into [rect]: a rounded square with a white top
-  /// highlight; raised beads get a darker 3 px-style bottom edge.
+  /// highlight; raised beads get a darker 3 px-style bottom edge. With
+  /// [symbol], the colour's colour-blind symbol sits in the middle.
   static void paintBead(
     Canvas canvas,
     Rect rect,
     int color, {
     required bool raised,
+    bool symbol = false,
   }) {
     final s = rect.width;
     final radius = Radius.circular(s * 0.24);
@@ -100,5 +113,14 @@ class BeadArt {
         ..strokeWidth = 1
         ..color = BeadColors.edge(color).withValues(alpha: 0.35),
     );
+    if (symbol) {
+      BeadSymbols.paint(
+        canvas,
+        BeadSymbols.of(color),
+        body.outerRect.center,
+        s * 0.46,
+        BeadSymbols.inkFor(BeadColors.of(color)),
+      );
+    }
   }
 }

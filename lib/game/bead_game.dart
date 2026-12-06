@@ -80,8 +80,16 @@ class BeadBoardGame extends FlameGame {
     bool tutorial = false,
     this.feedback = const SilentFeedback(),
     this.expandSlots = 30,
+    bool symbols = false,
   }) : puzzle = puzzle ?? Puzzle.fromLevel(level),
-       _tutorial = tutorial;
+       _tutorial = tutorial {
+    art.symbols = symbols;
+  }
+
+  /// Colour-blind mode: a symbol on each bead and, faintly, on each empty
+  /// cell (its colour's shape). Can change mid-level (Settings).
+  bool get symbols => art.symbols;
+  set symbols(bool on) => art.symbols = on;
 
   /// Slots added by Expand.
   final int expandSlots;

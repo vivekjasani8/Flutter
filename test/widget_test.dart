@@ -12,6 +12,8 @@ import 'package:bead_bloom/data/models/player_data.dart';
 import 'package:bead_bloom/data/sync/reminder_sync.dart';
 import 'package:bead_bloom/engine/engine.dart';
 import 'package:bead_bloom/features/journey/mascot.dart';
+import 'package:bead_bloom/game/bead_game.dart';
+import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -282,7 +284,25 @@ void main() {
     );
     expect(find.text('Restart level'), findsOneWidget);
 
+    // Colour-blind mode: saved, and the open level shows the symbols.
+    final board = tester
+        .widget<GameWidget<BeadBoardGame>>(
+          find.byType(GameWidget<BeadBoardGame>),
+        )
+        .game!;
+    expect(board.symbols, isFalse);
+    await tester.ensureVisible(find.text('Colour-blind mode'));
+    await tester.tap(find.text('Colour-blind mode'));
+    await settle(tester);
+    expect(
+      (jsonDecode(store.data['settings']!)
+          as Map<String, Object?>)['colorBlind'],
+      isTrue,
+    );
+    expect(board.symbols, isTrue);
+
     // Music off: it stops at once and stays off.
+    await tester.ensureVisible(find.text('Music'));
     await tester.tap(find.text('Music'));
     await settle(tester);
     expect(music.calls, [true, false]);

@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 import '../../core/theme/tokens.dart';
 import '../../engine/engine.dart';
 import '../bead_art.dart';
+import '../bead_symbols.dart';
 import '../bead_game.dart';
 
 /// The board panel and its cells: each cell shows its target colour,
@@ -22,7 +23,7 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
   @override
   void render(Canvas canvas) {
     final layout = game.layout;
-    final key = (layout, layout.cell, layout.origin);
+    final key = (layout, layout.cell, layout.origin, game.art.symbols);
     if (_builtFor != key || _picture == null) {
       _picture?.dispose();
       _picture = _build();
@@ -50,6 +51,7 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
         ..strokeWidth = 2
         ..color = AppColors.panelBorder,
     );
+    final symbols = game.art.symbols;
     final fill = Paint();
     final line = Paint()
       ..style = PaintingStyle.stroke
@@ -62,6 +64,17 @@ class BoardLayer extends Component with HasGameReference<BeadBoardGame> {
         final rect = layout.cellRect(r, c);
         canvas.drawRect(rect, fill..color = BeadColors.tint(t));
         canvas.drawRect(rect, line);
+        // Colour-blind mode: the colour this cell wants, faintly, under
+        // where its bead will sit.
+        if (symbols) {
+          BeadSymbols.paint(
+            canvas,
+            BeadSymbols.of(t),
+            rect.center,
+            rect.width * 0.38,
+            BeadColors.edge(t).withValues(alpha: 0.6),
+          );
+        }
       }
     }
     return recorder.endRecording();

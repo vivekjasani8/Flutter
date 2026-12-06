@@ -110,6 +110,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
       puzzle: saved,
       feedback: ref.read(feedbackProvider),
       expandSlots: ref.read(configProvider).expandSlots,
+      symbols: ref.read(settingsProvider).colorBlind,
       // The hand follows the board, so it can pick up a resumed game too.
       tutorial: widget.index == 0 && !player.tutorialDone,
       events: GameEvents(
@@ -330,6 +331,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Colour-blind mode can be switched on from Settings mid-level.
+    ref.listen(
+      settingsProvider.select((s) => s.colorBlind),
+      (_, on) => _game.symbols = on,
+    );
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

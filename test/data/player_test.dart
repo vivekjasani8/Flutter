@@ -148,5 +148,17 @@ void main() {
     expect(c.read(settingsProvider).sound, isTrue);
     c.read(settingsProvider.notifier).update((s) => s.copyWith(sound: false));
     expect(containerWith(store).read(settingsProvider).sound, isFalse);
+
+    expect(
+      c.read(settingsProvider).colorBlind,
+      isFalse,
+      reason: 'off at first',
+    );
+    c
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(colorBlind: true));
+    final again = containerWith(store).read(settingsProvider);
+    expect(again.colorBlind, isTrue);
+    expect(again.sound, isFalse, reason: 'other settings are kept');
   });
 }

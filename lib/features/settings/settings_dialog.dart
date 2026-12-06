@@ -6,9 +6,9 @@ import '../../app/widgets/game_dialog.dart';
 import '../../core/theme/tokens.dart';
 import 'account_section.dart';
 
-/// Settings: music, sound, vibration, notifications and the account
-/// (Google or Apple sign-in). In a level it also offers "Restart level"
-/// ([onRestart]). Restoring purchases is added in Phase 8.
+/// Settings: music, sound, vibration, colour-blind mode, notifications and
+/// the account (Google or Apple sign-in). In a level it also offers
+/// "Restart level" ([onRestart]). Restoring purchases is added in Phase 8.
 class SettingsDialog extends ConsumerWidget {
   const SettingsDialog({super.key, this.onRestart});
 
@@ -77,6 +77,13 @@ class SettingsDialog extends ConsumerWidget {
             Icons.vibration_rounded,
             s.vibration,
             (v) => n.update((s) => s.copyWith(vibration: v)),
+          ),
+          toggle(
+            'Colour-blind mode',
+            Icons.category_rounded,
+            s.colorBlind,
+            (v) => n.update((s) => s.copyWith(colorBlind: v)),
+            note: 'A symbol on each bead colour.',
           ),
           toggle(
             'Notifications',
